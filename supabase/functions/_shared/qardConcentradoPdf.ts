@@ -1,4 +1,4 @@
-import { concentratedStatement, money, printDate, type DocumentSource } from './qardConcentrado.ts';
+import { addressTrafficLight, concentratedStatement, money, printDate, type DocumentSource } from './qardConcentrado.ts';
 
 // Centralized print palette; the PDF is intentionally independent of the screen theme.
 export const printPalette = { blue: [0, 86, 179], ink: [34, 34, 34], muted: [90, 98, 108], paper: [244, 247, 250], line: [220, 225, 230], green: [26, 127, 55], red: [192, 57, 43], white: [255, 255, 255] } as const;
@@ -19,7 +19,8 @@ export function renderConcentratedPdf(doc: Canvas, source: DocumentSource, sourc
   };
   text('TODOCERCA', 15, 23, 20, true, p.blue);
   text('Estado de Cuenta QaRd', 195, 21, 14, true, p.ink, 'right');
-  text(source.address?.status === 'valid' ? 'Comprobante Digital Oficial · Presencia reforzada' : 'Comprobante Digital · Domicilio pendiente', 195, 28, 8, false, p.muted, 'right');
+  const tl = addressTrafficLight(source.address?.progress, source.address?.status);
+  text(`PDF Privado del Titular · Domicilio ${tl.label}`, 195, 28, 8, false, p.muted, 'right');
   doc.setDrawColor(...p.blue); doc.line(15, 33, 195, 33);
   let y = 42;
   const field = (label: string, value: string) => {
@@ -30,7 +31,7 @@ export function renderConcentratedPdf(doc: Canvas, source: DocumentSource, sourc
   };
   field('Titular:', source.name.toLocaleUpperCase('es-MX') || 'Nombre legal pendiente');
   const a = source.address;
-  field('Dirección:', a ? `${a.calle} ${a.numero}, ${a.colonia}, CP ${a.cp}, ${a.municipio}, ${a.estado}${a.status !== 'valid' ? ' (declarada, sin verificar)' : ''}` : 'Sin domicilio registrado');
+  field('Dirección:', a ? `${a.calle} ${a.numero}, ${a.colonia}, CP ${a.cp}, ${a.municipio}, ${a.estado}${tl.level < 3 ? ` (${tl.label})` : ''}` : 'Sin domicilio registrado (0/3)');
   field('Tarjeta:', source.qard.replace(/(\d{4})(?=\d)/g, '$1 '));
   text(`Periodo: ${printDate(source.start)} - ${printDate(source.end)}`, 15, y, 8);
   text(`Emisión: ${printDate(source.end)} · Hermosillo`, 195, y, 8, false, p.muted, 'right');

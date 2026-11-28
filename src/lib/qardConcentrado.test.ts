@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import { strict as assert } from 'node:assert';
-import { concentratedStatement, referenceFor, presenceProgress, calendarDay, type DocumentSource, type PresenceEvent } from '../../supabase/functions/_shared/qardConcentrado';
+import { addressTrafficLight, concentratedStatement, referenceFor, presenceProgress, calendarDay, type DocumentSource, type PresenceEvent } from '../../supabase/functions/_shared/qardConcentrado';
 import type { MovBase } from './qardEtiquetas';
 
 const source: DocumentSource = { qard: '5226030000000100', index: 0, name: 'ANA MARÍA LÓPEZ', balance: 0, principal_id: 'personal', card_id: 'personal', start: '2026-11-01T07:00:00Z', end: '2026-11-23T20:00:00Z', address: null, movements: [] };
@@ -68,4 +68,28 @@ test('selfie/GPS sin proveedor confiable y evidencia futura no verifican domicil
 test('días de presencia usan calendario de Hermosillo, no UTC', () => {
   assert.equal(calendarDay('2026-11-23T06:59:00Z'), '2026-11-22');
   assert.equal(calendarDay('2026-11-23T07:00:00Z'), '2026-11-23');
+});
+test('semáforo de domicilio 0/3→3/3 solo abre candado en 3/3 con estado válido', () => {
+  assert.deepEqual(addressTrafficLight(0, 'pending'), { level: 0, step: 'Sin domicilio', label: '0/3 · Sin domicilio registrado', tone: 'none', lock: 'closed' });
+  assert.equal(addressTrafficLight(1, 'pending').label, '1/3 · Autodeclarado');
+  assert.equal(addressTrafficLight(2, 'pending').label, '2/3 · Prueba de vida');
+  assert.equal(addressTrafficLight(3, 'pending').level, 2);
+  assert.equal(addressTrafficLight(3, 'valid').lock, 'open');
+  assert.equal(addressTrafficLight(3, 'valid', true).level, 0);
+});
+test('items de movimientos conservan tipo, signo y sello TCB cuando existe', () => {
+  const result = concentratedStatement({
+    ...source,
+    balance: 150,
+    movements: [
+      movement({ id: 'in1', tipo: 'recarga', monto_mxn: 200 }),
+      movement({ id: 'out1', tipo: 'cobro_comercio', monto_mxn: -50, created_at: '2026-11-08T20:00:00Z', tcb_hash: 'abcdef1234567890' }),
+    ],
+  });
+  assert.equal(result.items.length, 2);
+  assert.equal(result.items[0].kind, 'salida');
+  assert.equal(result.items[0].amount, -50);
+  assert.equal(result.items[0].hash, 'abcdef1234567890');
+  assert.equal(result.items[1].kind, 'entrada');
+  assert.equal(result.items[1].hash, null);
 });

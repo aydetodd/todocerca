@@ -4292,6 +4292,7 @@ export type Database = {
       }
       qard_documentos: {
         Row: {
+          address_progress: number
           address_verified: boolean
           created_at: string
           domicilio_id: string | null
@@ -4304,6 +4305,7 @@ export type Database = {
           source_hash: string
         }
         Insert: {
+          address_progress?: number
           address_verified?: boolean
           created_at?: string
           domicilio_id?: string | null
@@ -4316,6 +4318,7 @@ export type Database = {
           source_hash: string
         }
         Update: {
+          address_progress?: number
           address_verified?: boolean
           created_at?: string
           domicilio_id?: string | null

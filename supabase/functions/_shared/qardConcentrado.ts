@@ -1,8 +1,20 @@
 import { construirLibro, estadoDeCuenta, type MovBase } from './qardEtiquetas.ts';
 
 export type Address = { id: string; version: number; progress: number; status: string; calle: string; numero: string; colonia: string; cp: string; municipio: string; estado: string };
-export type DocumentSource = { qard: string; index: number; name: string; balance: number; principal_id: string; card_id: string | null; start: string; end: string; address: Address | null; movements: MovBase[] };
+export type DocumentMovement = MovBase & { tcb_hash?: string | null };
+export type DocumentSource = { qard: string; index: number; name: string; balance: number; principal_id: string; card_id: string | null; start: string; end: string; address: Address | null; movements: DocumentMovement[] };
 export type ConcentratedRow = { date: string; concept: string; reference: string; income: number; outgoing: number; balance: number };
+export type StatementItem = { key: string; date: string; concept: string; amount: number; kind: 'entrada' | 'salida'; hash: string | null; reference: string };
+export type AddressTrafficLight = { level: 0 | 1 | 2 | 3; step: string; label: string; tone: 'none' | 'declared' | 'liveness' | 'verified'; lock: 'closed' | 'partial' | 'open' };
+export const ADDRESS_STEPS = [{ level: 1, label: '1/3 Autodeclarado' }, { level: 2, label: '2/3 Prueba de vida' }, { level: 3, label: '3/3 Comprobante documental' }] as const;
+export function addressTrafficLight(progress?: number | null, status?: string | null, changed = false): AddressTrafficLight {
+  if (changed) return { level: 0, step: 'Modificado tras emisión', label: '0/3 · Domicilio modificado tras la emisión', tone: 'none', lock: 'closed' };
+  const level = (status === 'valid' && progress === 3 ? 3 : Math.max(0, Math.min(2, Math.trunc(Number(progress ?? 0))))) as 0 | 1 | 2 | 3;
+  if (level === 3) return { level: 3, step: 'Comprobante documental', label: '3/3 · Comprobante documental', tone: 'verified', lock: 'open' };
+  if (level === 2) return { level: 2, step: 'Prueba de vida', label: '2/3 · Prueba de vida', tone: 'liveness', lock: 'partial' };
+  if (level === 1) return { level: 1, step: 'Autodeclarado', label: '1/3 · Autodeclarado', tone: 'declared', lock: 'closed' };
+  return { level: 0, step: 'Sin domicilio', label: '0/3 · Sin domicilio registrado', tone: 'none', lock: 'closed' };
+}
 const cents = (n: number) => Math.round(Number(n) * 100);
 export const money = (n: number) => new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN' }).format(n);
 export function calendarDay(iso: string) {
@@ -35,19 +47,24 @@ export function compactConcept(type: string, incoming: boolean): string {
 
 export function concentratedStatement(source: DocumentSource) {
   const movements = source.movements;
-  let entries: { key: string; date: string; amount: number; type: string; reference: string }[];
+  let entries: { key: string; date: string; amount: number; type: string; label: string; reference: string; hash: string | null }[];
   if (source.index === 10) {
-    entries = movements.filter(m => typeof m.metadata?.bolsillo_id === 'string').map(m => ({ key: m.id, date: m.created_at,
-      amount: -Number(m.monto_mxn), type: 'transferencia', reference: source.qard.slice(0, 14).concat('00').slice(-9) }));
+    entries = movements.filter(m => typeof m.metadata?.bolsillo_id === 'string').map(m => {
+      const amount = -Number(m.monto_mxn);
+      return { key: m.id, date: m.created_at, amount, type: 'transferencia', label: amount >= 0 ? 'Depósito a ahorro' : 'Retorno a Cuenta 00', reference: source.qard.slice(0, 14).concat('00').slice(-9), hash: m.tcb_hash ?? null };
+    });
   } else if (source.index >= 2 && source.index <= 6) {
-    entries = movements.filter(m => m.sub_qr_id === source.card_id && (m.ambito === 'bonos' || m.metadata?.bolsa === 'bono')).map(m => ({ key: m.id, date: m.created_at,
-      amount: m.direccion === 'entrada' || m.tipo === 'bono_recibido' ? Math.abs(Number(m.monto_mxn)) : -Math.abs(Number(m.monto_mxn)), type: m.tipo, reference: referenceFor(m) }));
+    entries = movements.filter(m => m.sub_qr_id === source.card_id && (m.ambito === 'bonos' || m.metadata?.bolsa === 'bono')).map(m => {
+      const amount = m.direccion === 'entrada' || m.tipo === 'bono_recibido' ? Math.abs(Number(m.monto_mxn)) : -Math.abs(Number(m.monto_mxn));
+      const label = m.tipo === 'bono_recibido' ? 'Bono recibido' : m.tipo === 'bono_pago' ? 'Pago en comercio' : compactConcept(m.tipo, amount > 0);
+      return { key: m.id, date: m.created_at, amount, type: m.tipo, label, reference: referenceFor(m), hash: m.tcb_hash ?? null };
+    });
   } else {
     const raw = new Map(movements.map(m => [m.id, m]));
     const rows = estadoDeCuenta(construirLibro(movements, source.principal_id), source.index === 0 ? 'eje' : source.index === 1 ? 'cobros' : 'sub_qr', Number(source.balance), source.card_id);
     entries = rows.map(f => {
       const m = raw.get(f.r.key) ?? movements.find(m => f.r.key.startsWith(m.id));
-      return { key: f.r.key, date: f.r.created_at, amount: f.monto, type: f.r.esComision ? 'comision' : m?.tipo ?? 'transferencia', reference: referenceFor(m) };
+      return { key: f.r.key, date: f.r.created_at, amount: f.monto, type: f.r.esComision ? 'comision' : m?.tipo ?? 'transferencia', label: f.r.etiqueta, reference: referenceFor(m), hash: f.r.esComision ? null : (m?.tcb_hash ?? null) };
     });
   }
   entries.sort((a, b) => a.date.localeCompare(b.date) || a.key.localeCompare(b.key));
@@ -67,7 +84,10 @@ export function concentratedStatement(source: DocumentSource) {
     running += row.inCents - row.outCents;
     rows.push({ date: row.date, concept: row.concept, reference: row.reference, income: row.inCents / 100, outgoing: row.outCents / 100, balance: running / 100 });
   }
-  return { rows, initial: initial / 100, income: income / 100, outgoing: outgoing / 100, final: final / 100, reconciled: running === final };
+  const items: StatementItem[] = [...entries].reverse().map(e => ({
+    key: e.key, date: e.date, concept: e.label, amount: e.amount, kind: e.amount >= 0 ? 'entrada' : 'salida', hash: e.hash, reference: e.reference,
+  }));
+  return { rows, items, initial: initial / 100, income: income / 100, outgoing: outgoing / 100, final: final / 100, reconciled: running === final };
 }
 
 /** Trusted evidence only; a browser selfie or GPS fix is not a verified event. */

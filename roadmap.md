@@ -1,5 +1,7 @@
 # Productos estándar sin fotos
 ## Documento QaRd y domicilio
+- [x] Renderizar resumen (saldo inicial, final, entradas, salidas) y tabla de movimientos reales con signo (+ verde / − rojo), tipo, sello TCB y estado vacío honesto en «Estado de Cuenta · QaRd», sin ocultarla por PDF ni domicilio.
+- [x] Semáforo de domicilio 0/3 → 3/3 con candado progresivo en encabezado y verificación pública (1/3 autodeclarado, 2/3 prueba de vida, 3/3 comprobante documental); corregir descarga binaria de PDF privado (evitando conversión a texto de functions.invoke) y constancia pública PDF sin PII.
 - [x] Confirmada prueba de vida independiente V3 de Verificamex en documentación pública; no se ejecutaron consultas pagadas. Acceso/costo de Identidad V3 no confirmados por el token OCR existente.
 - [x] Acceso compartido en tarjetas emitidas al PDF concentrado A4, consulta consistente por dueño, PIN para Ahorro 10, sello SHA-512 de fuente y SHA-256 del PDF; verificación pública sin datos personales y comprobación local del archivo. Reporte detallado sin cambios de presentación ni reglas.
 - [x] Captura privada estructurada de domicilio, progreso real sin autoaprobación, cambios reinician versión y progreso, emisiones inmutables y anteriores pierden acreditación de domicilio al editar; permisos heredados cerrados y prueba SQL revertida correcta sin datos de prueba retenidos.

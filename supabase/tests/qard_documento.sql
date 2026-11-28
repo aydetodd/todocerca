@@ -23,7 +23,7 @@ BEGIN
   RAISE EXCEPTION 'Another card accepted';
  EXCEPTION WHEN OTHERS THEN IF SQLERRM NOT LIKE '%Tarjeta no encontrada%' THEN RAISE; END IF; END;
  a:=public.qard_domicilio_guardar(n,'{"calle":"QA reversible","numero":"1","colonia":"QA","cp":"85000","municipio":"QA","estado":"QA"}');
- IF a->>'status'<>'pending' OR a->>'progress'<>'0' THEN RAISE EXCEPTION 'Manual address incorrectly verified'; END IF;
+ IF a->>'status'<>'pending' OR a->>'progress'<>'1' THEN RAISE EXCEPTION 'Manual address must be 1/3 pending'; END IF;
  b:=public.qard_domicilio_guardar(n,'{"calle":"QA reversible","numero":"1","colonia":"QA","cp":"85000","municipio":"QA","estado":"QA"}');
  IF b->>'version'<>a->>'version' THEN RAISE EXCEPTION 'Unchanged address reset'; END IF;
  BEGIN
@@ -41,15 +41,15 @@ DECLARE a public.qard_domicilios; result jsonb; u uuid:=auth.uid(); n text; vers
 BEGIN
  SELECT * INTO a FROM public.qard_domicilios WHERE owner_id=u AND calle='QA reversible';
  UPDATE public.qard_domicilios SET progress=3,status='valid' WHERE id=a.id;
- INSERT INTO public.qard_documentos(id,owner_id,source_hash,pdf_hash,domicilio_id,domicilio_version,address_verified,period_start,period_end) VALUES(repeat('a',64),u,repeat('b',128),repeat('c',64),a.id,a.version,true,now(),now());
+ INSERT INTO public.qard_documentos(id,owner_id,source_hash,pdf_hash,domicilio_id,domicilio_version,address_progress,address_verified,period_start,period_end) VALUES(repeat('a',64),u,repeat('b',128),repeat('c',64),a.id,a.version,3,true,now(),now());
  result:=public.qard_documento_verificar(repeat('a',64));
- IF result->>'address_verified'<>'true' OR result->>'pdf_hash'<>repeat('c',64) THEN RAISE EXCEPTION 'Verification missing'; END IF;
+ IF result->>'address_verified'<>'true' OR result->>'address_progress'<>'3' OR result->>'pdf_hash'<>repeat('c',64) THEN RAISE EXCEPTION 'Verification missing'; END IF;
  IF result ?| ARRAY['name','qard_number','qard','owner_id','calle','balance','address'] THEN RAISE EXCEPTION 'Public identity leak'; END IF;
  PERFORM public.qard_domicilio_guardar(a.qard_number,'{"calle":"QA changed","numero":"1","colonia":"QA","cp":"85000","municipio":"QA","estado":"QA"}');
  SELECT progress INTO version FROM public.qard_domicilios WHERE id=a.id;
- IF version<>0 THEN RAISE EXCEPTION 'Address change did not reset progress'; END IF;
+ IF version<>1 THEN RAISE EXCEPTION 'Address change did not reset progress to 1'; END IF;
  result:=public.qard_documento_verificar(repeat('a',64));
- IF result->>'address_verified'<>'false' THEN RAISE EXCEPTION 'Stale address remains verified'; END IF;
+ IF result->>'address_verified'<>'false' OR result->>'address_progress'<>'0' OR result->>'address_changed'<>'true' THEN RAISE EXCEPTION 'Stale address remains verified'; END IF;
  BEGIN
   UPDATE public.qard_documentos SET pdf_hash=repeat('d',64) WHERE id=repeat('a',64);
   RAISE EXCEPTION 'Document changed';

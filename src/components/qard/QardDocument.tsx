@@ -1,11 +1,12 @@
-import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { FileText, LockKeyhole, LockKeyholeOpen, Download, Save } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
-import type { Address } from '../../../supabase/functions/_shared/qardConcentrado';
+import { addressTrafficLight, concentratedStatement, money, printDate, type Address, type DocumentSource } from '../../../supabase/functions/_shared/qardConcentrado';
+import AddressSemaforo from './AddressSemaforo';
 
 type Selection = { number: string; token?: string | null };
 type Context = { addresses: Map<string, Address>; loading: boolean; error: boolean; open: (s: Selection) => void };
@@ -13,6 +14,9 @@ const DocumentContext = createContext<Context | null>(null);
 type Fields = Pick<Address, 'calle' | 'numero' | 'colonia' | 'cp' | 'municipio' | 'estado'>;
 const empty: Fields = { calle: '', numero: '', colonia: '', cp: '', municipio: '', estado: '' };
 const fields: { key: keyof Fields; label: string }[] = [{ key: 'calle', label: 'Calle' }, { key: 'numero', label: 'Número exterior / interior' }, { key: 'colonia', label: 'Colonia' }, { key: 'cp', label: 'Código postal' }, { key: 'municipio', label: 'Municipio' }, { key: 'estado', label: 'Estado' }];
+const formatCard = (n?: string) => (n ? n.replace(/(\d{4})(?=\d)/g, '$1 ') : '');
+const SUPABASE_BASE = (import.meta.env["VITE_SUPABASE_URL"] as string | undefined) || 'https://kijwxiumskwztbjahuhv.supabase.co';
+const SUPABASE_KEY = (import.meta.env["VITE_SUPABASE_PUBLISHABLE_KEY"] as string | undefined) || '';
 
 export function QardDocumentProvider({ userId, children }: { userId?: string; children: ReactNode }) {
   const [addresses, setAddresses] = useState<Map<string, Address>>(new Map());
@@ -20,7 +24,11 @@ export function QardDocumentProvider({ userId, children }: { userId?: string; ch
   const [selected, setSelected] = useState<Selection | null>(null);
   const [form, setForm] = useState<Fields>(empty), [days, setDays] = useState(30);
   const [busy, setBusy] = useState(false), [message, setMessage] = useState('');
+  const [source, setSource] = useState<DocumentSource | null>(null);
+  const [statementLoading, setStatementLoading] = useState(false);
+  const [statementError, setStatementError] = useState('');
   const currentUser = useRef(userId); currentUser.current = userId;
+  const loadSeq = useRef(0);
   const reload = useCallback(async () => {
     if (!userId) { setLoading(false); setError(true); return; }
     const { data, error } = await supabase.from('qard_domicilios').select('*').eq('owner_id', userId);
@@ -34,20 +42,33 @@ export function QardDocumentProvider({ userId, children }: { userId?: string; ch
     const channel = supabase.channel(`qard-address-${crypto.randomUUID()}`).on('postgres_changes', { event: '*', schema: 'public', table: 'qard_domicilios', filter: `owner_id=eq.${userId}` }, () => void reload()).subscribe();
     return () => { void supabase.removeChannel(channel); };
   }, [userId, reload]);
+  const loadStatement = useCallback(async (sel: Selection | null, periodDays: number) => {
+    if (!sel) { setSource(null); setStatementError(''); setStatementLoading(false); return; }
+    if (sel.number.endsWith('10') && !sel.token) { setSource(null); setStatementError(''); setStatementLoading(false); return; }
+    const seq = ++loadSeq.current;
+    setStatementLoading(true); setStatementError('');
+    const { data, error: rpcError } = await supabase.rpc('qard_documento_fuente', { _qard: sel.number, _days: periodDays, _savings_token: sel.token ?? null });
+    if (seq !== loadSeq.current) return;
+    setStatementLoading(false);
+    if (rpcError || !data) { setSource(null); setStatementError(rpcError?.message || 'No se pudieron consultar los movimientos.'); return; }
+    setSource(data as DocumentSource);
+  }, []);
+  useEffect(() => { void loadStatement(selected, days); }, [selected, days, loadStatement]);
   const open = (s: Selection) => {
     const a = addresses.get(s.number);
     setForm(a ? { calle: a.calle, numero: a.numero, colonia: a.colonia, cp: a.cp, municipio: a.municipio, estado: a.estado } : { ...empty });
     setMessage(''); setDays(30); setSelected(s);
   };
   const address = selected ? addresses.get(selected.number) : undefined;
-  const verified = address?.status === 'valid' && address.progress === 3;
+  const tl = addressTrafficLight(address?.progress, address?.status);
+  const statement = useMemo(() => (source ? concentratedStatement(source) : null), [source]);
   const save = async () => {
     if (!selected) return;
     setBusy(true); setMessage('');
     try {
       const { error } = await supabase.rpc('qard_domicilio_guardar', { _qard: selected.number, _address: form });
       if (error) throw error;
-      await reload(); setMessage('Domicilio guardado. Todavía no está verificado.');
+      await reload(); setMessage('Domicilio guardado (1/3 Autodeclarado). Pendiente prueba de vida y comprobante documental.');
     } catch (e) { setMessage(e instanceof Error ? e.message : 'No se pudo guardar el domicilio.'); }
     finally { setBusy(false); }
   };
@@ -55,52 +76,94 @@ export function QardDocumentProvider({ userId, children }: { userId?: string; ch
     if (!selected) return;
     setBusy(true); setMessage('');
     try {
-      const { data, error } = await supabase.functions.invoke('qard-documento', { body: { qard: selected.number, days, savings_token: selected.token ?? undefined } });
-      if (error) {
-        let detail = 'No se pudo generar el documento. Intenta de nuevo.';
-        if ('context' in error && error.context instanceof Response) {
-          const body = await error.context.clone().json().catch(() => null);
-          if (body?.error) detail = String(body.error);
-        }
-        throw new Error(detail);
+      const { data: { session } } = await supabase.auth.getSession();
+      if (!session?.access_token) throw new Error('Inicia sesión para descargar el documento.');
+      const res = await fetch(`${SUPABASE_BASE}/functions/v1/qard-documento`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${session.access_token}`, ...(SUPABASE_KEY ? { apikey: SUPABASE_KEY } : {}) },
+        body: JSON.stringify({ qard: selected.number, days, savings_token: selected.token ?? undefined }),
+      });
+      if (!res.ok) {
+        const body = await res.json().catch(() => null);
+        throw new Error(body?.error ? String(body.error) : 'No se pudo generar el documento. Intenta de nuevo.');
       }
-      if (!(data instanceof Blob) || data.type !== 'application/pdf') throw new Error('El emisor no devolvió un PDF.');
-      const url = URL.createObjectURL(data), a = document.createElement('a');
+      const contentType = (res.headers.get('Content-Type') ?? '').toLowerCase();
+      const buffer = await res.arrayBuffer();
+      const header = new TextDecoder('ascii').decode(new Uint8Array(buffer.slice(0, 5)));
+      if (!contentType.includes('application/pdf') || header !== '%PDF-') throw new Error('El emisor no devolvió un PDF.');
+      const blob = new Blob([buffer], { type: 'application/pdf' });
+      const url = URL.createObjectURL(blob), a = document.createElement('a');
       a.href = url; a.download = `TodoCerca-QaRd-${selected.number.slice(-2)}-concentrado.pdf`; a.click();
       setTimeout(() => URL.revokeObjectURL(url), 60000);
-      setMessage('Documento descargado.');
+      setMessage('PDF privado descargado.');
     } catch (e) { setMessage(e instanceof Error ? e.message : 'No se pudo descargar el PDF.'); }
     finally { setBusy(false); }
   };
   return <DocumentContext.Provider value={{ addresses, loading, error, open }}>
     {children}
     <Dialog open={!!selected} onOpenChange={open => { if (!open && !busy) setSelected(null); }}>
-      <DialogContent className="max-w-lg max-h-[85dvh] overflow-y-auto">
-        <DialogHeader><DialogTitle>Estado de Cuenta · QaRd {selected?.number.slice(-2)}</DialogTitle></DialogHeader>
-        <div className={`flex items-center gap-2 text-sm ${verified ? 'qard-document-verified' : 'text-muted-foreground'}`}>
-          {verified ? <LockKeyholeOpen className="h-5 w-5" /> : <LockKeyhole className="h-5 w-5" />}
-          <span>{error ? 'Domicilio no disponible' : `${address?.progress ?? 0}/3 · ${verified ? 'Presencia reforzada verificada' : 'Domicilio sin verificar'}`}</span>
-        </div>
+      <DialogContent className="max-w-lg max-h-[88dvh] overflow-y-auto">
+        <DialogHeader><DialogTitle className="break-words text-base sm:text-lg">Estado de Cuenta · QaRd <span className="font-mono">{formatCard(selected?.number)}</span></DialogTitle></DialogHeader>
+        <AddressSemaforo progress={address?.progress} status={address?.status} error={error} />
         <div className="space-y-2">
           <Label htmlFor="qard-document-period">Periodo</Label>
           <select id="qard-document-period" className="w-full border border-input rounded-md bg-background p-2" value={days} disabled={busy} onChange={e => setDays(Number(e.target.value))}>
             {[[7, '7 días'], [15, '15 días'], [30, '1 mes'], [62, '2 meses']].map(([value, label]) => <option key={value} value={value}>{label}</option>)}
           </select>
-          <Button className="w-full" disabled={busy || error || (selected?.number.endsWith('10') && !selected.token)} onClick={() => void download()}><Download className="h-4 w-4 mr-2" />{busy ? 'Procesando…' : 'Descargar PDF concentrado'}</Button>
+          <Button className="w-full" disabled={busy || (selected?.number.endsWith('10') && !selected.token)} onClick={() => void download()}><Download className="h-4 w-4 mr-2" />{busy ? 'Generando PDF…' : 'Descargar PDF concentrado'}</Button>
           {selected?.number.endsWith('10') && !selected.token && <p className="text-xs text-muted-foreground">Abre Ahorro con tu PIN para consultar su estado.</p>}
-          <p className="text-xs text-muted-foreground">El PDF contiene tu nombre legal, número completo y domicilio. Compártelo solo con quien corresponda.</p>
+          <p className="text-xs text-muted-foreground">PDF privado con tus datos reales y movimientos. El QR abre la verificación pública sin nombre, dirección, tarjeta ni saldo.</p>
         </div>
+        {message && <p role="status" className="text-sm font-medium break-words">{message}</p>}
+        <section className="border-t pt-4 space-y-3" aria-label="Resumen y movimientos del periodo">
+          {selected?.number.endsWith('10') && !selected.token ? (
+            <p className="text-sm text-muted-foreground">Desbloquea Ahorro con tu PIN para ver el resumen y los movimientos.</p>
+          ) : statementLoading ? (
+            <p role="status" className="text-sm text-muted-foreground">Consultando movimientos…</p>
+          ) : statementError ? (
+            <div className="space-y-2"><p role="alert" className="text-sm text-destructive">{statementError}</p><Button type="button" size="sm" variant="outline" onClick={() => void loadStatement(selected, days)}>Reintentar</Button></div>
+          ) : statement && (
+            <>
+              <div className="grid grid-cols-2 gap-2 text-sm">
+                <div className="rounded-lg border border-border p-2.5"><div className="text-xs text-muted-foreground">Saldo inicial</div><div className="font-semibold">{money(statement.initial)}</div></div>
+                <div className="rounded-lg border border-border p-2.5"><div className="text-xs text-muted-foreground">Saldo final</div><div className="font-semibold">{money(statement.final)}</div></div>
+                <div className="rounded-lg border border-border p-2.5"><div className="text-xs text-muted-foreground">Total entradas</div><div className="font-semibold qard-amount-in">+{money(statement.income)}</div></div>
+                <div className="rounded-lg border border-border p-2.5"><div className="text-xs text-muted-foreground">Total salidas</div><div className="font-semibold qard-amount-out">−{money(statement.outgoing)}</div></div>
+              </div>
+              <div className="space-y-2">
+                <h3 className="font-semibold text-sm">Movimientos del periodo</h3>
+                {statement.items.length === 0 ? (
+                  <p className="rounded-lg border border-dashed border-border py-5 text-center text-sm text-muted-foreground">Sin movimientos en este periodo</p>
+                ) : (
+                  <div className="divide-y divide-border rounded-lg border border-border">
+                    {statement.items.map(item => (
+                      <div key={item.key} className="p-2.5 flex items-start justify-between gap-2 text-sm">
+                        <div className="min-w-0 space-y-0.5">
+                          <div className="font-medium break-words">{item.concept}</div>
+                          <div className="text-xs text-muted-foreground">{printDate(item.date)} · {item.kind === 'entrada' ? 'Entrada' : 'Salida'}</div>
+                          {item.hash && <div className="font-mono text-[11px] text-muted-foreground break-all" title={item.hash}>Sello: {item.hash.slice(0, 16)}…</div>}
+                        </div>
+                        <div className={`shrink-0 font-semibold tabular-nums ${item.kind === 'entrada' ? 'qard-amount-in' : 'qard-amount-out'}`}>
+                          {item.kind === 'entrada' ? `+${money(Math.abs(item.amount))}` : `−${money(Math.abs(item.amount))}`}
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+            </>
+          )}
+        </section>
         <form className="border-t pt-4 space-y-3" onSubmit={e => { e.preventDefault(); void save(); }}>
           <h3 className="font-semibold">Domicilio de esta tarjeta</h3>
           <div className="grid grid-cols-2 gap-3">{fields.map(f => <div key={f.key} className={f.key === 'calle' || f.key === 'colonia' ? 'col-span-2 space-y-1' : 'min-w-0 space-y-1'}>
             <Label htmlFor={`qard-address-${f.key}`}>{f.label}</Label>
             <Input id={`qard-address-${f.key}`} value={form[f.key]} maxLength={f.key === 'cp' ? 5 : 160} inputMode={f.key === 'cp' ? 'numeric' : 'text'} required disabled={busy} onChange={e => setForm(v => ({ ...v, [f.key]: f.key === 'cp' ? e.target.value.replace(/\D/g, '') : e.target.value }))} />
           </div>)}</div>
-          {verified && <p className="text-xs text-destructive">Cambiar el domicilio reinicia su verificación.</p>}
+          {tl.level >= 2 && <p className="text-xs text-destructive">Cambiar el domicilio reinicia su verificación a 1/3 Autodeclarado.</p>}
           <Button type="submit" variant="outline" disabled={busy || error || !/^\d{5}$/.test(form.cp) || fields.some(f => !form[f.key].trim())}><Save className="h-4 w-4 mr-2" />Guardar domicilio</Button>
-          <p className="text-xs text-muted-foreground">La prueba de vida con Verificamex está pendiente de habilitación. Guardar una dirección no acredita presencia ni cambia tu nivel financiero.</p>
+          <p className="text-xs text-muted-foreground">Guardar tu dirección registra 1/3 Autodeclarado. Prueba de vida (2/3) y comprobante documental (3/3) requieren validación verificada.</p>
         </form>
-        {message && <p role="status" className="text-sm break-words">{message}</p>}
       </DialogContent>
     </Dialog>
   </DocumentContext.Provider>;
@@ -110,11 +173,12 @@ export function QardDocumentControl({ number, token }: { number: string; token?:
   const context = useContext(DocumentContext);
   if (!/^\d{16}$/.test(number)) return null;
   const address = context?.addresses.get(number);
-  const verified = address?.status === 'valid' && address.progress === 3;
+  const tl = addressTrafficLight(address?.progress, address?.status);
   const unavailable = !context || context.error || context.loading;
-  const label = `Documento de QaRd ${number.slice(-2)} · ${unavailable ? 'Consultando' : `${address?.progress ?? 0}/3`}`;
-  return <Button variant="ghost" size="icon" className={`relative shrink-0 flex-col gap-0 ${verified ? 'qard-document-verified' : address?.progress ? 'qard-document-pending' : 'text-muted-foreground'}`} disabled={unavailable} title={label} aria-label={label} onClick={() => context?.open({ number, token })}>
-    <span className="relative"><FileText className="h-4 w-4" />{verified ? <LockKeyholeOpen className="absolute -right-1 -bottom-0.5 h-2.5 w-2.5 bg-background" /> : <LockKeyhole className="absolute -right-1 -bottom-0.5 h-2.5 w-2.5 bg-background" />}</span>
-    <span className="text-[8px] leading-3">{unavailable ? '…' : `${address?.progress ?? 0}/3`}</span>
+  const tone = tl.level === 3 ? 'qard-document-verified' : tl.level === 2 ? 'qard-document-liveness' : tl.level === 1 ? 'qard-document-pending' : 'text-muted-foreground';
+  const label = `Estado de Cuenta QaRd ${number.slice(-2)} · ${unavailable ? 'Consultando' : tl.label}`;
+  return <Button variant="ghost" size="icon" className={`relative shrink-0 flex-col gap-0 ${tone}`} disabled={unavailable} title={label} aria-label={label} onClick={() => context?.open({ number, token })}>
+    <span className="relative"><FileText className="h-4 w-4" />{tl.lock === 'open' ? <LockKeyholeOpen className="absolute -right-1 -bottom-0.5 h-2.5 w-2.5 bg-background" /> : <LockKeyhole className="absolute -right-1 -bottom-0.5 h-2.5 w-2.5 bg-background" />}</span>
+    <span className="text-[8px] leading-3">{unavailable ? '…' : `${tl.level}/3`}</span>
   </Button>;
 }

@@ -294,6 +294,7 @@ Paleta: Azul marino profundo con acentos brillantes
     /* TodoCerca Light */
     --qard-document-green: 137 66% 30%;
     --qard-document-orange: 28 85% 42%;
+    --qard-document-blue: 210 80% 42%;
     --qard-plastic: linear-gradient(135deg, hsl(215 40% 14%), hsl(215 35% 22%) 45%, hsl(16 100% 38%));
     --qard-plastic-empresarial: linear-gradient(135deg, #1E3A5F, #2C5F7C 55%, #1E3A5F);
     --qard-empresarial-gold: hsl(44 72% 65%);
@@ -423,6 +424,9 @@ Paleta: Azul marino profundo con acentos brillantes
     --stat-charge-fg: 208 79% 76%;      /* #90CDF4 */
     --money-fg: 141 63% 75%;            /* #9AE6B4 */
     --money-bg: 152 44% 16%;
+    --qard-document-green: 141 56% 52%;
+    --qard-document-orange: 30 89% 58%;
+    --qard-document-blue: 208 79% 68%;
 
 
 
@@ -692,6 +696,12 @@ Paleta: Azul marino profundo con acentos brillantes
   .qard-card-group { width: 100%; max-width: 400px; margin-inline: auto; }
   .qard-document-verified { color: hsl(var(--qard-document-green)); }
   .qard-document-pending { color: hsl(var(--qard-document-orange)); }
+  .qard-document-liveness { color: hsl(var(--qard-document-blue)); }
+  .qard-amount-in { color: hsl(var(--qard-document-green)); }
+  .qard-amount-out { color: hsl(var(--destructive)); }
+  .qard-semaforo-dot-1 { background-color: hsl(var(--qard-document-orange)); }
+  .qard-semaforo-dot-2 { background-color: hsl(var(--qard-document-blue)); }
+  .qard-semaforo-dot-3 { background-color: hsl(var(--qard-document-green)); }
   .qard-plastic {
     background: var(--qard-plastic);
     color: hsl(var(--qard-ink));

@@ -4,7 +4,7 @@ import { jsPDF } from 'npm:jspdf@4.2.1';
 import QRCode from 'npm:qrcode@1.5.4';
 import { z } from 'npm:zod@3.25.76';
 import { renderConcentratedPdf } from '../_shared/qardConcentradoPdf.ts';
-import type { DocumentSource } from '../_shared/qardConcentrado.ts';
+import { addressTrafficLight, type DocumentSource } from '../_shared/qardConcentrado.ts';
 
 const input = z.object({ qard: z.string().regex(/^\d{16}$/), days: z.union([z.literal(7), z.literal(15), z.literal(30), z.literal(62)]), savings_token: z.string().max(256).optional() });
 const hash = async (value: Uint8Array, algorithm = 'SHA-256') => Array.from(new Uint8Array(await crypto.subtle.digest(algorithm, value))).map(b => b.toString(16).padStart(2, '0')).join('');
@@ -35,7 +35,8 @@ Deno.serve(async req => {
     doc.setProperties({ title: 'Estado de Cuenta QaRd', subject: 'Documento concentrado emitido por TodoCerca', author: 'TodoCerca', keywords: id });
     const bytes = new Uint8Array(doc.output('arraybuffer'));
     const admin = createClient(url, service, { auth: { persistSession: false, autoRefreshToken: false } });
-    const { error: recordError } = await admin.from('qard_documentos').insert({ id, owner_id: user.user.id, source_hash: sourceHash, pdf_hash: await hash(bytes), domicilio_id: source.address?.id ?? null, domicilio_version: source.address?.version ?? null, address_verified: source.address?.status === 'valid', period_start: source.start, period_end: source.end });
+    const tl = addressTrafficLight(source.address?.progress, source.address?.status);
+    const { error: recordError } = await admin.from('qard_documentos').insert({ id, owner_id: user.user.id, source_hash: sourceHash, pdf_hash: await hash(bytes), domicilio_id: source.address?.id ?? null, domicilio_version: source.address?.version ?? null, address_progress: tl.level, address_verified: tl.level === 3, period_start: source.start, period_end: source.end });
     if (recordError) return response('No se pudo sellar el documento; intenta de nuevo', 503);
     return new Response(bytes, { headers: { ...corsHeaders, 'Content-Type': 'application/pdf', 'Content-Disposition': 'attachment; filename="TodoCerca-QaRd-concentrado.pdf"', 'Cache-Control': 'no-store' } });
   } catch (e) { return response(e instanceof Error ? e.message : 'No se pudo generar el documento', 400); }
