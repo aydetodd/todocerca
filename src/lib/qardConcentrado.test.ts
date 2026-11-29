@@ -1,10 +1,9 @@
 import { test } from 'node:test';
 import { strict as assert } from 'node:assert';
-import { addressTrafficLight, concentratedStatement, referenceFor, presenceProgress, calendarDay, type DocumentSource, type PresenceEvent } from '../../supabase/functions/_shared/qardConcentrado';
-import type { MovBase } from './qardEtiquetas';
+import { addressTrafficLight, concentratedStatement, referenceFor, presenceProgress, calendarDay, type DocumentMovement, type DocumentSource, type PresenceEvent } from '../../supabase/functions/_shared/qardConcentrado';
 
 const source: DocumentSource = { qard: '5226030000000100', index: 0, name: 'ANA MARÍA LÓPEZ', balance: 0, principal_id: 'personal', card_id: 'personal', start: '2026-11-01T07:00:00Z', end: '2026-11-23T20:00:00Z', address: null, movements: [] };
-const movement = (patch: Partial<MovBase>): MovBase => ({ id: 'a', tipo: 'recarga', monto_mxn: 200, sub_qr_id: null, descripcion: null, created_at: '2026-11-07T20:00:00Z', ...patch });
+const movement = (patch: Partial<DocumentMovement>): DocumentMovement => ({ id: 'a', tipo: 'recarga', monto_mxn: 200, sub_qr_id: null, descripcion: null, created_at: '2026-11-07T20:00:00Z', ...patch });
 test('referencia usa únicamente nueve dígitos de una QaRd completa', () => {
   assert.equal(referenceFor(movement({ metadata: { counterparty_qard: '5226030000000100' } })), '000000100');
   assert.equal(referenceFor(movement({ metadata: { origen: 'QRD-20261107-ABC123', destino_last4: '0100', referencia: '6624124381' } })), '');
