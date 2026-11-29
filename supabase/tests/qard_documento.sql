@@ -10,6 +10,15 @@ BEGIN
  IF n IS NULL THEN RAISE EXCEPTION 'A real issued card is required for this check'; END IF;
  result:=public.qard_documento_fuente(n,30,NULL);
  IF result->>'qard'<>n OR result->>'index'<>'0' OR jsonb_typeof(result->'movements')<>'array' OR result->>'balance' IS NULL THEN RAISE EXCEPTION 'Invalid owner snapshot'; END IF;
+ IF to_char(((result->>'start')::timestamptz AT TIME ZONE 'America/Hermosillo'), 'DD')<>'01' THEN RAISE EXCEPTION 'Statement must start on day 1 of the month'; END IF;
+ IF to_char((((result->>'end')::timestamptz AT TIME ZONE 'America/Hermosillo')::date + 1), 'DD')<>'01' THEN RAISE EXCEPTION 'Statement must end on last day of the month'; END IF;
+ IF result->>'issued_at' IS NULL OR jsonb_typeof(result->'after_movements')<>'array' THEN RAISE EXCEPTION 'Missing issued_at or after_movements'; END IF;
+ result:=public.qard_documento_fuente(n,30,NULL,'2026-10');
+ IF to_char(((result->>'start')::timestamptz AT TIME ZONE 'America/Hermosillo'), 'YYYY-MM-DD')<>'2026-10-01' OR to_char(((result->>'end')::timestamptz AT TIME ZONE 'America/Hermosillo'), 'YYYY-MM-DD')<>'2026-10-31' THEN RAISE EXCEPTION 'Monthly bounds mismatch'; END IF;
+ BEGIN
+  PERFORM public.qard_documento_fuente(n,30,NULL,'2099-01');
+  RAISE EXCEPTION 'Future month accepted';
+ EXCEPTION WHEN OTHERS THEN IF SQLERRM NOT LIKE '%Periodo inválido%' THEN RAISE; END IF; END;
  BEGIN
   PERFORM public.qard_documento_fuente(left(n,14)||'10',30,NULL);
   RAISE EXCEPTION 'Savings PIN was bypassed';

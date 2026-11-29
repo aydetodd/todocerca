@@ -8742,7 +8742,12 @@ export type Database = {
       qard_despensa_on: { Args: never; Returns: boolean }
       qard_despensa_switch: { Args: { _on: boolean }; Returns: boolean }
       qard_documento_fuente: {
-        Args: { _days: number; _qard: string; _savings_token?: string }
+        Args: {
+          _days?: number
+          _month?: string
+          _qard: string
+          _savings_token?: string
+        }
         Returns: Json
       }
       qard_documento_verificar: { Args: { _hash: string }; Returns: Json }

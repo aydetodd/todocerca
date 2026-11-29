@@ -5,7 +5,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
-import { addressTrafficLight, concentratedStatement, money, printDate, type Address, type DocumentSource } from '../../../supabase/functions/_shared/qardConcentrado';
+import { addressTrafficLight, concentratedStatement, money, printDate, recentCalendarMonths, type Address, type DocumentSource } from '../../../supabase/functions/_shared/qardConcentrado';
 import AddressSemaforo from './AddressSemaforo';
 
 type Selection = { number: string; token?: string | null };
@@ -22,7 +22,8 @@ export function QardDocumentProvider({ userId, children }: { userId?: string; ch
   const [addresses, setAddresses] = useState<Map<string, Address>>(new Map());
   const [loading, setLoading] = useState(true), [error, setError] = useState(false);
   const [selected, setSelected] = useState<Selection | null>(null);
-  const [form, setForm] = useState<Fields>(empty), [days, setDays] = useState(30);
+  const monthOptions = useMemo(() => recentCalendarMonths(), []);
+  const [form, setForm] = useState<Fields>(empty), [month, setMonth] = useState(() => monthOptions[0]?.value ?? '');
   const [busy, setBusy] = useState(false), [message, setMessage] = useState('');
   const [source, setSource] = useState<DocumentSource | null>(null);
   const [statementLoading, setStatementLoading] = useState(false);
@@ -42,22 +43,22 @@ export function QardDocumentProvider({ userId, children }: { userId?: string; ch
     const channel = supabase.channel(`qard-address-${crypto.randomUUID()}`).on('postgres_changes', { event: '*', schema: 'public', table: 'qard_domicilios', filter: `owner_id=eq.${userId}` }, () => void reload()).subscribe();
     return () => { void supabase.removeChannel(channel); };
   }, [userId, reload]);
-  const loadStatement = useCallback(async (sel: Selection | null, periodDays: number) => {
+  const loadStatement = useCallback(async (sel: Selection | null, selectedMonth: string) => {
     if (!sel) { setSource(null); setStatementError(''); setStatementLoading(false); return; }
     if (sel.number.endsWith('10') && !sel.token) { setSource(null); setStatementError(''); setStatementLoading(false); return; }
     const seq = ++loadSeq.current;
     setStatementLoading(true); setStatementError('');
-    const { data, error: rpcError } = await supabase.rpc('qard_documento_fuente', { _qard: sel.number, _days: periodDays, _savings_token: sel.token ?? null });
+    const { data, error: rpcError } = await supabase.rpc('qard_documento_fuente', { _qard: sel.number, _days: 30, _savings_token: sel.token ?? null, _month: selectedMonth || null });
     if (seq !== loadSeq.current) return;
     setStatementLoading(false);
     if (rpcError || !data) { setSource(null); setStatementError(rpcError?.message || 'No se pudieron consultar los movimientos.'); return; }
     setSource(data as DocumentSource);
   }, []);
-  useEffect(() => { void loadStatement(selected, days); }, [selected, days, loadStatement]);
+  useEffect(() => { void loadStatement(selected, month); }, [selected, month, loadStatement]);
   const open = (s: Selection) => {
     const a = addresses.get(s.number);
     setForm(a ? { calle: a.calle, numero: a.numero, colonia: a.colonia, cp: a.cp, municipio: a.municipio, estado: a.estado } : { ...empty });
-    setMessage(''); setDays(30); setSelected(s);
+    setMessage(''); setMonth(monthOptions[0]?.value ?? ''); setSelected(s);
   };
   const address = selected ? addresses.get(selected.number) : undefined;
   const tl = addressTrafficLight(address?.progress, address?.status);
@@ -81,7 +82,7 @@ export function QardDocumentProvider({ userId, children }: { userId?: string; ch
       const res = await fetch(`${SUPABASE_BASE}/functions/v1/qard-documento`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${session.access_token}`, ...(SUPABASE_KEY ? { apikey: SUPABASE_KEY } : {}) },
-        body: JSON.stringify({ qard: selected.number, days, savings_token: selected.token ?? undefined }),
+        body: JSON.stringify({ qard: selected.number, month, savings_token: selected.token ?? undefined }),
       });
       if (!res.ok) {
         const body = await res.json().catch(() => null);
@@ -93,7 +94,7 @@ export function QardDocumentProvider({ userId, children }: { userId?: string; ch
       if (!contentType.includes('application/pdf') || header !== '%PDF-') throw new Error('El emisor no devolvió un PDF.');
       const blob = new Blob([buffer], { type: 'application/pdf' });
       const url = URL.createObjectURL(blob), a = document.createElement('a');
-      a.href = url; a.download = `TodoCerca-QaRd-${selected.number.slice(-2)}-concentrado.pdf`; a.click();
+      a.href = url; a.download = `TodoCerca-QaRd-${selected.number.slice(-2)}-${month}.pdf`; a.click();
       setTimeout(() => URL.revokeObjectURL(url), 60000);
       setMessage('PDF privado descargado.');
     } catch (e) { setMessage(e instanceof Error ? e.message : 'No se pudo descargar el PDF.'); }
@@ -106,9 +107,9 @@ export function QardDocumentProvider({ userId, children }: { userId?: string; ch
         <DialogHeader><DialogTitle className="break-words text-base sm:text-lg">Estado de Cuenta · QaRd <span className="font-mono">{formatCard(selected?.number)}</span></DialogTitle></DialogHeader>
         <AddressSemaforo progress={address?.progress} status={address?.status} error={error} />
         <div className="space-y-2">
-          <Label htmlFor="qard-document-period">Periodo</Label>
-          <select id="qard-document-period" className="w-full border border-input rounded-md bg-background p-2" value={days} disabled={busy} onChange={e => setDays(Number(e.target.value))}>
-            {[[7, '7 días'], [15, '15 días'], [30, '1 mes'], [62, '2 meses']].map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+          <Label htmlFor="qard-document-period">Mes</Label>
+          <select id="qard-document-period" className="w-full border border-input rounded-md bg-background p-2" value={month} disabled={busy} onChange={e => setMonth(e.target.value)}>
+            {monthOptions.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
           </select>
           <Button className="w-full" disabled={busy || (selected?.number.endsWith('10') && !selected.token)} onClick={() => void download()}><Download className="h-4 w-4 mr-2" />{busy ? 'Generando PDF…' : 'Descargar PDF concentrado'}</Button>
           {selected?.number.endsWith('10') && !selected.token && <p className="text-xs text-muted-foreground">Abre Ahorro con tu PIN para consultar su estado.</p>}
@@ -121,37 +122,43 @@ export function QardDocumentProvider({ userId, children }: { userId?: string; ch
           ) : statementLoading ? (
             <p role="status" className="text-sm text-muted-foreground">Consultando movimientos…</p>
           ) : statementError ? (
-            <div className="space-y-2"><p role="alert" className="text-sm text-destructive">{statementError}</p><Button type="button" size="sm" variant="outline" onClick={() => void loadStatement(selected, days)}>Reintentar</Button></div>
+            <div className="space-y-2"><p role="alert" className="text-sm text-destructive">{statementError}</p><Button type="button" size="sm" variant="outline" onClick={() => void loadStatement(selected, month)}>Reintentar</Button></div>
           ) : statement && (
-            <>
-              <div className="grid grid-cols-2 gap-2 text-sm">
-                <div className="rounded-lg border border-border p-2.5"><div className="text-xs text-muted-foreground">Saldo inicial</div><div className="font-semibold">{money(statement.initial)}</div></div>
-                <div className="rounded-lg border border-border p-2.5"><div className="text-xs text-muted-foreground">Saldo final</div><div className="font-semibold">{money(statement.final)}</div></div>
-                <div className="rounded-lg border border-border p-2.5"><div className="text-xs text-muted-foreground">Total entradas</div><div className="font-semibold qard-amount-in">+{money(statement.income)}</div></div>
-                <div className="rounded-lg border border-border p-2.5"><div className="text-xs text-muted-foreground">Total salidas</div><div className="font-semibold qard-amount-out">−{money(statement.outgoing)}</div></div>
-              </div>
-              <div className="space-y-2">
-                <h3 className="font-semibold text-sm">Movimientos del periodo</h3>
+            <div className="space-y-2">
+              <h3 className="font-semibold text-sm">Movimientos del mes</h3>
+              <div className="divide-y divide-border rounded-lg border border-border text-sm">
+                <div className="p-2.5 flex items-center justify-between gap-2 bg-muted/40">
+                  <div className="min-w-0"><span className="font-medium">Saldo Inicial</span><span className="ml-2 text-xs text-muted-foreground">{printDate(source.start)}</span></div>
+                  <div className="shrink-0 font-semibold tabular-nums">{money(statement.initial)}</div>
+                </div>
                 {statement.items.length === 0 ? (
-                  <p className="rounded-lg border border-dashed border-border py-5 text-center text-sm text-muted-foreground">Sin movimientos en este periodo</p>
+                  <p className="py-5 text-center text-sm text-muted-foreground">Sin movimientos en este periodo</p>
                 ) : (
-                  <div className="divide-y divide-border rounded-lg border border-border">
-                    {statement.items.map(item => (
-                      <div key={item.key} className="p-2.5 flex items-start justify-between gap-2 text-sm">
-                        <div className="min-w-0 space-y-0.5">
-                          <div className="font-medium break-words">{item.concept}</div>
-                          <div className="text-xs text-muted-foreground">{printDate(item.date)} · {item.kind === 'entrada' ? 'Entrada' : 'Salida'}</div>
-                          {item.hash && <div className="font-mono text-[11px] text-muted-foreground break-all" title={item.hash}>Sello: {item.hash.slice(0, 16)}…</div>}
-                        </div>
-                        <div className={`shrink-0 font-semibold tabular-nums ${item.kind === 'entrada' ? 'qard-amount-in' : 'qard-amount-out'}`}>
-                          {item.kind === 'entrada' ? `+${money(Math.abs(item.amount))}` : `−${money(Math.abs(item.amount))}`}
-                        </div>
+                  [...statement.items].reverse().map(item => (
+                    <div key={item.key} className="p-2.5 flex items-start justify-between gap-2">
+                      <div className="min-w-0 space-y-0.5">
+                        <div className="font-medium break-words">{item.concept}</div>
+                        <div className="text-xs text-muted-foreground">{printDate(item.date)} · {item.kind === 'entrada' ? 'Entrada' : 'Salida'}</div>
+                        {item.hash && <div className="font-mono text-[11px] text-muted-foreground break-all" title={item.hash}>Sello: {item.hash.slice(0, 16)}…</div>}
                       </div>
-                    ))}
-                  </div>
+                      <div className={`shrink-0 font-semibold tabular-nums ${item.kind === 'entrada' ? 'qard-amount-in' : 'qard-amount-out'}`}>
+                        {item.kind === 'entrada' ? `+${money(Math.abs(item.amount))}` : `−${money(Math.abs(item.amount))}`}
+                      </div>
+                    </div>
+                  ))
                 )}
+                <div className="p-2.5 flex items-start justify-between gap-2 bg-muted/40">
+                  <div className="min-w-0 space-y-0.5">
+                    <div><span className="font-semibold">Saldo Final</span><span className="ml-2 text-xs text-muted-foreground">{printDate(source.end)}</span></div>
+                    <div className="text-xs flex flex-wrap gap-x-3 gap-y-0.5 tabular-nums">
+                      <span className="qard-amount-in font-medium">Entradas: +{money(statement.income)}</span>
+                      <span className="qard-amount-out font-medium">Salidas: −{money(statement.outgoing)}</span>
+                    </div>
+                  </div>
+                  <div className="shrink-0 font-semibold tabular-nums">{money(statement.final)}</div>
+                </div>
               </div>
-            </>
+            </div>
           )}
         </section>
         <form className="border-t pt-4 space-y-3" onSubmit={e => { e.preventDefault(); void save(); }}>

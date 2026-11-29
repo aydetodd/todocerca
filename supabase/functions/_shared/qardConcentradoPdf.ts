@@ -12,7 +12,7 @@ type Canvas = {
 export function renderConcentratedPdf(doc: Canvas, source: DocumentSource, sourceHash: string, qr: string) {
   const statement = concentratedStatement(source);
   if (!statement.reconciled) throw new Error('El documento no concilia; vuelve a consultar.');
-  if (statement.rows.length > 36) throw new Error('Este periodo supera una página. Elige 7 o 15 días; el reporte detallado conserva todos los movimientos.');
+  if (statement.rows.length > 36) throw new Error('Este mes supera una página. Consulta el reporte detallado para ver todos los movimientos.');
   const p = printPalette;
   const text = (s: string | string[], x: number, y: number, size = 9, bold = false, color: readonly [number, number, number] = p.ink, align: 'left' | 'center' | 'right' = 'left') => {
     doc.setFont('helvetica', bold ? 'bold' : 'normal'); doc.setFontSize(size); doc.setTextColor(...color); doc.text(s, x, y, { align });
@@ -34,25 +34,26 @@ export function renderConcentratedPdf(doc: Canvas, source: DocumentSource, sourc
   field('Dirección:', a ? `${a.calle} ${a.numero}, ${a.colonia}, CP ${a.cp}, ${a.municipio}, ${a.estado}${tl.level < 3 ? ` (${tl.label})` : ''}` : 'Sin domicilio registrado (0/3)');
   field('Tarjeta:', source.qard.replace(/(\d{4})(?=\d)/g, '$1 '));
   text(`Periodo: ${printDate(source.start)} - ${printDate(source.end)}`, 15, y, 8);
-  text(`Emisión: ${printDate(source.end)} · Hermosillo`, 195, y, 8, false, p.muted, 'right');
-  y += 7;
-  doc.setFillColor(...p.paper); doc.rect(15, y, 180, 21, 'F'); doc.setFillColor(...p.blue); doc.rect(15, y, 1.3, 21, 'F');
-  [['Saldo Inicial', statement.initial, p.ink], ['Entradas', statement.income, p.green], ['Salidas', statement.outgoing, p.red], ['Saldo Final', statement.final, p.ink]].forEach(([label, value, color], i) => {
-    text(String(label), 39 + 44 * i, y + 7, 8, false, p.muted, 'center');
-    text(money(Number(value)), 39 + 44 * i, y + 15, 11, true, color as readonly [number, number, number], 'center');
-  });
-  y += 29;
+  text(`Emisión: ${printDate(source.issued_at ?? source.end)}`, 195, y, 8, false, p.muted, 'right');
+  y += 6;
   const widths = [29, 31, 31, 29, 29, 31], positions = [15, 44, 75, 106, 135, 164];
   doc.setFillColor(...p.blue); doc.rect(15, y, 180, 8, 'F');
   ['Fecha', 'Concepto', 'Referencia', 'Entradas', 'Salidas', 'Saldo'].forEach((s, i) => text(s, i < 3 ? positions[i] + 2 : positions[i] + widths[i] - 2, y + 5.3, 8, true, p.white, i < 3 ? 'left' : 'right'));
   y += 8;
   const rowHeight = Math.min(7, (247 - y) / statement.rows.length);
-  if (rowHeight < 3.7) throw new Error('El documento supera una página. Elige un periodo más corto.');
+  if (rowHeight < 3.7) throw new Error('El documento supera una página. Consulta el reporte detallado para ver todos los movimientos.');
   const size = rowHeight < 5 ? 6.7 : 8;
   statement.rows.forEach((r, i) => {
-    if (i % 2 === 0) { doc.setFillColor(...p.paper); doc.rect(15, y, 180, rowHeight, 'F'); }
-    const values = [printDate(r.date), r.concept, r.reference || '-', r.income ? money(r.income) : '-', r.outgoing ? `-${money(r.outgoing)}` : '-', money(r.balance)];
-    values.forEach((v, j) => text(v, j < 3 ? positions[j] + 2 : positions[j] + widths[j] - 2, y + rowHeight * .67, size, j >= 3, j === 3 ? p.green : j === 4 ? p.red : p.ink, j < 3 ? 'left' : 'right'));
+    if (r.isTotal) {
+      doc.setFillColor(...p.paper); doc.rect(15, y, 180, rowHeight, 'F');
+      doc.setDrawColor(...p.blue); doc.line(15, y, 195, y);
+    } else if (i % 2 === 0) {
+      doc.setFillColor(...p.paper); doc.rect(15, y, 180, rowHeight, 'F');
+    }
+    const incomeText = r.isTotal ? money(r.income) : (r.income ? money(r.income) : '-');
+    const outgoingText = r.isTotal ? (r.outgoing ? `-${money(r.outgoing)}` : money(0)) : (r.outgoing ? `-${money(r.outgoing)}` : '-');
+    const values = [printDate(r.date), r.concept, r.reference || '-', incomeText, outgoingText, money(r.balance)];
+    values.forEach((v, j) => text(v, j < 3 ? positions[j] + 2 : positions[j] + widths[j] - 2, y + rowHeight * .67, size, Boolean(r.isTotal || j >= 3), j === 3 ? p.green : j === 4 ? p.red : p.ink, j < 3 ? 'left' : 'right'));
     y += rowHeight;
   });
   doc.setDrawColor(...p.line); doc.line(15, 254, 195, 254);

@@ -6,7 +6,7 @@ import { z } from 'npm:zod@3.25.76';
 import { renderConcentratedPdf } from '../_shared/qardConcentradoPdf.ts';
 import { addressTrafficLight, type DocumentSource } from '../_shared/qardConcentrado.ts';
 
-const input = z.object({ qard: z.string().regex(/^\d{16}$/), days: z.union([z.literal(7), z.literal(15), z.literal(30), z.literal(62)]), savings_token: z.string().max(256).optional() });
+const input = z.object({ qard: z.string().regex(/^\d{16}$/), month: z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/).optional(), days: z.union([z.literal(7), z.literal(15), z.literal(30), z.literal(62)]).optional(), savings_token: z.string().max(256).optional() });
 const hash = async (value: Uint8Array, algorithm = 'SHA-256') => Array.from(new Uint8Array(await crypto.subtle.digest(algorithm, value))).map(b => b.toString(16).padStart(2, '0')).join('');
 const response = (message: string, status: number) => new Response(JSON.stringify({ error: message }), { status, headers: { ...corsHeaders, 'Content-Type': 'application/json', 'Cache-Control': 'no-store' } });
 Deno.serve(async req => {
@@ -22,7 +22,7 @@ Deno.serve(async req => {
   try {
     const parsed = input.safeParse(await req.json());
     if (!parsed.success) return response('Tarjeta o periodo inválido', 400);
-    const { data, error } = await client.rpc('qard_documento_fuente', { _qard: parsed.data.qard, _days: parsed.data.days, _savings_token: parsed.data.savings_token ?? null });
+    const { data, error } = await client.rpc('qard_documento_fuente', { _qard: parsed.data.qard, _days: parsed.data.days ?? 30, _savings_token: parsed.data.savings_token ?? null, _month: parsed.data.month ?? null });
     if (error) return response(error.message, 400);
     const source = data as DocumentSource;
     if (!source || !Array.isArray(source.movements)) return response('No se pudo consultar el libro', 502);

@@ -39,7 +39,7 @@ export function renderPublicVerificationPdf(doc: Canvas, record: PublicVerificat
   text('Autenticidad:', 22, 53, 9.5, true);
   text('Documento emitido y registrado por TodoCerca', 62, 53, 9.5, true, p.green);
   text('Fecha de emisión:', 22, 63, 9.5, true);
-  text(`${printDate(record.issued_at)} · Hermosillo`, 62, 63, 9.5);
+  text(printDate(record.issued_at), 62, 63, 9.5);
   text('Semáforo domicilio:', 22, 73, 9.5, true);
   text(tl.label, 62, 73, 9.5, true, tl.level === 3 ? p.green : p.muted);
   text('Escala:', 22, 82, 8, false, p.muted);

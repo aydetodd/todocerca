@@ -1,8 +1,8 @@
 import { test } from 'node:test';
 import { strict as assert } from 'node:assert';
-import { addressTrafficLight, concentratedStatement, referenceFor, presenceProgress, calendarDay, type DocumentMovement, type DocumentSource, type PresenceEvent } from '../../supabase/functions/_shared/qardConcentrado';
+import { addressTrafficLight, concentratedStatement, referenceFor, presenceProgress, calendarDay, recentCalendarMonths, printDate, type DocumentMovement, type DocumentSource, type PresenceEvent } from '../../supabase/functions/_shared/qardConcentrado';
 
-const source: DocumentSource = { qard: '5226030000000100', index: 0, name: 'ANA MARÍA LÓPEZ', balance: 0, principal_id: 'personal', card_id: 'personal', start: '2026-11-01T07:00:00Z', end: '2026-11-23T20:00:00Z', address: null, movements: [] };
+const source: DocumentSource = { qard: '5226030000000100', index: 0, name: 'ANA MARÍA LÓPEZ', balance: 0, principal_id: 'personal', card_id: 'personal', start: '2026-11-01T07:00:00Z', end: '2026-12-01T06:59:59Z', issued_at: '2026-11-28T20:00:00Z', address: null, movements: [] };
 const movement = (patch: Partial<DocumentMovement>): DocumentMovement => ({ id: 'a', tipo: 'recarga', monto_mxn: 200, sub_qr_id: null, descripcion: null, created_at: '2026-11-07T20:00:00Z', ...patch });
 test('referencia usa únicamente nueve dígitos de una QaRd completa', () => {
   assert.equal(referenceFor(movement({ metadata: { counterparty_qard: '5226030000000100' } })), '000000100');
@@ -12,6 +12,11 @@ test('saldo inicial cero, entradas 200, salidas incluyendo comisión 15 y saldo 
   const result = concentratedStatement({ ...source, balance: 185, movements: [movement({ metadata: { monto_transferido: 200, comision_recarga: 15 } })] });
   assert.deepEqual([result.initial, result.income, result.outgoing, result.final], [0, 200, 15, 185]);
   assert.equal(result.rows[0].concept, 'Saldo Inicial'); assert.equal(result.rows[0].balance, 0);
+  const last = result.rows[result.rows.length - 1];
+  assert.equal(last.concept, 'Saldo Final'); assert.equal(last.isTotal, true);
+  assert.deepEqual([last.income, last.outgoing, last.balance], [200, 15, 185]);
+  assert.equal(printDate(result.rows[0].date), '01/nov/2026');
+  assert.equal(printDate(last.date), '30/nov/2026');
 });
 test('devolución recibida suma entrada real y pagada suma salida', () => {
   for (const received of [true, false]) {
@@ -35,7 +40,30 @@ test('bono 02 mantiene su saldo y excluye bono de otra tarjeta', () => {
 test('concentración no pierde centavos ni movimientos de una misma referencia', () => {
   const movements = Array.from({ length: 1100 }, (_, i) => movement({ id: String(i), monto_mxn: .01, metadata: { counterparty_qard: source.qard } }));
   const result = concentratedStatement({ ...source, balance: 11, movements });
-  assert.equal(result.rows.length, 2); assert.equal(result.income, 11); assert.equal(result.initial, 0); assert.equal(result.reconciled, true);
+  assert.equal(result.rows.length, 3); assert.equal(result.income, 11); assert.equal(result.initial, 0); assert.equal(result.reconciled, true);
+  assert.equal(result.rows[2].concept, 'Saldo Final');
+  assert.equal(result.rows[2].income, 11);
+});
+test('mes pasado descuenta movimientos posteriores para conciliar saldo del último día', () => {
+  const oct = concentratedStatement({
+    ...source,
+    start: '2026-10-01T07:00:00Z',
+    end: '2026-11-01T06:59:59Z',
+    balance: 1875,
+    movements: [movement({ id: 'oct1', tipo: 'recarga', monto_mxn: 2000, created_at: '2026-10-15T18:00:00Z' }), movement({ id: 'oct2', tipo: 'cobro_comercio', monto_mxn: -312.94, created_at: '2026-10-20T18:00:00Z' })],
+    after_movements: [movement({ id: 'nov1', tipo: 'cobro_comercio', monto_mxn: -812.06, created_at: '2026-11-07T18:00:00Z' })],
+  });
+  assert.deepEqual([oct.initial, oct.income, oct.outgoing, oct.final], [1000, 2000, 312.94, 2687.06]);
+  assert.equal(oct.reconciled, true);
+  assert.equal(printDate(oct.rows[0].date), '01/oct/2026');
+  assert.equal(printDate(oct.rows[oct.rows.length - 1].date), '31/oct/2026');
+});
+test('lista de meses calendario usa últimos días reales incluido febrero', () => {
+  const months = recentCalendarMonths('2026-11-29T01:03:00Z', 10);
+  assert.equal(months[0].value, '2026-11');
+  assert.match(months[0].label, /01\/nov - 30\/nov/);
+  const feb = months.find(m => m.value === '2026-02');
+  assert.ok(feb && /01\/feb - 28\/feb/.test(feb.label));
 });
 
 const event = (day: number, patch: Partial<PresenceEvent> = {}): PresenceEvent => ({ time: `2026-11-${String(day).padStart(2, '0')}T17:00:00Z`, trusted: true, distance: 100, accuracy: 12, lifeHash: `life-${day}`, receipt: `session-${day}`, ...patch });
