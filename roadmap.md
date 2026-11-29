@@ -1,5 +1,6 @@
 # Productos estándar sin fotos
 ## Documento QaRd y domicilio
+- [x] Estado de cuenta concentrado siempre por mes calendario completo (del día 1 con Saldo Inicial al último día con Saldo Final), sin la palabra «Hermosillo» en los PDFs y sin el recuadro de resumen superior; totales de Entradas y Salidas en sus columnas en la fila de Saldo Final.
 - [x] Renderizar resumen (saldo inicial, final, entradas, salidas) y tabla de movimientos reales con signo (+ verde / − rojo), tipo, sello TCB y estado vacío honesto en «Estado de Cuenta · QaRd», sin ocultarla por PDF ni domicilio.
 - [x] Semáforo de domicilio 0/3 → 3/3 con candado progresivo en encabezado y verificación pública (1/3 autodeclarado, 2/3 prueba de vida, 3/3 comprobante documental); corregir descarga binaria de PDF privado (evitando conversión a texto de functions.invoke) y constancia pública PDF sin PII.
 - [x] Confirmada prueba de vida independiente V3 de Verificamex en documentación pública; no se ejecutaron consultas pagadas. Acceso/costo de Identidad V3 no confirmados por el token OCR existente.
