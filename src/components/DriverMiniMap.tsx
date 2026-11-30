@@ -108,6 +108,7 @@ export function DriverMiniMap({ routeProductId, origenLat, origenLng, destinoLat
   const [routeType, setRouteType] = useState<string | null>(null);
   const routeTypeRef = useRef<string | null>(null);
   const [nearestStop, setNearestStop] = useState<string | null>(null);
+  const [kioskGps, setKioskGps] = useState(false);
   const stopsRef = useRef<{ nombre: string; lat: number; lng: number }[]>([]);
   const gpsCenteredRef = useRef(false);
   routeTypeRef.current = routeType;
@@ -146,8 +147,8 @@ export function DriverMiniMap({ routeProductId, origenLat, origenLng, destinoLat
     initRef.current = true;
 
     const map = L.map(containerRef.current, {
-      center: [29.0729, -110.9559], // Hermosillo
-      zoom: 12,
+      center: kiosk ? [origenLat ?? destinoLat ?? 0, origenLng ?? destinoLng ?? 0] : [29.0729, -110.9559],
+      zoom: kiosk && origenLat == null && destinoLat == null ? 2 : 12,
       zoomControl: false,
       attributionControl: false,
     });
@@ -160,6 +161,7 @@ export function DriverMiniMap({ routeProductId, origenLat, origenLng, destinoLat
       (pos) => {
         const latlng: L.LatLngExpression = [pos.coords.latitude, pos.coords.longitude];
         if (kiosk) {
+          setKioskGps(true);
           if (!gpsCenteredRef.current) { map.setView(latlng, 16); gpsCenteredRef.current = true; }
           else map.panTo(latlng, { animate: !window.matchMedia('(prefers-reduced-motion: reduce)').matches });
           const current = L.latLng(latlng);
@@ -215,7 +217,7 @@ export function DriverMiniMap({ routeProductId, origenLat, origenLng, destinoLat
   }, [isFullscreen]);
 
   // Renderizar trazado de la ruta (uploaded o catálogo conocido)
-  const knownRouteId = routeNameToId(routeName);
+  const knownRouteId = kiosk ? null : routeNameToId(routeName);
   useRouteOverlay(mapRef, inlineGeoJSON ? null : knownRouteId, inlineGeoJSON);
 
   // Marcadores A (recoger) y B (dejar)
@@ -257,7 +259,7 @@ export function DriverMiniMap({ routeProductId, origenLat, origenLng, destinoLat
           <span className="text-xs font-semibold text-foreground truncate block">🚌 {routeName}</span>
         </div>
       )}
-      {kiosk && <Button variant="secondary" size="icon" className="terminal-map-bus" aria-label={`${routeName ?? 'Ruta'}${nearestStop ? ` · ${nearestStop}` : ''}`} title={`${routeName ?? 'Ruta'}${nearestStop ? ` · ${nearestStop}` : ''}`}><BusFront/><span className="terminal-map-tooltip">{routeName ?? 'Ruta'}{nearestStop ? ` · ${nearestStop}` : ''}</span></Button>}
+      {kiosk && kioskGps && <Button variant="secondary" size="icon" className="terminal-map-bus" aria-label={`${routeName ?? 'Ruta'}${nearestStop ? ` · ${nearestStop}` : ''}`} title={`${routeName ?? 'Ruta'}${nearestStop ? ` · ${nearestStop}` : ''}`}><BusFront/><span className="terminal-map-tooltip">{routeName ?? 'Ruta'}{nearestStop ? ` · ${nearestStop}` : ''}</span></Button>}
       {!kiosk && <Button
         size="icon"
         variant="secondary"

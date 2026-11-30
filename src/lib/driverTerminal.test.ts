@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import { strict as assert } from 'node:assert';
-import { terminalDailySummary, terminalRouteAllowed, terminalVerdict } from './driverTerminal';
+import { terminalDailySummary, terminalRouteAllowed, terminalVerdict, terminalUnitDescription, terminalOptionKey, terminalEndpointKm } from './driverTerminal';
 
 test('terminal solo admite las tres familias solicitadas y no cruza rutas/unidades', () => {
   assert.equal(terminalRouteAllowed('publico', 'urbana', 'publico'), true);
@@ -29,4 +29,17 @@ test('reporte diario reúne mañana y noche de sesiones diferentes, no otro día
     { jornada_date: '2026-11-28', inicio_at: '2026-11-28T10:00:00-07:00', fin_at: '2026-11-28T11:00:00-07:00' },
   ], '2026-11-29');
   assert.deepEqual(summary, { totalTrips: 2, totalMinutes: 64 });
+});
+test('unidad lee la descripción real aunque marca y modelo estén vacíos', () => {
+  assert.equal(terminalUnitDescription({ descripcion: 'S a ia 98', marca: null, modelo: null, unit_name: 'Trek05' }), 'S a ia 98');
+  assert.equal(terminalUnitDescription({ marca: 'Mercedes Benz', modelo: '2015' }), 'Mercedes Benz 2015');
+});
+test('dos rutas de la misma asignación tienen claves distintas sin cambiar unidad', () => {
+  assert.notEqual(terminalOptionKey({ assignment_id: 'asignada', producto_id: 'ruta-1' }), terminalOptionKey({ assignment_id: 'asignada', producto_id: 'ruta-3' }));
+});
+test('kilómetros solo se calculan con GPS y destino reales', () => {
+  assert.equal(terminalEndpointKm(null, 27, -110), null);
+  assert.equal(terminalEndpointKm({ lat: 27, lng: -110 }, null, -110), null);
+  assert.equal(terminalEndpointKm({ lat: 27, lng: -110 }, 27, -110), 0);
+  assert.ok(Math.abs((terminalEndpointKm({ lat: 0, lng: 0 }, 0, 1) ?? 0) - 111.195) < 0.001);
 });

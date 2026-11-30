@@ -24,18 +24,36 @@
 .terminal-power { min-width: 122px; height: 64px; gap: 8px; background: hsl(var(--muted)); color: hsl(var(--foreground)); font-size: 17px; flex-shrink: 0; border: 2px solid hsl(var(--border)); }
 .terminal-power:hover { background: hsl(var(--muted)); }
 .terminal-power.is-active { background: hsl(var(--terminal-success)); color: hsl(var(--primary-foreground)); border-color: hsl(var(--terminal-success)); }
-.terminal-home { flex: 1; overflow-y: auto; width: 100%; max-width: 600px; margin: auto; padding: 24px 24px max(28px, env(safe-area-inset-bottom)); text-align: center; }
+.terminal-home { flex: 1; min-height: 0; overflow-y: auto; width: 100%; max-width: 600px; margin: auto; padding: 20px 24px max(28px, env(safe-area-inset-bottom)); text-align: center; }
 .terminal-brand-icon { width: 72px; height: 72px; margin: 0 auto 18px; color: hsl(var(--primary)); }
 .terminal-home h1, .terminal-login h1 { font-size: 28px; font-weight: 800; line-height: 1.15; margin-bottom: 16px; }
 .terminal-driver-name { font-size: 22px; font-weight: 700; margin-bottom: 12px; overflow-wrap: anywhere; }
 .terminal-unit { font-size: 17px; line-height: 1.6; margin-bottom: 28px; }
+.terminal-family { color: hsl(var(--muted-foreground)); font-size: 18px; margin: -6px 0 16px; }
+.terminal-unit { overflow-wrap: anywhere; }
+.terminal-day-count { display: grid; grid-template-columns: auto 1fr; align-items: center; gap: 8px 16px; margin-top: 24px; padding: 16px 0; border-top: 1px solid hsl(var(--border)); text-align: left; }
+.terminal-day-count strong { font-size: 30px; }
+.terminal-day-count span { font-size: 16px; }
 .terminal-home label { display: block; text-align: left; margin-bottom: 8px; font-size: 17px; }
 .terminal-home select { width: 100%; height: 68px; padding: 12px; border: 2px solid hsl(var(--border)); border-radius: 6px; background: hsl(var(--card)); color: hsl(var(--foreground)); font-size: 20px; }
 .terminal-direction { width: 100%; height: 68px; margin-top: 16px; font-size: 21px; border-width: 2px; }
+.terminal-direction { gap: 28px; font-size: 32px; font-weight: 800; }
+.terminal-direction svg { width: 38px; height: 38px; }
 .terminal-start { display: flex; width: 100%; min-height: 80px; margin-top: 24px; font-size: 24px; font-weight: 800; background: hsl(var(--primary)); color: hsl(var(--primary-foreground)); }
 .terminal-start:hover { background: hsl(var(--primary) / .9); }
 .terminal-start:disabled, .terminal-direction:disabled { background: hsl(var(--muted)); color: hsl(var(--muted-foreground)); opacity: 1; }
 .terminal-body { flex: 1; min-height: 0; position: relative; overflow: hidden; }
+.terminal-map, .terminal-reader { height: 100%; display: flex; flex-direction: column; }
+.terminal-map-canvas, .terminal-reader-camera { flex: 1; min-height: 0; }
+.terminal-view-heading { display: flex; align-items: center; gap: 10px; padding: 10px 12px; background: hsl(var(--card)); border-bottom: 1px solid hsl(var(--border)); }
+.terminal-view-heading > button { width: 48px; height: 48px; flex-shrink: 0; }
+.terminal-view-heading > div { min-width: 0; }
+.terminal-view-heading strong, .terminal-view-heading span { display: block; overflow-wrap: anywhere; }
+.terminal-view-heading strong { font-size: 18px; }
+.terminal-view-heading span { font-size: 13px; color: hsl(var(--muted-foreground)); }
+.terminal-distance { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 16px 0; margin-top: 14px; border-block: 1px solid hsl(var(--border)); }
+.terminal-distance strong { font-size: 30px; }
+.terminal-distance span { font-size: 14px; color: hsl(var(--muted-foreground)); }
 .terminal-panel { height: 100%; overflow-y: auto; padding: 20px 16px 24px; max-width: 900px; margin: auto; }
 .terminal-panel > h1 { font-size: 22px; font-weight: 800; margin-bottom: 18px; }
 .terminal-panel > h2 { font-size: 18px; font-weight: 700; margin: 24px 0 12px; }
@@ -80,6 +98,7 @@
 .terminal-feedback span { display: block; font-size: 15px; margin-top: 6px; }
 .terminal-feedback-standby { border-color: hsl(var(--terminal-standby)); }
 .terminal-feedback-error { border-color: hsl(var(--terminal-error)); }
+.terminal-feedback-success { background: hsl(var(--terminal-success)); }
 .terminal-flash { position: absolute; inset: 0; pointer-events: none; animation: terminal-flash .2s ease-out forwards; background: hsl(var(--terminal-success)); }
 .terminal-flash-standby { background: hsl(var(--terminal-standby)); }
 .terminal-flash-error { background: hsl(var(--terminal-error)); }

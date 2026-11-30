@@ -9218,6 +9218,16 @@ export type Database = {
         Returns: Json
       }
       terminal_chofer_snapshot: { Args: never; Returns: Json }
+      terminal_chofer_start_route: {
+        Args: {
+          _assignment: string
+          _direction?: string
+          _lat?: number
+          _lng?: number
+          _producto: string
+        }
+        Returns: Json
+      }
       terminal_has_access: {
         Args: { _code: string; _user_id: string }
         Returns: boolean

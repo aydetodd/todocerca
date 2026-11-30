@@ -1,0 +1,5 @@
+ALTER FUNCTION public.terminal_chofer_start_route(uuid,uuid,text,double precision,double precision) SET SCHEMA terminal_private;
+ALTER FUNCTION terminal_private.terminal_chofer_start_route(uuid,uuid,text,double precision,double precision) RENAME TO start_route;
+CREATE FUNCTION public.terminal_chofer_start_route(_assignment uuid,_producto uuid,_direction text DEFAULT 'AB',_lat double precision DEFAULT NULL,_lng double precision DEFAULT NULL) RETURNS jsonb LANGUAGE sql SECURITY INVOKER SET search_path=public AS $$ SELECT terminal_private.start_route(_assignment,_producto,_direction,_lat,_lng) $$;
+REVOKE ALL ON FUNCTION public.terminal_chofer_start_route(uuid,uuid,text,double precision,double precision),terminal_private.start_route(uuid,uuid,text,double precision,double precision) FROM PUBLIC,anon;
+GRANT EXECUTE ON FUNCTION public.terminal_chofer_start_route(uuid,uuid,text,double precision,double precision),terminal_private.start_route(uuid,uuid,text,double precision,double precision) TO authenticated;

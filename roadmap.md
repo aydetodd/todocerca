@@ -1,5 +1,8 @@
 # Productos estándar sin fotos
 ## Terminal exclusiva de chofer
+- [x] Ajustar inicio, panel, mapa y lector con empresa y descripción reales, 11 rutas urbanas de City Traffic sin placas en sus nombres y unidad asignada fija; mantener entrada HTTPS sin botón en la app normal. Kilómetros solo en línea recta con GPS/destino reales; mapa no usa trazos deducidos por nombre.
+- [x] Recuperar viajes heredados al iniciar: cancelar anteriores sin inventar terminación/duración y adoptar el actual de la misma ruta/unidad; bajadas pendientes y otras unidades permanecen protegidas. Siete pruebas locales y prueba SQL reversible correctas; 375/1280px sin errores ni desbordamiento en acceso, sin nuevos avisos de seguridad. Pantallas operativas autenticadas/cobro real no comprobables: Supabase externo no permite sesión administrada.
+- [ ] Definir protección adicional contra cobros desde otro teléfono: Martín la dejó para después; controles actuales conservados.
 - [x] /terminal-chofer aislada con acceso autenticado, controles de dispositivo/sesión, identidad asignada, encendido/apagado directo y recorrido bloqueado mientras opera.
 - [x] Panel diario con conteos QaRd reales, mapa siguiendo GPS y lector continuo sin dinero; reutilizar cobros existentes y aislar familias y motor anterior de viajes. Un apagado con bajadas pendientes se rechaza para no dejar cobros incompletos.
 - [x] Sesiones operativas y reporte del día completo en cada apagado, sin alterar saldos ni documentos QaRd; permisos de escritura heredados cerrados.

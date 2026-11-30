@@ -25,6 +25,19 @@ export function terminalRouteAllowed(driverType: string, routeType: string, unit
 }
 
 export const terminalDirectionLabel = (direction: TerminalDirection | null) => direction === 'BA' ? 'B → A' : 'A → B';
+export const terminalOptionKey = (option: { assignment_id: string; producto_id: string }) => `${option.assignment_id}:${option.producto_id}`;
+
+export function terminalUnitDescription(unit: { descripcion?: string | null; marca?: string | null; modelo?: string | null; unit_name?: string | null }) {
+  return unit.descripcion?.trim() || [unit.marca, unit.modelo].filter(Boolean).join(' ') || unit.unit_name?.trim() || 'Sin descripción registrada';
+}
+
+// Distance to the persisted endpoint, not an invented road distance or ETA.
+export function terminalEndpointKm(position: { lat: number; lng: number } | null, lat: number | null, lng: number | null) {
+  if (!position || lat === null || lng === null || ![position.lat, position.lng, lat, lng].every(Number.isFinite)) return null;
+  const rad = (degrees: number) => degrees * Math.PI / 180;
+  const a = Math.sin(rad(lat - position.lat) / 2) ** 2 + Math.cos(rad(position.lat)) * Math.cos(rad(lat)) * Math.sin(rad(lng - position.lng) / 2) ** 2;
+  return 6371 * 2 * Math.asin(Math.sqrt(Math.min(1, Math.max(0, a))));
+}
 export function terminalDailySummary<T extends { jornada_date?: string | null; fecha?: string; started_at?: string; inicio_at: string | null; fin_at: string | null }>(trips: T[], day: string) {
   const completed = trips.filter(t => (t.jornada_date ?? t.fecha) === day && t.fin_at !== null);
   return { totalTrips: completed.length, totalMinutes: Math.round(completed.reduce((sum, trip) => sum + Math.max(0, (Date.parse(trip.fin_at ?? '') - Date.parse(trip.inicio_at ?? '')) / 60000 || 0), 0)) };
