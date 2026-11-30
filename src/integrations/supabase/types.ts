@@ -8357,6 +8357,7 @@ export type Database = {
           isSetofReturn: false
         }
       }
+      auth_user_id_by_email: { Args: { _email: string }; Returns: string }
       canjear_codigo_proveedor: {
         Args: { _codigo: string; _tipo: string }
         Returns: Json

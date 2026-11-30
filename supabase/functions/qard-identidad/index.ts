@@ -109,78 +109,9 @@ serve(async (req) => {
       .eq("user_id", user.id)
       .maybeSingle();
 
-    // ---------- TELÉFONO ----------
-    if (accion === "enviar_sms") {
-      const telefono = profile?.telefono;
-      if (!telefono) return json({ error: "No tienes teléfono registrado en tu perfil." }, 400);
-
-      const code = String(Math.floor(100000 + Math.random() * 900000));
-      await admin.from("phone_verification_codes").update({ used: true })
-        .eq("user_id", user.id).eq("used", false);
-      const { error: insErr } = await admin.from("phone_verification_codes").insert({
-        user_id: user.id,
-        phone: telefono,
-        code,
-        expires_at: new Date(Date.now() + 10 * 60 * 1000).toISOString(),
-      });
-      if (insErr) return json({ error: "No se pudo generar el código" }, 500);
-
-      const sid = Deno.env.get("TWILIO_ACCOUNT_SID");
-      const token = Deno.env.get("TWILIO_AUTH_TOKEN");
-      const from = Deno.env.get("TWILIO_PHONE_NUMBER");
-      let enviado = false;
-      if (sid && token && from) {
-        const to = telefono.startsWith("+") ? telefono : `+52${telefono.replace(/\D/g, "")}`;
-        const res = await fetch(`https://api.twilio.com/2010-04-01/Accounts/${sid}/Messages.json`, {
-          method: "POST",
-          headers: {
-            Authorization: "Basic " + btoa(`${sid}:${token}`),
-            "Content-Type": "application/x-www-form-urlencoded",
-          },
-          body: new URLSearchParams({
-            To: to,
-            From: from,
-            Body: `TodoCerca: tu código para activar tu QaRd es ${code}. Vence en 10 minutos.`,
-          }),
-        });
-        enviado = res.ok;
-        if (!res.ok) console.error("Twilio error", await res.text());
-      }
-      // Respaldo: correo (si el usuario dio uno) + buzón interno
-      let correoEnviado = false;
-      const correoDestino = String(body.email || profile?.email || user.email || "").trim().toLowerCase();
-      if (!enviado && correoDestino.includes("@") && !correoDestino.endsWith("@todocerca.app")) {
-        correoEnviado = await enviarCorreo(
-          correoDestino,
-          "Tu código para activar tu QaRd",
-          plantilla("Tu código para activar tu QaRd", `<p style="font-size:34px;font-weight:800;letter-spacing:4px;margin:8px 0">${code}</p><p style="color:#666">Vence en 10 minutos.</p>`),
-        );
-      }
-      await admin.from("messages").insert({
-        sender_id: CANAL_OFICIAL,
-        receiver_id: user.id,
-        message: `Tu código para activar tu QaRd es: ${code} (vence en 10 minutos).`,
-      });
-      return json({ success: true, sms: enviado, correo: correoEnviado, destino: correoEnviado ? correoDestino : null });
-    }
-
-    if (accion === "verificar_sms") {
-      const code = String(body.code || "").trim();
-      const { data: row } = await admin
-        .from("phone_verification_codes")
-        .select("id")
-        .eq("user_id", user.id)
-        .eq("code", code)
-        .eq("used", false)
-        .gt("expires_at", new Date().toISOString())
-        .order("created_at", { ascending: false })
-        .limit(1)
-        .maybeSingle();
-      if (!row) return json({ error: "Código inválido o vencido" }, 400);
-      await admin.from("phone_verification_codes").update({ used: true }).eq("id", row.id);
-      await admin.from("qard_identidad").update({ phone_verified: true }).eq("user_id", user.id);
-      await admin.from("profiles").update({ phone_verified: true }).eq("user_id", user.id);
-      return json({ success: true });
+    // La verificación por SMS está desactivada: todo se verifica exclusivamente por correo
+    if (accion === "enviar_sms" || accion === "verificar_sms") {
+      return json({ error: "La verificación por SMS está desactivada. Verifica tu correo electrónico." }, 410);
     }
 
     // ---------- CORREO ----------
@@ -188,6 +119,10 @@ serve(async (req) => {
       const email = String(body.email || profile?.email || user.email || "").trim().toLowerCase();
       if (!email || !email.includes("@") || email.endsWith("@todocerca.app")) {
         return json({ error: "Escribe un correo electrónico válido." }, 400);
+      }
+      const { data: existingOwner } = await admin.rpc("auth_user_id_by_email", { _email: email });
+      if (existingOwner && existingOwner !== user.id) {
+        return json({ error: "Ese correo ya pertenece a otra cuenta. Usa otro correo." }, 400);
       }
       const token = String(Math.floor(100000 + Math.random() * 900000));
       const { error: insErr } = await admin.from("email_verification_tokens").insert({

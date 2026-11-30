@@ -9,6 +9,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { FunctionsHttpError } from "@supabase/supabase-js";
 import { getDeviceFingerprint, getDeviceName, getDeviceType } from "@/lib/deviceFingerprint";
 import { useToast } from "@/hooks/use-toast";
+import { isEmailConflictError } from "@/lib/emailVerification";
 
 interface Props {
   /** Motivo por el que se pide la validación */
@@ -146,6 +147,11 @@ export function AccessGate({ motivo, sesionEn, onVerified, exitPath = '/auth' }:
     } catch (e: any) {
       const msg = e?.message || "Código incorrecto";
       setError(msg);
+      if (isEmailConflictError(msg)) {
+        setStep("intro");
+        setEditandoCorreo(true);
+        setCode("");
+      }
       toast({ title: "Error", description: msg, variant: "destructive" });
     } finally {
       setVerifying(false);

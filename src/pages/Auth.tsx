@@ -5,11 +5,12 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { supabase } from "@/integrations/supabase/client";
+import { FunctionsHttpError } from "@supabase/supabase-js";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { useToast } from "@/hooks/use-toast";
 import { useAuth } from "@/hooks/useAuth";
 import { ThemeToggle } from '@/components/ThemeToggle';
-import { MapPin, User, RefreshCw, Eye, EyeOff } from "lucide-react";
+import { MapPin, User, RefreshCw, Eye, EyeOff, Mail } from "lucide-react";
 import ProviderRegistration from "@/components/ProviderRegistration";
 import PasswordRecovery from "@/components/PasswordRecovery";
 import { PhoneInput } from "@/components/ui/phone-input";
@@ -19,9 +20,31 @@ import { InputOTP, InputOTPGroup, InputOTPSlot } from "@/components/ui/input-otp
 import UbicacionSelector, { UbicacionValue } from "@/components/UbicacionSelector";
 import { CLAVE_LENGTH, claveToPassword, esClaveUniversal, passwordVariants } from "@/lib/claveUniversal";
 import CoinChallenge from '@/components/CoinChallenge';
+import { getDeviceFingerprint, getDeviceName, getDeviceType } from "@/lib/deviceFingerprint";
+import {
+  isEmailConflictError,
+  maskEmailAddress,
+  normalizeVerificationEmail,
+  validateRegistrationEmail,
+} from "@/lib/emailVerification";
+
+async function extractFunctionError(error: any, fallback: string): Promise<string> {
+  let detail = error?.message || fallback;
+  if (error instanceof FunctionsHttpError) {
+    try {
+      const body = await error.context.json();
+      if (body?.error) detail = body.error;
+    } catch {
+      /* ignore parse error */
+    }
+  }
+  return detail;
+}
 
 const Auth = () => {
   const [telefono, setTelefono] = useState("");
+  const [email, setEmail] = useState("");
+  const [emailMasked, setEmailMasked] = useState("");
   const [password, setPassword] = useState("");
   const [usarClaveLarga, setUsarClaveLarga] = useState(false);
 
@@ -115,6 +138,18 @@ const Auth = () => {
       return;
     }
 
+    if (!isLogin) {
+      const emailCheck = validateRegistrationEmail(email);
+      if (!emailCheck.valid) {
+        toast({
+          title: "Correo inválido",
+          description: emailCheck.error || "Escribe un correo electrónico válido.",
+          variant: "destructive",
+        });
+        return;
+      }
+    }
+
     // Validar términos en registro
     if (!isLogin && (!acceptedTerms || !acceptedProhibitedContent)) {
       console.log('❌ Terms not accepted');
@@ -157,6 +192,15 @@ const Auth = () => {
         console.log('🔑 Attempting login with phone:', telefono);
 
         const loginEmails = phoneLoginEmails(telefono);
+        const { data: preProfile } = await supabase.rpc('find_user_by_phone', { phone_param: telefono });
+        if (preProfile && preProfile.length > 0) {
+          const { data: realEmail } = await supabase.rpc('get_user_email_by_id', {
+            p_user_id: preProfile[0].user_id,
+          });
+          if (realEmail && !loginEmails.includes(realEmail)) {
+            loginEmails.unshift(realEmail);
+          }
+        }
         let loginData: any = null;
         let loginError: any = null;
         const variantes = passwordVariants(password);
@@ -311,10 +355,15 @@ const Auth = () => {
           setSkipAutoRedirect(false);
         }
       } else {
-        // REGISTRO CON VERIFICACIÓN SMS
-        console.log('📝 Starting SMS registration...');
-        
-        const finalEmail = `${telefono.replace(/\+/g, '')}@todocerca.app`;
+        // REGISTRO CON VERIFICACIÓN POR CORREO ELECTRÓNICO
+        const cleanEmail = normalizeVerificationEmail(email);
+        setSkipAutoRedirect(true);
+
+        const { data: existingPhone } = await supabase.rpc('find_user_by_phone', { phone_param: telefono });
+        if (existingPhone && existingPhone.length > 0) {
+          setSkipAutoRedirect(false);
+          throw new Error('Este teléfono ya está registrado. Intenta iniciar sesión.');
+        }
         
         // Timeout para evitar que la app se quede colgada
         const timeoutPromise = new Promise((_, reject) => 
@@ -323,7 +372,7 @@ const Auth = () => {
         
         // Crear usuario con timeout
         const signUpPromise = supabase.auth.signUp({
-          email: finalEmail,
+          email: cleanEmail,
           password: claveToPassword(password),
           options: {
             emailRedirectTo: `${window.location.origin}/`,
@@ -332,6 +381,7 @@ const Auth = () => {
               apodo,
               role: userType,
               telefono,
+              email: cleanEmail,
             },
           },
         });
@@ -339,8 +389,9 @@ const Auth = () => {
         const { data, error } = await Promise.race([signUpPromise, timeoutPromise]) as any;
 
         if (error) {
-          if (error.message.includes('already registered')) {
-            throw new Error('Este teléfono ya está registrado. Intenta iniciar sesión.');
+          setSkipAutoRedirect(false);
+          if (isEmailConflictError(error.message || '')) {
+            throw new Error('Este correo ya está registrado en otra cuenta. Usa otro correo o inicia sesión.');
           }
           if (error.message.includes('network') || error.message.includes('fetch')) {
             throw new Error('Error de conexión. Verifica tu internet e intenta de nuevo.');
@@ -357,6 +408,8 @@ const Auth = () => {
             await Promise.race([
               supabase.from('profiles').update({
                 telefono,
+                email: cleanEmail,
+                recovery_email: cleanEmail,
                 clave_universal_migrada: true,
               }).eq('user_id', data.user.id),
               new Promise((_, reject) => setTimeout(() => reject(new Error('timeout')), 10000))
@@ -383,6 +436,7 @@ const Auth = () => {
                 variant: 'destructive',
               });
               await supabase.auth.signOut();
+              setSkipAutoRedirect(false);
               setLoading(false);
               return;
             }
@@ -393,35 +447,37 @@ const Auth = () => {
             });
           }
 
-
-          // Enviar código de verificación SMS
-          console.log('📱 Sending SMS verification code...');
-          const smsPromise = supabase.functions.invoke('send-verification-sms', {
-            body: { phone: telefono }
+          // Enviar clave de verificación por correo electrónico inmediatamente
+          const emailPromise = supabase.functions.invoke('send-verification-email', {
+            body: { email: cleanEmail, phone: telefono, userId: data.user.id },
           });
-          
-          const smsResult = await Promise.race([
-            smsPromise,
-            new Promise((_, reject) => setTimeout(() => reject(new Error('El envío del SMS tardó demasiado. Intenta reenviar el código.')), 20000))
+
+          const emailResult = await Promise.race([
+            emailPromise,
+            new Promise((_, reject) =>
+              setTimeout(() => reject(new Error('El envío del correo tardó demasiado. Usa el botón de reenviar clave.')), 20000)
+            ),
           ]) as any;
 
-          if (smsResult.error) {
-            console.error('Error enviando SMS:', smsResult.error);
-            // No bloquear, el usuario puede reenviar
+          if (emailResult.error || emailResult.data?.error) {
+            const detail = emailResult.data?.error || await extractFunctionError(emailResult.error, 'No se pudo enviar el correo.');
+            console.error('Error enviando correo de verificación:', detail);
+            setEmailMasked(maskEmailAddress(cleanEmail));
             toast({
               title: "Aviso",
-              description: "Hubo un problema enviando el SMS. Usa el botón de reenviar código.",
+              description: `${detail} Puedes intentar con el botón "Reenviar clave".`,
               variant: "default",
             });
           } else {
+            setEmailMasked(emailResult.data?.email_masked || maskEmailAddress(cleanEmail));
             toast({
-              title: "¡Código enviado!",
-              description: "Revisa tu SMS e ingresa el código de verificación",
+              title: "¡Clave enviada a tu correo!",
+              description: "Revisa tu bandeja de entrada (y la carpeta de Spam) e ingresa la clave de 6 dígitos.",
               duration: 5000,
             });
           }
 
-          // Cerrar sesión temporal
+          // Cerrar sesión temporal hasta verificar el correo
           await supabase.auth.signOut();
 
           setShowVerification(true);
@@ -464,30 +520,6 @@ const Auth = () => {
     setSkipAutoRedirect(false);
   };
 
-  // Web OTP API para auto-llenar el código (debe ir ANTES de cualquier early return)
-  useEffect(() => {
-    if (!showVerification) return;
-    if ('OTPCredential' in window) {
-      const abortController = new AbortController();
-      navigator.credentials.get({
-        // @ts-ignore - OTP credential type
-        otp: { transport: ['sms'] },
-        signal: abortController.signal,
-      }).then((otp: any) => {
-        if (otp?.code) {
-          console.log('📱 OTP auto-detected:', otp.code);
-          setVerificationCode(otp.code);
-          if (otp.code.length === 6) {
-            toast({ title: "Código detectado", description: "Verificando automáticamente..." });
-          }
-        }
-      }).catch((err) => {
-        console.log('OTP auto-detect not available:', err.name);
-      });
-      return () => abortController.abort();
-    }
-  }, [showVerification]);
-
   // Auto-verificar cuando el código tiene 6 dígitos
   useEffect(() => {
     if (verificationCode.length === 6 && showVerification && !loading) {
@@ -509,7 +541,7 @@ const Auth = () => {
     if (!verificationCode || verificationCode.length !== 6) {
       toast({
         title: "Error",
-        description: "Ingresa el código de 6 dígitos",
+        description: "Ingresa la clave de 6 dígitos enviada a tu correo",
         variant: "destructive",
       });
       return;
@@ -517,28 +549,34 @@ const Auth = () => {
 
     setLoading(true);
     try {
-      const { error } = await supabase.functions.invoke('verify-phone-code', {
+      const { data, error } = await supabase.functions.invoke('verify-email-code', {
         body: {
-          phone: telefono,
+          email: normalizeVerificationEmail(email),
           code: verificationCode,
           userId: pendingUserId,
-        }
+          device_fingerprint: getDeviceFingerprint(),
+          device_name: getDeviceName(),
+          device_type: getDeviceType(),
+          user_agent: navigator.userAgent,
+        },
       });
 
-      if (error) throw error;
+      if (error) throw new Error(await extractFunctionError(error, "Clave inválida"));
+      if (data?.error) throw new Error(data.error);
 
       toast({
-        title: "¡Teléfono verificado!",
-        description: "Ya puedes iniciar sesión",
+        title: "¡Correo verificado!",
+        description: "Tu correo quedó confirmado. Ya puedes iniciar sesión.",
       });
 
       setShowVerification(false);
+      setSkipAutoRedirect(false);
       setIsLogin(true);
       setVerificationCode("");
     } catch (error: any) {
       toast({
         title: "Error",
-        description: error.message || "Código inválido",
+        description: error.message || "Clave inválida",
         variant: "destructive",
       });
     } finally {
@@ -551,20 +589,26 @@ const Auth = () => {
   const handleResendCode = async () => {
     setLoading(true);
     try {
-      const { error: smsError } = await supabase.functions.invoke('send-verification-sms', {
-        body: { phone: telefono }
+      const { data, error: resendError } = await supabase.functions.invoke('send-verification-email', {
+        body: {
+          email: normalizeVerificationEmail(email),
+          phone: telefono,
+          userId: pendingUserId,
+        },
       });
 
-      if (smsError) throw smsError;
+      if (resendError) throw new Error(await extractFunctionError(resendError, "No se pudo reenviar la clave"));
+      if (data?.error) throw new Error(data.error);
+      if (data?.email_masked) setEmailMasked(data.email_masked);
 
       toast({
-        title: "Código reenviado",
-        description: "Revisa tu SMS",
+        title: "Clave reenviada",
+        description: "Revisa tu correo electrónico (y la carpeta de Spam).",
       });
     } catch (error: any) {
       toast({
         title: "Error",
-        description: error.message || "No se pudo reenviar el código",
+        description: error.message || "No se pudo reenviar la clave",
         variant: "destructive",
       });
     } finally {
@@ -577,22 +621,27 @@ const Auth = () => {
       <div className="min-h-screen bg-background flex items-center justify-center p-4">
         <Card className="w-full max-w-md">
           <CardHeader className="text-center">
-            <CardTitle className="text-xl">Verificar Teléfono</CardTitle>
+            <div className="mx-auto w-12 h-12 rounded-full bg-primary/10 flex items-center justify-center mb-2">
+              <Mail className="h-6 w-6 text-primary" />
+            </div>
+            <CardTitle className="text-xl">Verificar correo electrónico</CardTitle>
             <CardDescription>
-              Ingresa el código de 6 dígitos enviado a
+              Ingresa la clave de 6 dígitos enviada a
               <br />
-              <span className="font-semibold text-foreground">{telefono}</span>
+              <span className="font-semibold text-foreground break-all">{emailMasked || email}</span>
+              <br />
+              <span className="text-xs">Revisa también tu carpeta de Spam o Promociones.</span>
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-6">
             <div className="flex flex-col items-center space-y-4">
               <Label className="text-center text-sm text-muted-foreground">
-                Código de verificación
+                Clave de verificación
               </Label>
               <InputOTP
                 maxLength={6}
                 value={verificationCode}
-                onChange={(value) => setVerificationCode(value)}
+                onChange={(value) => setVerificationCode(value.replace(/\D/g, "").slice(0, 6))}
                 autoFocus
               >
                 <InputOTPGroup>
@@ -605,7 +654,7 @@ const Auth = () => {
                 </InputOTPGroup>
               </InputOTP>
               <p className="text-xs text-muted-foreground text-center">
-                El código se verificará automáticamente
+                La clave se verificará automáticamente al completar los 6 números
               </p>
             </div>
             
@@ -614,7 +663,7 @@ const Auth = () => {
               disabled={loading || verificationCode.length !== 6}
               className="w-full"
             >
-              {loading ? "Verificando..." : "Verificar"}
+              {loading ? "Verificando..." : "Verificar correo"}
             </Button>
             
             <div className="flex flex-col gap-2">
@@ -625,11 +674,14 @@ const Auth = () => {
                 className="w-full"
               >
                 <RefreshCw className="h-4 w-4 mr-2" />
-                Reenviar código
+                Reenviar clave
               </Button>
               <Button
                 variant="ghost"
-                onClick={() => setShowVerification(false)}
+                onClick={() => {
+                  setShowVerification(false);
+                  setSkipAutoRedirect(false);
+                }}
                 className="w-full"
               >
                 Cancelar
@@ -645,7 +697,7 @@ const Auth = () => {
     return (
       <ProviderRegistration
         onComplete={handleProviderRegistrationComplete}
-        userData={{ email: `${telefono.replace(/\+/g, '')}@todocerca.app`, nombre: nombre || apodo, telefono }}
+        userData={{ email: normalizeVerificationEmail(email) || `${telefono.replace(/\+/g, '')}@todocerca.app`, nombre: nombre || apodo, telefono }}
       />
     );
   }
@@ -744,6 +796,25 @@ const Auth = () => {
                 required
                 
               />
+
+              {!isLogin && (
+                <div>
+                  <Label htmlFor="email">Correo electrónico *</Label>
+                  <Input
+                    id="email"
+                    type="email"
+                    inputMode="email"
+                    autoComplete="email"
+                    placeholder="tucorreo@ejemplo.com"
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                    required
+                  />
+                  <p className="text-xs text-muted-foreground mt-1">
+                    Te enviaremos de inmediato una clave de 6 dígitos a este correo para verificar tu cuenta.
+                  </p>
+                </div>
+              )}
 
               <div>
                 <Label htmlFor="password">

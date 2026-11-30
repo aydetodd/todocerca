@@ -1,4 +1,4 @@
-// Verifica el código SMS y registra el dispositivo como confiable
+// Verifica el código enviado por correo y registra el dispositivo como confiable
 import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
 import { createClient } from "npm:@supabase/supabase-js@2";
 
@@ -97,14 +97,25 @@ serve(async (req) => {
 
     const destino = String(codeRow.destination_email || "").trim().toLowerCase();
     if (destino && !destino.endsWith("@todocerca.app")) {
+      const { data: existingOwner } = await supabase.rpc("auth_user_id_by_email", { _email: destino });
+      if (existingOwner && existingOwner !== user.id) {
+        return new Response(JSON.stringify({
+          error: "Ese correo ya pertenece a otra cuenta. Usa otro correo.",
+        }), {
+          status: 400,
+          headers: { ...corsHeaders, "Content-Type": "application/json" },
+        });
+      }
+
       const { error: authEmailError } = await supabase.auth.admin.updateUserById(user.id, {
         email: destino,
         email_confirm: true,
       });
       if (authEmailError) {
-        const ocupado = authEmailError.message.toLowerCase().includes("already") || authEmailError.message.toLowerCase().includes("registered");
+        const errMsg = authEmailError.message.toLowerCase();
+        const ocupado = errMsg.includes("already") || errMsg.includes("registered") || errMsg.includes("exists") || errMsg.includes("duplicate") || errMsg.includes("unique");
         return new Response(JSON.stringify({
-          error: ocupado ? "Ese correo ya pertenece a otra cuenta." : "No se pudo guardar tu correo de acceso.",
+          error: ocupado ? "Ese correo ya pertenece a otra cuenta. Usa otro correo." : "No se pudo guardar tu correo de acceso.",
         }), {
           status: 400,
           headers: { ...corsHeaders, "Content-Type": "application/json" },
@@ -112,7 +123,7 @@ serve(async (req) => {
       }
       const { error: profileEmailError } = await supabase
         .from("profiles")
-        .update({ email: destino, recovery_email: destino })
+        .update({ email: destino, recovery_email: destino, verified: true })
         .eq("user_id", user.id);
       if (profileEmailError) {
         console.error("profile email sync err", profileEmailError);
@@ -121,6 +132,10 @@ serve(async (req) => {
           headers: { ...corsHeaders, "Content-Type": "application/json" },
         });
       }
+      await supabase.from("qard_identidad").upsert(
+        { user_id: user.id, estado: "inactive", email_verified: true },
+        { onConflict: "user_id" },
+      );
     }
 
     // Marcar código como usado

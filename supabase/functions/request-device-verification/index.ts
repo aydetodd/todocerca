@@ -79,7 +79,14 @@ serve(async (req) => {
     if (!destino) return json({ error: "No tienes un correo registrado. Escribe tu correo para recibir el código." }, 400);
     if (!resendKey) return json({ error: "El envío de correos no está configurado. Contacta a soporte@todocerca.mx" }, 500);
 
-    const code = Math.floor(100000 + Math.random() * 900000).toString();
+    const { data: existingOwner } = await supabase.rpc("auth_user_id_by_email", { _email: destino });
+    if (existingOwner && existingOwner !== user.id) {
+      return json({ error: "Ese correo ya pertenece a otra cuenta. Usa otro correo." }, 400);
+    }
+
+    const bytes = new Uint32Array(1);
+    crypto.getRandomValues(bytes);
+    const code = String(100000 + (bytes[0] % 900000));
 
     await supabase
       .from("device_verification_codes")

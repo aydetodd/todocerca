@@ -16,7 +16,7 @@ export function useDeviceVerification() {
       return;
     }
 
-    // Las computadoras no requieren verificación SMS
+    // Las computadoras no requieren verificación de dispositivo por correo
     if (deviceType === "desktop") {
       setStatus("trusted");
       return;
