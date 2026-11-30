@@ -1,5 +1,6 @@
 # Productos estándar sin fotos
 ## Terminal exclusiva de chofer
+- [ ] Corregir fallo de apagado y sincronizar asignaciones del concesionario con la sesión activa en tiempo real; conservar viajes, cobros y saldos.
 - [x] Ajustar inicio vertical al cuaderno y al estilo original: logo TodoCerca sin camión, empresa sin encabezado duplicado, interruptor a su altura, sin pie de reporte; totales y cinco columnas de pasajeros visibles. Cobros directos reales; descuentos aún sin implementar en cero.
 - [x] Ajustar inicio, panel, mapa y lector con empresa y descripción reales, 11 rutas urbanas de City Traffic sin placas en sus nombres y unidad asignada fija; mantener entrada HTTPS sin botón en la app normal. Kilómetros solo en línea recta con GPS/destino reales; mapa no usa trazos deducidos por nombre.
 - [x] Recuperar viajes heredados al iniciar: cancelar anteriores sin inventar terminación/duración y adoptar el actual de la misma ruta/unidad; bajadas pendientes y otras unidades permanecen protegidas. Siete pruebas locales y prueba SQL reversible correctas; 375/1280px sin errores ni desbordamiento en acceso, sin nuevos avisos de seguridad. Pantallas operativas autenticadas/cobro real no comprobables: Supabase externo no permite sesión administrada.
