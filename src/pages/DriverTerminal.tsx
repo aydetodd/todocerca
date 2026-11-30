@@ -18,7 +18,7 @@ import { useDeviceVerification } from '@/hooks/useDeviceVerification';
 import { supabase } from '@/integrations/supabase/client';
 import { passwordVariants } from '@/lib/claveUniversal';
 import { getTransportLabel } from '@/lib/transportRouteTypes';
-import { terminalDirectionLabel, terminalOptionKey, terminalUnitDescription, terminalUnitEconomicNumber, terminalEndpointKm, terminalTripDuration, terminalTripPoints, type TerminalDirection } from '@/lib/driverTerminal';
+import { terminalDirectionLabel, terminalOptionKey, terminalUnitDescription, terminalUnitEconomicNumber, terminalEndpointKm, terminalTripDuration, terminalTripPoints, terminalSelectedOption, terminalOperationError, type TerminalDirection } from '@/lib/driverTerminal';
 
 type Assignment = {
   assignment_id: string; chofer_id: string; driver_name: string; transport_type: string;
@@ -30,7 +30,7 @@ type Assignment = {
 };
 type TerminalSession = { id: string; chofer_id: string; producto_id: string; unidad_id: string; direccion: TerminalDirection };
 type Trip = { id: string; numero_viaje: number; estado: string; inicio_at: string | null; fin_at: string | null; direccion: TerminalDirection | null; route_name: string; route_type: string; digital_count: number; pasajeros_a_bordo: number | null; session_id: string | null };
-type Snapshot = { options: Assignment[]; session: TerminalSession | null; trips: Trip[]; jornada_date: string };
+type Snapshot = { options: Assignment[]; session: TerminalSession | null; trips: Trip[]; jornada_date: string; assignment_notice?: string | null };
 type Position = { lat: number; lng: number; at: number };
 type View = 'panel' | 'mapa' | 'lector';
 const time = (value: string | null) => value ? new Intl.DateTimeFormat('es-MX', { timeZone: 'America/Hermosillo', hour: '2-digit', minute: '2-digit', hour12: false }).format(new Date(value)) : '—';
@@ -105,7 +105,7 @@ function TerminalWorkspace({ userId }: { userId: string }) {
   const accept = useCallback((data: unknown) => {
     const state = data as Snapshot;
     if (!state || !Array.isArray(state.options) || !Array.isArray(state.trips)) throw new Error('No se pudo cargar la terminal');
-    if (mountedRef.current) { setSnapshot(state); setError(''); }
+    if (mountedRef.current) { setSnapshot(state); if (!state.session) setSelection(''); setError(''); }
   }, []);
   const refresh = useCallback(async function load() {
     if (busyRef.current || readRef.current) { pendingReadRef.current = true; return; }
@@ -134,11 +134,13 @@ function TerminalWorkspace({ userId }: { userId: string }) {
       .on('postgres_changes', { event: '*', schema: 'public', table: 'unidades_empresa' }, () => void refresh())
       .on('postgres_changes', { event: '*', schema: 'public', table: 'productos' }, () => void refresh())
       .on('postgres_changes', { event: '*', schema: 'public', table: 'proveedores' }, () => void refresh())
-      .subscribe();
+      .subscribe(status => { if (status === 'SUBSCRIBED') void refresh(); });
     const interval = window.setInterval(() => { if (document.visibilityState === 'visible') void refresh(); }, 10000);
     const visible = () => { if (document.visibilityState === 'visible') void refresh(); };
     document.addEventListener('visibilitychange', visible);
-    return () => { mountedRef.current = false; window.clearInterval(interval); document.removeEventListener('visibilitychange', visible); void supabase.removeChannel(channel); };
+    const online = () => void refresh();
+    window.addEventListener('online', online);
+    return () => { mountedRef.current = false; window.clearInterval(interval); document.removeEventListener('visibilitychange', visible); window.removeEventListener('online', online); void supabase.removeChannel(channel); };
   }, [refresh, userId]);
 
   useEffect(() => {
@@ -167,9 +169,7 @@ function TerminalWorkspace({ userId }: { userId: string }) {
 
   const active = snapshot?.session ?? null;
   const options = snapshot?.options ?? [];
-  const selected = active
-    ? options.find(option => option.chofer_id === active.chofer_id && option.producto_id === active.producto_id && option.unidad_id === active.unidad_id)
-    : options.find(option => terminalOptionKey(option) === selection) ?? options.find(option => option.is_assigned) ?? options[0];
+  const selected = terminalSelectedOption(options, active, selection);
   const current = snapshot?.trips.find(trip => trip.session_id === active?.id && trip.estado === 'en_curso');
   const activeDirection = current?.direccion ?? active?.direccion ?? direction;
   const endpoint = activeDirection === 'BA' ? 'A' : 'B';
@@ -190,8 +190,7 @@ function TerminalWorkspace({ userId }: { userId: string }) {
       if (operationError) throw operationError;
       accept(data);
     } catch (operationError) {
-      const message = (operationError as { message?: string }).message ?? '';
-      setError(message.includes('pendientes de bajada') ? 'Hay pasajeros pendientes de bajada. Registra su salida antes de continuar.' : message.includes('viaje abierto') ? 'Hay un viaje en otra ruta o unidad. Selecciona su ruta para continuarlo antes de cambiar.' : message.includes('otro chofer') ? 'Esta unidad está operando con otro chofer.' : 'No se confirmó el cambio. Revisa tu conexión y asignación.');
+      setError(terminalOperationError(operationError));
     } finally { busyRef.current = false; setBusy(false); if (pendingReadRef.current) void refresh(); }
   };
 
@@ -207,8 +206,7 @@ function TerminalWorkspace({ userId }: { userId: string }) {
       setDirection(nextDir);
       accept(data);
     } catch (dirError) {
-      const message = (dirError as { message?: string }).message ?? '';
-      setError(message.includes('pendientes de bajada') ? 'Hay pasajeros pendientes de bajada. Registra su salida antes de cambiar el sentido.' : 'No se pudo cambiar el sentido. Revisa tu conexión.');
+      setError(terminalOperationError(dirError));
     } finally { busyRef.current = false; setBusy(false); if (pendingReadRef.current) void refresh(); }
   };
 
@@ -226,8 +224,7 @@ function TerminalWorkspace({ userId }: { userId: string }) {
       if (routeError) throw routeError;
       accept(data);
     } catch (routeError) {
-      const message = (routeError as { message?: string }).message ?? '';
-      setError(message.includes('pendientes de bajada') ? 'Hay pasajeros pendientes de bajada. Registra su salida antes de cambiar de ruta.' : 'No se pudo cambiar de ruta. Revisa tu conexión.');
+      setError(terminalOperationError(routeError));
     } finally { busyRef.current = false; setBusy(false); if (pendingReadRef.current) void refresh(); }
   };
 
@@ -243,6 +240,7 @@ function TerminalWorkspace({ userId }: { userId: string }) {
   return <main className="driver-terminal">
     {view === 'panel' && <header className="terminal-header"><div className="terminal-brand"><img className="terminal-logo" src={todoCercaLogo.url} alt=""/><strong>TodoCerca</strong></div></header>}
     {error && <p role="alert" className="terminal-alert">{error}</p>}
+    {snapshot.assignment_notice && <p role="status" className="terminal-gps">{snapshot.assignment_notice}</p>}
     {gpsError && <p role="status" className="terminal-gps">{gpsError}</p>}
     <div className="terminal-body">
       {view === 'panel' && <TerminalHome selected={selected} options={options} trips={snapshot.trips} jornadaDate={snapshot.jornada_date} toggle={toggle} busy={busy} direction={activeDirection} onSelect={key => void handleRouteSelect(key)} onDirection={() => void handleDirection()}/>}

@@ -7,3 +7,4 @@
 - Recover only owned legacy trips: cancel earlier-day abandoned trips without claiming completed durations, reject pending exits, and adopt a matching current-day trip without duplicate scans.
 - Read unit descripcion before marca/modelo and keep route labels separate from plates; endpoint distance is explicitly straight-line GPS distance, never an invented road distance.
 - Keep the vertical Panel presentation separate from operational effects, inheriting the app theme and shared Switch; Map and QR-only scanner run full screen above the three-tab nav, using original app vehicle SVGs and owner-checked active route/direction RPCs.
+- Reconcile terminal assignments under the owner lock on assignment events, snapshots and GPS transitions; defer recorded journeys until arrival and never rewrite settled trips or passenger operations.

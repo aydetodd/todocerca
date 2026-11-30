@@ -34,6 +34,22 @@ export function terminalRouteAllowed(driverType: string, routeType: string, unit
 
 export const terminalDirectionLabel = (direction: TerminalDirection | null) => direction === 'BA' ? 'B → A' : 'A → B';
 export const terminalOptionKey = (option: { assignment_id: string; producto_id: string }) => `${option.assignment_id}:${option.producto_id}`;
+export function terminalSelectedOption<T extends { assignment_id: string; chofer_id: string; producto_id: string; unidad_id: string; is_assigned: boolean }>(options: T[], session: { chofer_id: string; producto_id: string; unidad_id: string } | null, selection: string) {
+  if (session) return options.find(option => option.chofer_id === session.chofer_id && option.producto_id === session.producto_id && option.unidad_id === session.unidad_id);
+  return options.find(option => terminalOptionKey(option) === selection) ?? options.find(option => option.is_assigned) ?? options[0];
+}
+
+export function terminalOperationError(error: unknown) {
+  const value = error as { message?: string; code?: string } | null;
+  const message = value?.message?.toLowerCase() ?? '';
+  if (message.includes('pendientes de bajada')) return 'Hay pasajeros pendientes de bajada. Registra su salida antes de continuar.';
+  if (message.includes('viaje abierto')) return 'Hay un viaje en otra ruta o unidad. Continúa su ruta antes de cambiar.';
+  if (message.includes('otro chofer')) return 'Esta unidad está operando con otro chofer.';
+  if (message.includes('asignaci') || message.includes('no asignada') || message.includes('familia')) return 'La asignación cambió. Revisa la ruta y unidad actualizadas.';
+  if (message.includes('sesión') || message.includes('unauthorized') || value?.code === '42501') return 'Tu acceso cambió. Vuelve a entrar a la terminal.';
+  if (value?.code?.startsWith('PGRST') || value?.code === '42702' || value?.code === '42703') return 'La terminal no pudo guardar el cambio. No es un fallo de tu conexión.';
+  return 'No se pudo confirmar el cambio. Intenta de nuevo; si continúa, vuelve a entrar a la terminal.';
+}
 export const terminalTripPoints = (direction: TerminalDirection | null) => direction === 'BA' ? { start: 'B', end: 'A' } : { start: 'A', end: 'B' };
 
 export function terminalUnitEconomicNumber(unit: { numero_economico?: string | null; unit_name?: string | null }) {

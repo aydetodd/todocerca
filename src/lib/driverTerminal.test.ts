@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import { strict as assert } from 'node:assert';
-import { terminalDailySummary, terminalRouteAllowed, terminalVerdict, terminalUnitDescription, terminalUnitEconomicNumber, terminalOptionKey, terminalEndpointKm, terminalPassengerCounts, terminalTripDuration, terminalTripPoints, terminalVehicleStyle } from './driverTerminal';
+import { terminalDailySummary, terminalRouteAllowed, terminalVerdict, terminalUnitDescription, terminalUnitEconomicNumber, terminalOptionKey, terminalEndpointKm, terminalPassengerCounts, terminalTripDuration, terminalTripPoints, terminalVehicleStyle, terminalSelectedOption } from './driverTerminal';
 
 test('terminal solo admite las tres familias solicitadas y no cruza rutas/unidades', () => {
   assert.equal(terminalRouteAllowed('publico', 'urbana', 'publico'), true);
@@ -40,6 +40,17 @@ test('unidad lee la descripción real aunque marca y modelo estén vacíos', () 
 });
 test('dos rutas de la misma asignación tienen claves distintas sin cambiar unidad', () => {
   assert.notEqual(terminalOptionKey({ assignment_id: 'asignada', producto_id: 'ruta-1' }), terminalOptionKey({ assignment_id: 'asignada', producto_id: 'ruta-3' }));
+});
+test('la terminal sigue la ruta y unidad confirmadas al llegar una nueva asignación', () => {
+  const oldOption = { assignment_id: 'ayer', chofer_id: 'X men', producto_id: 'Ruta 3', unidad_id: 'Trek05', is_assigned: false };
+  const assigned = { ...oldOption, assignment_id: 'hoy', producto_id: 'Ruta 1 Blvd -200', is_assigned: true };
+  assert.equal(terminalSelectedOption([assigned], null, terminalOptionKey(oldOption))?.producto_id, 'Ruta 1 Blvd -200');
+  assert.equal(terminalSelectedOption([assigned], { chofer_id: 'X men', producto_id: assigned.producto_id, unidad_id: 'Trek05' }, '')?.unidad_id, 'Trek05');
+});
+test('un viaje que todavía está en Ruta 3 no se presenta como Ruta 1 antes de confirmar el cambio', () => {
+  const oldOption = { assignment_id: 'hoy', chofer_id: 'X men', producto_id: 'Ruta 3', unidad_id: 'Trek05', is_assigned: false };
+  const assigned = { ...oldOption, producto_id: 'Ruta 1 Blvd -200', is_assigned: true };
+  assert.equal(terminalSelectedOption([oldOption, assigned], oldOption, terminalOptionKey(assigned))?.producto_id, 'Ruta 3');
 });
 test('kilómetros solo se calculan con GPS y destino reales', () => {
   assert.equal(terminalEndpointKm(null, 27, -110), null);
