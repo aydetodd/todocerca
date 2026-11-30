@@ -53,6 +53,8 @@ BEGIN
   IF state->'session'<>'null'::jsonb THEN RAISE EXCEPTION 'Stop not persisted'; END IF;
   SELECT r.report INTO report FROM terminal_chofer_reportes r WHERE r.session_id=first_session;
   IF (report->>'total_trips')::bigint<>baseline+1 THEN RAISE EXCEPTION 'First stop not daily accumulated'; END IF;
+  SELECT (option->>'assignment_id')::uuid INTO a.id FROM jsonb_array_elements(state->'options') option WHERE option->>'chofer_id'=a.chofer_id::text AND option->>'producto_id'=a.producto_id::text AND option->>'unidad_id'=a.unidad_id::text;
+  IF a.id IS NULL THEN RAISE EXCEPTION 'Current assignment missing after stop'; END IF;
   state:=public.terminal_chofer_action('start',a.id,'AB'); second_session:=(state->'session'->>'id')::uuid;
   IF second_session=first_session THEN RAISE EXCEPTION 'Second activation reused session'; END IF;
   PERFORM public.terminal_chofer_action('stop',_session=>second_session);
