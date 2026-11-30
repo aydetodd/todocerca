@@ -103,7 +103,7 @@ function vehicleIcon(routeType: string | null): L.DivIcon {
   return L.divIcon({ className: '', html: busHtml, iconSize: [32, 52], iconAnchor: [16, 26] });
 }
 
-export function DriverMiniMap({ routeProductId, initialRouteType = null, origenLat, origenLng, destinoLat, destinoLng, kiosk = false, showVehicle = true, topRightBadge }: DriverMiniMapProps) {
+export function DriverMiniMap({ routeProductId, initialRouteType = null, origenLat, origenLng, destinoLat, destinoLng, kiosk = false, showVehicle: showVehicleProp, topRightBadge }: DriverMiniMapProps) {
   const mapRef = useRef<L.Map | null>(null);
   const containerRef = useRef<HTMLDivElement>(null);
   const posMarkerRef = useRef<L.Marker | null>(null);
@@ -114,6 +114,27 @@ export function DriverMiniMap({ routeProductId, initialRouteType = null, origenL
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [routeType, setRouteType] = useState<string | null>(initialRouteType);
   const routeTypeRef = useRef<string | null>(initialRouteType);
+  // Sin prop explícita (app normal del chofer): el semáforo propio decide; rojo = camión fuera del mapa.
+  const [ownOffline, setOwnOffline] = useState(false);
+  useEffect(() => {
+    if (showVehicleProp !== undefined) return;
+    let cancelled = false;
+    let channel: ReturnType<typeof supabase.channel> | null = null;
+    void supabase.auth.getUser().then(async ({ data }) => {
+      const uid = data.user?.id;
+      if (!uid || cancelled) return;
+      const { data: profile } = await supabase.from('profiles').select('estado').eq('user_id', uid).maybeSingle();
+      if (!cancelled) setOwnOffline(profile?.estado === 'offline');
+      if (cancelled) return;
+      channel = supabase.channel(`mini-map-estado-${uid}-${crypto.randomUUID()}`)
+        .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'profiles', filter: `user_id=eq.${uid}` }, payload => {
+          setOwnOffline((payload.new as { estado?: string })?.estado === 'offline');
+        })
+        .subscribe();
+    });
+    return () => { cancelled = true; if (channel) void supabase.removeChannel(channel); };
+  }, [showVehicleProp]);
+  const showVehicle = showVehicleProp ?? !ownOffline;
   const showVehicleRef = useRef(showVehicle);
   const gpsCenteredRef = useRef(false);
   routeTypeRef.current = routeType;
