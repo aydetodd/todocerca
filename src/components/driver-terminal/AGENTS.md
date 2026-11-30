@@ -2,7 +2,8 @@
 - Terminal responses and reports contain operational counts/times only, never wallet balances, fare amounts, card numbers or raw financial error text.
 - Use the existing transport scanner RPC through an owner/session-checked serialized wrapper; no alternative financial writes or offline success claims.
 - Session start/stop and GPS trip transitions are atomic server operations; each stop saves the full calendar-day report, and WhatsApp dispatch waits for an approved UTILITY template.
-- Legacy transport trips retain their existing status vocabulary; new terminal states use English. Unavailable passenger categories display no fabricated counts.
+- Legacy transport trips retain their existing status vocabulary; new terminal states use English. Present real direct-charge counts only for known direct-charge route families; unimplemented discount slots are zero, never inferred from passenger identity or foránea segment charges.
 - Build route options from the invited driver's provider and transport family, with the latest assigned unit fixed; start-route selection is one owner-checked server transaction, not browser assignment writes.
 - Recover only owned legacy trips: cancel earlier-day abandoned trips without claiming completed durations, reject pending exits, and adopt a matching current-day trip without duplicate scans.
 - Read unit descripcion before marca/modelo and keep route labels separate from plates; endpoint distance is explicitly straight-line GPS distance, never an invented road distance.
+- Keep the vertical home presentation separate from operational effects, inheriting the app theme and shared Switch; this permits layout checks without bypassing login or changing persisted operations.

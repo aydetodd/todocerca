@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import { strict as assert } from 'node:assert';
-import { terminalDailySummary, terminalRouteAllowed, terminalVerdict, terminalUnitDescription, terminalOptionKey, terminalEndpointKm } from './driverTerminal';
+import { terminalDailySummary, terminalRouteAllowed, terminalVerdict, terminalUnitDescription, terminalOptionKey, terminalEndpointKm, terminalPassengerCounts } from './driverTerminal';
 
 test('terminal solo admite las tres familias solicitadas y no cruza rutas/unidades', () => {
   assert.equal(terminalRouteAllowed('publico', 'urbana', 'publico'), true);
@@ -42,4 +42,18 @@ test('kilómetros solo se calculan con GPS y destino reales', () => {
   assert.equal(terminalEndpointKm({ lat: 27, lng: -110 }, null, -110), null);
   assert.equal(terminalEndpointKm({ lat: 27, lng: -110 }, 27, -110), 0);
   assert.ok(Math.abs((terminalEndpointKm({ lat: 0, lng: 0 }, 0, 1) ?? 0) - 111.195) < 0.001);
+});
+test('los cobros urbanos directos suman los pasajeros reales de todos los viajes', () => {
+  const counts = terminalPassengerCounts([{ route_type: 'urbana', digital_count: 7 }, { route_type: 'urbana', digital_count: 4 }]);
+  assert.equal(counts.total, 11);
+  assert.equal(counts.directos, 11);
+});
+test('las cuatro categorías todavía sin descuentos permanecen en cero', () => {
+  const counts = terminalPassengerCounts([{ route_type: 'urbana', digital_count: 11 }]);
+  assert.deepEqual([counts.estudiantes, counts.terceraEdad, counts.sinCategoria1, counts.sinCategoria2], [0, 0, 0, 0]);
+});
+test('los cobros foráneos por tramos no se presentan como directos', () => {
+  const counts = terminalPassengerCounts([{ route_type: 'foranea', digital_count: 5 }]);
+  assert.equal(counts.total, 5);
+  assert.equal(counts.directos, 0);
 });

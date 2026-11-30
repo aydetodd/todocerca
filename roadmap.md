@@ -1,5 +1,6 @@
 # Productos estándar sin fotos
 ## Terminal exclusiva de chofer
+- [x] Ajustar inicio vertical al cuaderno y al estilo original: logo TodoCerca sin camión, empresa sin encabezado duplicado, interruptor a su altura, sin pie de reporte; totales y cinco columnas de pasajeros visibles. Cobros directos reales; descuentos aún sin implementar en cero.
 - [x] Ajustar inicio, panel, mapa y lector con empresa y descripción reales, 11 rutas urbanas de City Traffic sin placas en sus nombres y unidad asignada fija; mantener entrada HTTPS sin botón en la app normal. Kilómetros solo en línea recta con GPS/destino reales; mapa no usa trazos deducidos por nombre.
 - [x] Recuperar viajes heredados al iniciar: cancelar anteriores sin inventar terminación/duración y adoptar el actual de la misma ruta/unidad; bajadas pendientes y otras unidades permanecen protegidas. Siete pruebas locales y prueba SQL reversible correctas; 375/1280px sin errores ni desbordamiento en acceso, sin nuevos avisos de seguridad. Pantallas operativas autenticadas/cobro real no comprobables: Supabase externo no permite sesión administrada.
 - [ ] Definir protección adicional contra cobros desde otro teléfono: Martín la dejó para después; controles actuales conservados.
@@ -9,7 +10,7 @@
 - [x] Preparada plantilla UTILITY de reporte por petición de Martín.
 - [x] 11 pruebas locales y 3 pruebas del motor anterior correctas; prueba SQL reversible de sesiones, dirección, reportes acumulados, reintentos, dueño y privacidad; entrada 375/1280px sin errores ni desbordamiento.
 - [ ] Enviar WhatsApp automático: conexión Twilio rechazada, sin plantilla aprobada ni Content SID. No se enviaron mensajes.
-- [ ] Mostrar categorías Directo/Estudiante/Tercera edad: el cobro QaRd actual no registra categoría aplicada. Se muestra el total real y «—» en categorías, sin deducirlas de identidad ni inventar tarifas.
+- [ ] Registrar categorías aplicadas cuando se implementen usuarios con descuentos: hoy solo cobros directos en rutas de cobro directo y cuatro espacios en cero; cobros por tramos no se reclasifican.
 - [ ] Probar encendido/mapa/cámara/cobro desde cuenta de chofer real: Supabase externo no permite sesión administrada; no hay verificación autenticada de extremo a extremo ni bloqueo del navegador Fully Kiosk en dispositivo físico.
 ## Documento QaRd y domicilio
 - [x] Estado de cuenta concentrado siempre por mes calendario completo (del día 1 con Saldo Inicial al último día con Saldo Final), sin la palabra «Hermosillo» en los PDFs y sin el recuadro de resumen superior; totales de Entradas y Salidas en sus columnas en la fila de Saldo Final.

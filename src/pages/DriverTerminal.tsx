@@ -1,10 +1,12 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { BusFront, LayoutDashboard, Map, QrCode, Power, Loader2, RefreshCw, ArrowLeft, ArrowLeftRight } from 'lucide-react';
+import { LayoutDashboard, Map, QrCode, Loader2, RefreshCw, ArrowLeft, ArrowLeftRight } from 'lucide-react';
 import { Toaster as Sonner } from 'sonner';
 import { Toaster } from '@/components/ui/toaster';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { Switch } from '@/components/ui/switch';
+import todoCercaLogo from '@/assets/todocerca-logo.jpeg.asset.json';
 import { PhoneInput } from '@/components/ui/phone-input';
 import { AccessGate } from '@/components/AccessGate';
 import { DriverMiniMap } from '@/components/DriverMiniMap';
@@ -16,7 +18,7 @@ import { useDeviceVerification } from '@/hooks/useDeviceVerification';
 import { supabase } from '@/integrations/supabase/client';
 import { passwordVariants } from '@/lib/claveUniversal';
 import { getTransportLabel } from '@/lib/transportRouteTypes';
-import { terminalDirectionLabel, terminalOptionKey, terminalUnitDescription, terminalEndpointKm, type TerminalDirection } from '@/lib/driverTerminal';
+import { terminalDirectionLabel, terminalOptionKey, terminalUnitDescription, terminalEndpointKm, terminalPassengerCounts, type TerminalDirection } from '@/lib/driverTerminal';
 
 type Assignment = {
   assignment_id: string; chofer_id: string; driver_name: string; transport_type: string;
@@ -71,8 +73,8 @@ function TerminalLogin() {
     finally { setBusy(false); setPassword(''); }
   };
   return <main className="terminal-login">
-    <BusFront className="terminal-brand-icon" aria-hidden="true"/>
-    <h1>TodoCerca</h1><h2>Terminal de chofer</h2>
+    <div className="terminal-brand"><img className="terminal-logo" src={todoCercaLogo.url} alt=""/><strong>TodoCerca</strong></div>
+    <h2>Terminal de chofer</h2>
     {!verified ? <CoinChallenge onVerified={() => setVerified(true)}/> : <form onSubmit={event => void submit(event)}>
       <PhoneInput value={phone} onChange={setPhone} label="Teléfono del chofer" required/>
       <Label htmlFor="terminal-password">Contraseña</Label>
@@ -92,7 +94,6 @@ function TerminalWorkspace({ userId }: { userId: string }) {
   const [error, setError] = useState('');
   const [gpsError, setGpsError] = useState('');
   const [position, setPosition] = useState<Position | null>(null);
-  const [reportSaved, setReportSaved] = useState(false);
   const latestRequest = useRef(0);
   const busyRef = useRef(false);
   const readRef = useRef(false);
@@ -177,7 +178,7 @@ function TerminalWorkspace({ userId }: { userId: string }) {
     activeDirection === 'BA' ? selected.route_origin_lng : selected.route_destination_lng) : null;
   const operate = async (turnOn: boolean) => {
     if (busyRef.current || (!selected && turnOn)) return;
-    busyRef.current = true; setBusy(true); setError(''); setReportSaved(false);
+    busyRef.current = true; setBusy(true); setError('');
     ++latestRequest.current;
     try {
       const pos = positionRef.current;
@@ -187,37 +188,21 @@ function TerminalWorkspace({ userId }: { userId: string }) {
         : await supabase.rpc('terminal_chofer_action', { _action: 'stop', _session: active?.id, _lat: fresh?.lat, _lng: fresh?.lng });
       const { data, error: operationError } = result;
       if (operationError) throw operationError;
-      accept(data); setView(turnOn ? 'panel' : 'home'); setReportSaved(!turnOn);
+      accept(data); setView('home');
     } catch (operationError) {
       const message = (operationError as { message?: string }).message ?? '';
       setError(message.includes('pendientes de bajada') ? 'Hay pasajeros pendientes de bajada. Registra su salida antes de continuar.' : message.includes('viaje abierto') ? 'Hay un viaje en otra ruta o unidad. Selecciona su ruta para continuarlo antes de cambiar.' : message.includes('otro chofer') ? 'Esta unidad está operando con otro chofer.' : 'No se confirmó el cambio. Revisa tu conexión y asignación.');
     } finally { busyRef.current = false; setBusy(false); if (pendingReadRef.current) void refresh(); }
   };
-  const toggle = <Button role="switch" aria-checked={Boolean(active)} aria-label="Terminal activa" className={`terminal-power ${active ? 'is-active' : ''}`} disabled={busy || (!selected && !active)} onClick={() => void operate(!active)}><Power aria-hidden="true"/><span>{busy ? 'Guardando…' : active ? 'Activa' : 'Inactiva'}</span></Button>;
+  const toggle = <div className="terminal-power"><Switch aria-label="Terminal activa" checked={Boolean(active)} disabled={busy || (!selected && !active)} onCheckedChange={checked => void operate(checked)}/><span className={active ? 'text-primary' : 'text-muted-foreground'}>{busy ? 'Guardando…' : active ? 'Activa' : 'Inactiva'}</span></div>;
 
-  if (!snapshot) return <main className="terminal-loading"><BusFront/><h1>Terminal de chofer</h1>{error ? <><p role="alert">{error}</p><Button variant="outline" onClick={() => void refresh()}><RefreshCw/> Reintentar</Button></> : <Loader2 className="animate-spin"/>}</main>;
+  if (!snapshot) return <main className="terminal-loading"><img className="terminal-logo" src={todoCercaLogo.url} alt="TodoCerca"/><h1>Terminal de chofer</h1>{error ? <><p role="alert">{error}</p><Button variant="outline" onClick={() => void refresh()}><RefreshCw/> Reintentar</Button></> : <Loader2 className="animate-spin"/>}</main>;
 
   return <main className="driver-terminal">
-    <header className="terminal-header"><div><strong>{selected?.business_name || 'Terminal de chofer'}</strong><span>{selected ? getTransportLabel(selected.transport_type) : 'Sin asignación'}</span>{view !== 'home' && <span>{selected?.driver_name}</span>}</div>{toggle}</header>
+    <header className="terminal-header"><div className="terminal-brand"><img className="terminal-logo" src={todoCercaLogo.url} alt=""/><strong>TodoCerca</strong></div>{view !== 'home' && active && <div className="terminal-heading-identity"><div><strong>{selected?.business_name || 'Terminal de chofer'}</strong><span>{selected?.driver_name}</span></div>{toggle}</div>}</header>
     {error && <p role="alert" className="terminal-alert">{error}</p>}
     {gpsError && <p role="status" className="terminal-gps">{gpsError}</p>}
-    {view === 'home' || !active ? <section className="terminal-home">
-      <BusFront className="terminal-brand-icon" aria-hidden="true"/>
-      <h1>{selected?.business_name || 'Terminal de chofer'}</h1>
-      <p className="terminal-family">{selected ? getTransportLabel(selected.transport_type) : 'Sin asignación'}</p>
-      <p className="terminal-driver-name">Chofer: {selected?.driver_name ?? 'Sin asignación'}</p>
-      {selected && <p className="terminal-unit">{terminalUnitDescription(selected)}<br/><strong>Placas: {selected.placas || 'Sin placas registradas'}</strong></p>}
-      {options.length ? <>
-        <Label htmlFor="terminal-route">Ruta</Label>
-        <select id="terminal-route" value={selected ? terminalOptionKey(selected) : ''} disabled={Boolean(active) || busy} onChange={event => setSelection(event.target.value)}>
-          {options.map(option => <option key={terminalOptionKey(option)} value={terminalOptionKey(option)}>{option.route_name}</option>)}
-        </select>
-        <Button variant="outline" className="terminal-direction" aria-label="Cambiar sentido del recorrido" disabled={Boolean(active) || busy} onClick={() => setDirection(previous => previous === 'AB' ? 'BA' : 'AB')}><span>{activeDirection === 'BA' ? 'B' : 'A'}</span><ArrowLeftRight aria-hidden="true"/><span>{activeDirection === 'BA' ? 'A' : 'B'}</span></Button>
-        <Button className="terminal-start" disabled={busy} onClick={() => active ? setView('panel') : void operate(true)}>{busy ? <Loader2 className="animate-spin"/> : active ? 'CONTINUAR' : 'INICIAR'}</Button>
-      </> : <p className="terminal-empty">El concesionario debe asignarte una ruta y una unidad para operar.</p>}
-      <div className="terminal-day-count"><strong>{snapshot.trips.filter(trip => trip.estado === 'completado').length}</strong><span>Recorridos finalizados hoy</span><strong>{snapshot.trips.reduce((sum, trip) => sum + Number(trip.digital_count), 0)}</strong><span>Pasajeros QaRd hoy</span></div>
-      {reportSaved && <p role="status" className="terminal-report-status">Jornada guardada. WhatsApp pendiente de aprobación de la plantilla.</p>}
-    </section> : <>
+    {view === 'home' || !active ? <TerminalHome selected={selected} options={options} trips={snapshot.trips} toggle={toggle} active={Boolean(active)} busy={busy} direction={activeDirection} onSelect={setSelection} onDirection={() => setDirection(previous => previous === 'AB' ? 'BA' : 'AB')} onStart={() => active ? setView('lector') : void operate(true)} onPanel={() => setView('panel')} onMap={() => setView('mapa')}/> : <>
       <div className="terminal-body">
         {view === 'panel' && <section className="terminal-panel" aria-label="Panel operativo">
           <h1>Jornada · {snapshot.jornada_date.split('-').reverse().join('/')}</h1>
@@ -230,10 +215,38 @@ function TerminalWorkspace({ userId }: { userId: string }) {
         {view === 'lector' && (current ? <div className="terminal-reader"><div className="terminal-view-heading"><Button variant="ghost" size="icon" aria-label="Regresar al panel" onClick={() => setView('panel')}><ArrowLeft/></Button><div><strong>{selected?.route_name}</strong><span>Viaje #{current.numero_viaje} · {terminalDirectionLabel(activeDirection)}</span></div></div><div className="terminal-reader-camera"><TerminalScanner tripId={current.id} position={position} onRecorded={() => void refresh()}/></div></div> : <p className="terminal-empty">No hay un viaje en curso para validar.</p>)}
       </div>
       <nav className="terminal-nav" aria-label="Terminal">
-        {([{ key: 'panel', label: 'Panel', Icon: LayoutDashboard }, { key: 'mapa', label: 'Mapa', Icon: Map }, { key: 'lector', label: 'Lector QR', Icon: QrCode }] as const).map(({ key, label, Icon }) => <Button key={key} variant="ghost" aria-current={view === key ? 'page' : undefined} className={view === key ? 'is-current' : ''} onClick={() => setView(key)}><Icon aria-hidden="true"/><span>{label}</span></Button>)}
+        {([{ key: 'home', label: 'Inicio', Icon: LayoutDashboard }, { key: 'mapa', label: 'Mapa', Icon: Map }, { key: 'lector', label: 'Lector QR', Icon: QrCode }] as const).map(({ key, label, Icon }) => <Button key={key} variant="ghost" aria-current={view === key ? 'page' : undefined} className={view === key ? 'is-current' : ''} onClick={() => setView(key)}><Icon aria-hidden="true"/><span>{label}</span></Button>)}
       </nav>
     </>}
   </main>;
+}
+
+export function TerminalHome({ selected, options, trips, toggle, active, busy, direction, onSelect, onDirection, onStart, onPanel, onMap }: {
+  selected?: Assignment; options: Assignment[]; trips: Trip[]; toggle: React.ReactNode; active: boolean; busy: boolean; direction: TerminalDirection;
+  onSelect: (value: string) => void; onDirection: () => void; onStart: () => void; onPanel: () => void; onMap: () => void;
+}) {
+  const counts = terminalPassengerCounts(trips);
+  return <section className="terminal-home">
+    <div className="terminal-identity"><div><h1>{selected?.business_name || 'Terminal de chofer'}</h1><p className="terminal-family">{selected ? getTransportLabel(selected.transport_type) : 'Sin asignación'}</p></div>{toggle}</div>
+    <p className="terminal-driver-name">Chofer: {selected?.driver_name ?? 'Sin asignación'}</p>
+    {selected && <><p className="terminal-route-name">Ruta: {selected.route_name}</p><p className="terminal-unit">{terminalUnitDescription(selected)} · {selected.placas || 'Sin placas registradas'}</p></>}
+    {options.length ? <>
+      <Label htmlFor="terminal-route">Ruta</Label>
+      <select id="terminal-route" value={selected ? terminalOptionKey(selected) : ''} disabled={active || busy} onChange={event => onSelect(event.target.value)}>
+        {options.map(option => <option key={terminalOptionKey(option)} value={terminalOptionKey(option)}>{option.route_name}</option>)}
+      </select>
+      <div className="terminal-recorrido"><Label>Recorrido</Label><Button variant="outline" size="icon" aria-label="Cambiar sentido del recorrido" title="Cambiar sentido del recorrido" disabled={active || busy} onClick={onDirection}><RefreshCw aria-hidden="true"/></Button></div>
+      <div className="terminal-direction" aria-label={terminalDirectionLabel(direction)}><span>{direction === 'BA' ? 'B' : 'A'}</span><ArrowLeftRight aria-hidden="true"/><span>{direction === 'BA' ? 'A' : 'B'}</span></div>
+      <Button className={`terminal-start ${active ? 'terminal-collect' : ''}`} disabled={busy} onClick={onStart}>{busy ? <Loader2 className="animate-spin"/> : active ? <><QrCode/> COBRAR</> : 'INICIAR'}</Button>
+      {active && <div className="terminal-home-actions"><Button variant="secondary" onClick={onPanel}><Map/> Ver viajes</Button><Button onClick={onMap}><Map/> Mapa</Button></div>}
+    </> : <p className="terminal-empty">El concesionario debe asignarte una ruta y una unidad para operar.</p>}
+    <div className="terminal-day-count" aria-label="Totales de hoy"><div><strong>{trips.filter(trip => trip.estado === 'completado').length}</strong><span>Total viajes</span></div><div><strong>{counts.total}</strong><span>Total pasajeros</span></div></div>
+    <PassengerBreakdown counts={counts}/>
+  </section>;
+}
+
+function PassengerBreakdown({ counts }: { counts: ReturnType<typeof terminalPassengerCounts> }) {
+  return <div className="terminal-count-grid" aria-label="Pasajeros de hoy por categoría">{[{ label: 'Directos', value: counts.directos }, { label: 'Estudiantes', value: counts.estudiantes }, { label: '3ra. edad', value: counts.terceraEdad }, { label: 'Sin categoría 1', value: counts.sinCategoria1 }, { label: 'Sin categoría 2', value: counts.sinCategoria2 }].map(({ label, value }) => <div key={label}><strong>{value}</strong><span>{label}</span></div>)}</div>;
 }
 
 function TripCard({ trip, current = false, endpoint, remainingKm }: { trip: Trip; current?: boolean; endpoint?: string; remainingKm?: number | null }) {
@@ -243,8 +256,7 @@ function TripCard({ trip, current = false, endpoint, remainingKm }: { trip: Trip
     <p>{trip.route_type === 'foranea' ? 'Cobro por tramos' : 'Cobro directo'} · {time(trip.inicio_at)}{trip.fin_at ? ` – ${time(trip.fin_at)}` : ''}</p>
     {current && <div className="terminal-distance"><span>Punto {endpoint}</span><strong>{remainingKm == null ? '—' : `${remainingKm.toFixed(1)} km`}</strong><span>{remainingKm == null ? 'Distancia no disponible' : 'Distancia en línea recta'}</span></div>}
     <div className="terminal-count-total"><strong>{Number(trip.digital_count)}</strong><span>Pasajeros QaRd registrados</span></div>
-    <div className="terminal-count-grid">{['Directos', 'Estudiantes', 'Tercera edad', 'Discapacidad', 'Menores'].map(label => <div key={label}><strong>—</strong><span>{label}</span></div>)}</div>
-    <p className="terminal-classification">Clasificación de pasajeros no registrada.</p>
+    <PassengerBreakdown counts={terminalPassengerCounts([trip])}/>
   </article>;
 }
 

@@ -27,6 +27,16 @@ export function terminalRouteAllowed(driverType: string, routeType: string, unit
 export const terminalDirectionLabel = (direction: TerminalDirection | null) => direction === 'BA' ? 'B → A' : 'A → B';
 export const terminalOptionKey = (option: { assignment_id: string; producto_id: string }) => `${option.assignment_id}:${option.producto_id}`;
 
+// Only the existing direct-charge route families can be shown as Directos.
+// No discounted passenger category is inferred from a passenger's identity.
+export function terminalPassengerCounts(trips: { route_type: string; digital_count: number }[]) {
+  return {
+    total: trips.reduce((sum, trip) => sum + Number(trip.digital_count), 0),
+    directos: trips.filter(trip => ['urbana', 'publica', 'taxi_colectivo'].includes(trip.route_type)).reduce((sum, trip) => sum + Number(trip.digital_count), 0),
+    estudiantes: 0, terceraEdad: 0, sinCategoria1: 0, sinCategoria2: 0,
+  };
+}
+
 export function terminalUnitDescription(unit: { descripcion?: string | null; marca?: string | null; modelo?: string | null; unit_name?: string | null }) {
   return unit.descripcion?.trim() || [unit.marca, unit.modelo].filter(Boolean).join(' ') || unit.unit_name?.trim() || 'Sin descripción registrada';
 }
