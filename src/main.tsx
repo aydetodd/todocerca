@@ -7,6 +7,7 @@ import Index from './pages/Index';
 import PublicTransport from './pages/PublicTransport';
 import FormalizationGuide from './pages/FormalizationGuide';
 import VerificarDocumento from './pages/VerificarDocumento';
+import VerificarDomicilio from './pages/VerificarDomicilio';
 import { applyTheme, getStoredTheme } from "./hooks/useTheme";
 import "./index.css";
 import { startDataUsageMeter } from "./lib/dataUsage";
@@ -25,6 +26,6 @@ if (!rootElement) throw new Error("Root element not found");
 
 createRoot(rootElement).render(
   <StrictMode>
-    {driverTerminal ? <Suspense fallback={null}><DriverTerminal/></Suspense> : publicDocument ? <BrowserRouter><Routes><Route path="/comparativa" element={<Comparativa/>}/><Route path="/landing" element={<Index/>}/><Route path="/buscar-transporte" element={<PublicTransport/>}/><Route path="/guia-formalizacion" element={<FormalizationGuide/>}/><Route path="/verificar/:hash" element={<VerificarDocumento/>}/></Routes></BrowserRouter> : <Suspense fallback={null}><AppWrapper /></Suspense>}
+    {driverTerminal ? <Suspense fallback={null}><DriverTerminal/></Suspense> : publicDocument ? <BrowserRouter><Routes><Route path="/comparativa" element={<Comparativa/>}/><Route path="/landing" element={<Index/>}/><Route path="/buscar-transporte" element={<PublicTransport/>}/><Route path="/guia-formalizacion" element={<FormalizationGuide/>}/><Route path="/verificar/domicilio/:hash" element={<VerificarDomicilio/>}/><Route path="/verificar/:hash" element={<VerificarDocumento/>}/></Routes></BrowserRouter> : <Suspense fallback={null}><AppWrapper /></Suspense>}
   </StrictMode>
 );

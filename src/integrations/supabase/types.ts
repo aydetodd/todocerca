@@ -50,6 +50,97 @@ export type Database = {
         }
         Relationships: []
       }
+      address_certificates: {
+        Row: {
+          card_id: string | null
+          created_at: string
+          days_completed_30x30: number
+          days_remaining_30x30: number | null
+          domicilio_id: string | null
+          domicilio_version: number
+          estado: string
+          hash_sha256: string
+          holder_name: string
+          id: string
+          inheritance_source: string | null
+          is_30x30_protocol: boolean
+          issued_at: string
+          municipio: string
+          pdf_url: string | null
+          qard_number: string
+          user_id: string
+          verification_level: number
+          verification_token: string
+          witnesses_validated_30x30: number
+        }
+        Insert: {
+          card_id?: string | null
+          created_at?: string
+          days_completed_30x30?: number
+          days_remaining_30x30?: number | null
+          domicilio_id?: string | null
+          domicilio_version?: number
+          estado: string
+          hash_sha256: string
+          holder_name: string
+          id?: string
+          inheritance_source?: string | null
+          is_30x30_protocol?: boolean
+          issued_at?: string
+          municipio: string
+          pdf_url?: string | null
+          qard_number: string
+          user_id: string
+          verification_level: number
+          verification_token: string
+          witnesses_validated_30x30?: number
+        }
+        Update: {
+          card_id?: string | null
+          created_at?: string
+          days_completed_30x30?: number
+          days_remaining_30x30?: number | null
+          domicilio_id?: string | null
+          domicilio_version?: number
+          estado?: string
+          hash_sha256?: string
+          holder_name?: string
+          id?: string
+          inheritance_source?: string | null
+          is_30x30_protocol?: boolean
+          issued_at?: string
+          municipio?: string
+          pdf_url?: string | null
+          qard_number?: string
+          user_id?: string
+          verification_level?: number
+          verification_token?: string
+          witnesses_validated_30x30?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "address_certificates_card_id_fkey"
+            columns: ["card_id"]
+            isOneToOne: false
+            referencedRelation: "qard_sub_qr"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "address_certificates_domicilio_id_fkey"
+            columns: ["domicilio_id"]
+            isOneToOne: false
+            referencedRelation: "qard_domicilios"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "address_certificates_inheritance_source_fkey"
+            columns: ["inheritance_source"]
+            isOneToOne: false
+            referencedRelation: "qard_sub_qr"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       admin_pin: {
         Row: {
           bloqueado_hasta: string | null
@@ -4342,57 +4433,98 @@ export type Database = {
       }
       qard_domicilios: {
         Row: {
+          address_declared_at: string
           calle: string
           colonia: string
           cp: string
           created_at: string
+          days_completed_30x30: number
+          days_required: number
           estado: string
           id: string
+          inheritance_source_card_id: string | null
+          inheritance_source_qard: string | null
+          inherited_from_version: number | null
+          is_30x30_protocol: boolean
+          liveness_approved_at: string | null
           municipio: string
           numero: string
           owner_id: string
           progress: number
+          protocol_started_at: string | null
           qard_number: string
           status: string
           updated_at: string
           verified_at: string | null
           version: number
+          witnesses_required: number
+          witnesses_validated_30x30: number
         }
         Insert: {
+          address_declared_at?: string
           calle: string
           colonia: string
           cp: string
           created_at?: string
+          days_completed_30x30?: number
+          days_required?: number
           estado: string
           id?: string
+          inheritance_source_card_id?: string | null
+          inheritance_source_qard?: string | null
+          inherited_from_version?: number | null
+          is_30x30_protocol?: boolean
+          liveness_approved_at?: string | null
           municipio: string
           numero: string
           owner_id: string
           progress?: number
+          protocol_started_at?: string | null
           qard_number: string
           status?: string
           updated_at?: string
           verified_at?: string | null
           version?: number
+          witnesses_required?: number
+          witnesses_validated_30x30?: number
         }
         Update: {
+          address_declared_at?: string
           calle?: string
           colonia?: string
           cp?: string
           created_at?: string
+          days_completed_30x30?: number
+          days_required?: number
           estado?: string
           id?: string
+          inheritance_source_card_id?: string | null
+          inheritance_source_qard?: string | null
+          inherited_from_version?: number | null
+          is_30x30_protocol?: boolean
+          liveness_approved_at?: string | null
           municipio?: string
           numero?: string
           owner_id?: string
           progress?: number
+          protocol_started_at?: string | null
           qard_number?: string
           status?: string
           updated_at?: string
           verified_at?: string | null
           version?: number
+          witnesses_required?: number
+          witnesses_validated_30x30?: number
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "qard_domicilios_inheritance_source_card_id_fkey"
+            columns: ["inheritance_source_card_id"]
+            isOneToOne: false
+            referencedRelation: "qard_sub_qr"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       qard_identidad: {
         Row: {
@@ -8863,6 +8995,14 @@ export type Database = {
           mmm: string
           pp: string
         }[]
+      }
+      qard_certificado_domicilio_fuente: {
+        Args: { _qard: string }
+        Returns: Json
+      }
+      qard_certificado_domicilio_verificar: {
+        Args: { _hash: string }
+        Returns: Json
       }
       qard_cobrar_comision: {
         Args: {

@@ -977,3 +977,108 @@ Paleta: Azul marino profundo con acentos brillantes
   animation: sello-brillo 2s ease-in-out infinite;
 }
 @keyframes sello-brillo { 50% { box-shadow: 0 0 18px hsl(45 95% 60%); } }
+
+/* Certificado formal de domicilio TodoCerca (documento independiente del tema de pantalla) */
+.address-cert-sheet,
+.address-cert-scope {
+  --cert-paper: #FDFBF7;
+  --cert-blue: #1E3A8A;
+  --cert-gold: #D4AF37;
+  --cert-gold-deep: #A6821E;
+  --cert-body: #374151;
+  --cert-muted: #6B7280;
+  --cert-active-bg: #FFFBEB;
+  --cert-active-border: #D97706;
+  --cert-active-text: #B45309;
+  --cert-done-bg: #EFF6FF;
+  --cert-inactive-bg: #F3F4F6;
+  --cert-inactive-border: #D1D5DB;
+}
+.address-cert-sheet {
+  background-color: var(--cert-paper);
+  color: var(--cert-body);
+  font-family: 'Inter', system-ui, -apple-system, sans-serif;
+  border: 6px solid var(--cert-blue);
+  padding: 6px;
+  box-shadow: 0 12px 36px rgba(30, 58, 138, 0.14);
+}
+.address-cert-inner {
+  border: 1.5px solid var(--cert-gold);
+  padding: 1.5rem 1.25rem;
+  position: relative;
+}
+.address-cert-title {
+  font-family: 'Playfair Display', Georgia, serif;
+  color: var(--cert-blue);
+}
+.address-cert-subtitle {
+  font-family: 'Playfair Display', Georgia, serif;
+  font-style: italic;
+  color: var(--cert-gold-deep);
+}
+.address-cert-holder {
+  font-family: 'Great Vibes', 'Playfair Display', Georgia, cursive;
+  color: var(--cert-blue);
+  line-height: 1.15;
+}
+.address-cert-gold-rule {
+  height: 1.5px;
+  background-color: var(--cert-gold);
+}
+.address-cert-pill-active {
+  background-color: var(--cert-active-bg);
+  border: 1.5px solid var(--cert-active-border);
+  color: var(--cert-active-text);
+}
+.address-cert-pill-done {
+  background-color: var(--cert-done-bg);
+  border: 1px solid var(--cert-blue);
+  color: var(--cert-blue);
+}
+.address-cert-pill-inactive {
+  background-color: var(--cert-inactive-bg);
+  border: 1px solid var(--cert-inactive-border);
+  color: var(--cert-muted);
+}
+.address-cert-seal {
+  width: 92px;
+  height: 92px;
+  border-radius: 9999px;
+  border: 3px solid var(--cert-blue);
+  background-color: var(--cert-active-bg);
+  padding: 4px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.address-cert-seal-inner {
+  width: 100%;
+  height: 100%;
+  border-radius: 9999px;
+  border: 1.5px solid var(--cert-gold);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  color: var(--cert-blue);
+}
+.address-cert-seal-sub {
+  font-family: 'Playfair Display', Georgia, serif;
+  color: var(--cert-gold-deep);
+}
+.address-cert-qr-frame {
+  border: 1.5px solid var(--cert-blue);
+  background-color: #FFFFFF;
+  padding: 6px;
+}
+@media print {
+  body * { visibility: hidden; }
+  .address-cert-printable, .address-cert-printable * { visibility: visible; }
+  .address-cert-printable {
+    position: fixed;
+    inset: 0;
+    margin: 0 auto;
+    box-shadow: none;
+  }
+}

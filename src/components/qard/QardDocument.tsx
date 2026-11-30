@@ -6,11 +6,13 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { addressTrafficLight, concentratedStatement, money, printDate, recentCalendarMonths, type Address, type DocumentSource } from '../../../supabase/functions/_shared/qardConcentrado';
+import { describeCertificateLevel, WARNING_30X30, willTrigger30x30, type AddressRecord } from '../../../supabase/functions/_shared/addressCertificate';
 import AddressSemaforo from './AddressSemaforo';
 
 type Selection = { number: string; token?: string | null };
-type Context = { addresses: Map<string, Address>; loading: boolean; error: boolean; open: (s: Selection) => void };
+type Context = { addresses: Map<string, AddressRecord>; loading: boolean; error: boolean; open: (s: Selection) => void; reload: () => Promise<void> };
 const DocumentContext = createContext<Context | null>(null);
+export function useQardAddresses() { return useContext(DocumentContext); }
 type Fields = Pick<Address, 'calle' | 'numero' | 'colonia' | 'cp' | 'municipio' | 'estado'>;
 const empty: Fields = { calle: '', numero: '', colonia: '', cp: '', municipio: '', estado: '' };
 const fields: { key: keyof Fields; label: string }[] = [{ key: 'calle', label: 'Calle' }, { key: 'numero', label: 'Número exterior / interior' }, { key: 'colonia', label: 'Colonia' }, { key: 'cp', label: 'Código postal' }, { key: 'municipio', label: 'Municipio' }, { key: 'estado', label: 'Estado' }];
@@ -19,12 +21,13 @@ const SUPABASE_BASE = (import.meta.env["VITE_SUPABASE_URL"] as string | undefine
 const SUPABASE_KEY = (import.meta.env["VITE_SUPABASE_PUBLISHABLE_KEY"] as string | undefined) || '';
 
 export function QardDocumentProvider({ userId, children }: { userId?: string; children: ReactNode }) {
-  const [addresses, setAddresses] = useState<Map<string, Address>>(new Map());
+  const [addresses, setAddresses] = useState<Map<string, AddressRecord>>(new Map());
   const [loading, setLoading] = useState(true), [error, setError] = useState(false);
   const [selected, setSelected] = useState<Selection | null>(null);
   const monthOptions = useMemo(() => recentCalendarMonths(), []);
   const [form, setForm] = useState<Fields>(empty), [month, setMonth] = useState(() => monthOptions[0]?.value ?? '');
   const [busy, setBusy] = useState(false), [message, setMessage] = useState('');
+  const [confirm30x30, setConfirm30x30] = useState(false);
   const [source, setSource] = useState<DocumentSource | null>(null);
   const [statementLoading, setStatementLoading] = useState(false);
   const [statementError, setStatementError] = useState('');
@@ -35,7 +38,7 @@ export function QardDocumentProvider({ userId, children }: { userId?: string; ch
     const { data, error } = await supabase.from('qard_domicilios').select('*').eq('owner_id', userId);
     if (currentUser.current !== userId) return;
     setError(!!error); setLoading(false);
-    if (!error) setAddresses(new Map((data ?? []).map(row => [row.qard_number, row as Address])));
+    if (!error) setAddresses(new Map((data ?? []).map(row => [row.qard_number, row as AddressRecord])));
   }, [userId]);
   useEffect(() => { setSelected(null); setAddresses(new Map()); setLoading(true); void reload(); }, [reload]);
   useEffect(() => {
@@ -58,18 +61,25 @@ export function QardDocumentProvider({ userId, children }: { userId?: string; ch
   const open = (s: Selection) => {
     const a = addresses.get(s.number);
     setForm(a ? { calle: a.calle, numero: a.numero, colonia: a.colonia, cp: a.cp, municipio: a.municipio, estado: a.estado } : { ...empty });
-    setMessage(''); setMonth(monthOptions[0]?.value ?? ''); setSelected(s);
+    setMessage(''); setConfirm30x30(false); setMonth(monthOptions[0]?.value ?? ''); setSelected(s);
   };
   const address = selected ? addresses.get(selected.number) : undefined;
   const tl = addressTrafficLight(address?.progress, address?.status);
+  const certInfo = describeCertificateLevel(address, selected?.number.endsWith('00'));
+  const triggers30x30 = selected ? willTrigger30x30(address, selected.number, form) : false;
   const statement = useMemo(() => (source ? concentratedStatement(source) : null), [source]);
-  const save = async () => {
+  const save = async (confirmed = false) => {
     if (!selected) return;
+    if (triggers30x30 && !confirmed) { setConfirm30x30(true); return; }
     setBusy(true); setMessage('');
     try {
       const { error } = await supabase.rpc('qard_domicilio_guardar', { _qard: selected.number, _address: form });
       if (error) throw error;
-      await reload(); setMessage('Domicilio guardado (1/3 Autodeclarado). Pendiente prueba de vida y comprobante documental.');
+      await reload();
+      setConfirm30x30(false);
+      setMessage(triggers30x30
+        ? 'Domicilio actualizado en protocolo estricto 30x30 (1/3 Autodeclarado · Día 0 de 30).'
+        : 'Domicilio guardado (1/3 Autodeclarado). Pendiente validación de identidad y testigos.');
     } catch (e) { setMessage(e instanceof Error ? e.message : 'No se pudo guardar el domicilio.'); }
     finally { setBusy(false); }
   };
@@ -100,7 +110,7 @@ export function QardDocumentProvider({ userId, children }: { userId?: string; ch
     } catch (e) { setMessage(e instanceof Error ? e.message : 'No se pudo descargar el PDF.'); }
     finally { setBusy(false); }
   };
-  return <DocumentContext.Provider value={{ addresses, loading, error, open }}>
+  return <DocumentContext.Provider value={{ addresses, loading, error, open, reload }}>
     {children}
     <Dialog open={!!selected} onOpenChange={open => { if (!open && !busy) setSelected(null); }}>
       <DialogContent className="max-w-lg max-h-[88dvh] overflow-y-auto">
@@ -163,12 +173,23 @@ export function QardDocumentProvider({ userId, children }: { userId?: string; ch
         </section>
         <form className="border-t pt-4 space-y-3" onSubmit={e => { e.preventDefault(); void save(); }}>
           <h3 className="font-semibold">Domicilio de esta tarjeta</h3>
+          {certInfo.is30x30 && certInfo.counterLabel && (
+            <p className="rounded-md border border-amber-500/40 bg-amber-500/10 px-3 py-2 text-xs font-medium">{certInfo.strictBadge} · {certInfo.counterLabel}</p>
+          )}
           <div className="grid grid-cols-2 gap-3">{fields.map(f => <div key={f.key} className={f.key === 'calle' || f.key === 'colonia' ? 'col-span-2 space-y-1' : 'min-w-0 space-y-1'}>
             <Label htmlFor={`qard-address-${f.key}`}>{f.label}</Label>
-            <Input id={`qard-address-${f.key}`} value={form[f.key]} maxLength={f.key === 'cp' ? 5 : 160} inputMode={f.key === 'cp' ? 'numeric' : 'text'} required disabled={busy} onChange={e => setForm(v => ({ ...v, [f.key]: f.key === 'cp' ? e.target.value.replace(/\D/g, '') : e.target.value }))} />
+            <Input id={`qard-address-${f.key}`} value={form[f.key]} maxLength={f.key === 'cp' ? 5 : 160} inputMode={f.key === 'cp' ? 'numeric' : 'text'} required disabled={busy} onChange={e => { setConfirm30x30(false); setForm(v => ({ ...v, [f.key]: f.key === 'cp' ? e.target.value.replace(/\D/g, '') : e.target.value })); }} />
           </div>)}</div>
-          {tl.level >= 2 && <p className="text-xs text-destructive">Cambiar el domicilio reinicia su verificación a 1/3 Autodeclarado.</p>}
-          <Button type="submit" variant="outline" disabled={busy || error || !/^\d{5}$/.test(form.cp) || fields.some(f => !form[f.key].trim())}><Save className="h-4 w-4 mr-2" />Guardar domicilio</Button>
+          {triggers30x30 && <p role="alert" className="text-xs font-medium text-destructive">{WARNING_30X30}</p>}
+          {!triggers30x30 && tl.level >= 2 && <p className="text-xs text-destructive">Cambiar el domicilio reinicia su verificación a 1/3 Autodeclarado.</p>}
+          {confirm30x30 ? (
+            <div className="flex flex-wrap gap-2">
+              <Button type="button" variant="destructive" disabled={busy} onClick={() => void save(true)}>Sí, cambiar y activar 30x30</Button>
+              <Button type="button" variant="outline" disabled={busy} onClick={() => setConfirm30x30(false)}>Cancelar</Button>
+            </div>
+          ) : (
+            <Button type="submit" variant="outline" disabled={busy || error || !/^\d{5}$/.test(form.cp) || fields.some(f => !form[f.key].trim())}><Save className="h-4 w-4 mr-2" />Guardar domicilio</Button>
+          )}
           <p className="text-xs text-muted-foreground">Guardar tu dirección registra 1/3 Autodeclarado. Prueba de vida (2/3) y comprobante documental (3/3) requieren validación verificada.</p>
         </form>
       </DialogContent>
