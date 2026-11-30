@@ -1,10 +1,11 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 import { supabase } from '@/integrations/supabase/client';
 import { useRouteOverlay, routeNameToId } from '@/hooks/useRouteOverlay';
 import { Button } from '@/components/ui/button';
-import { Maximize2, Minimize2, BusFront } from 'lucide-react';
+import { Maximize2, Minimize2 } from 'lucide-react';
+import { terminalVehicleStyle } from '@/lib/driverTerminal';
 
 // Fix Leaflet icon issue
 delete (L.Icon.Default.prototype as any)._getIconUrl;
@@ -16,11 +17,13 @@ L.Icon.Default.mergeOptions({
 
 interface DriverMiniMapProps {
   routeProductId?: string | null;
+  initialRouteType?: string | null;
   origenLat?: number | null;
   origenLng?: number | null;
   destinoLat?: number | null;
   destinoLng?: number | null;
   kiosk?: boolean;
+  topRightBadge?: ReactNode;
 }
 
 function abMarkerIcon(letter: 'A' | 'B') {
@@ -53,14 +56,16 @@ const CAR_HTML = `
   </div>`;
 
 function vehicleIcon(routeType: string | null): L.DivIcon {
-  if (routeType === 'taxi_colectivo') {
+  const style = terminalVehicleStyle(routeType);
+  if (style === 'taxi_blanco') {
     return L.divIcon({ className: '', html: CAR_HTML, iconSize: [26, 39], iconAnchor: [13, 20] });
   }
-  const isPriv = routeType === 'privada' || !routeType;
-  const busBodyColor = isPriv ? '#FDB813' : routeType === 'foranea' ? '#3B82F6' : '#FFFFFF';
-  const busStrokeColor = isPriv ? '#D4960A' : routeType === 'foranea' ? '#2563EB' : '#999999';
+  const isPriv = style === 'camion_amarillo';
+  const isForaneo = style === 'camion_azul';
+  const busBodyColor = isPriv ? '#FDB813' : isForaneo ? '#3B82F6' : '#FFFFFF';
+  const busStrokeColor = isPriv ? '#D4960A' : isForaneo ? '#2563EB' : '#999999';
   const labelTruncated = isPriv ? 'PRIV' : 'RUTA';
-  const textColor = isPriv || routeType === 'foranea' ? '#FFFFFF' : '#111827';
+  const textColor = isPriv || isForaneo ? '#FFFFFF' : '#111827';
   const busHtml = `
     <div style="filter: drop-shadow(0 4px 6px rgba(0,0,0,0.3));">
       <svg width="32" height="52" viewBox="0 0 36 80" xmlns="http://www.w3.org/2000/svg">
@@ -97,7 +102,7 @@ function vehicleIcon(routeType: string | null): L.DivIcon {
   return L.divIcon({ className: '', html: busHtml, iconSize: [32, 52], iconAnchor: [16, 26] });
 }
 
-export function DriverMiniMap({ routeProductId, origenLat, origenLng, destinoLat, destinoLng, kiosk = false }: DriverMiniMapProps) {
+export function DriverMiniMap({ routeProductId, initialRouteType = null, origenLat, origenLng, destinoLat, destinoLng, kiosk = false, topRightBadge }: DriverMiniMapProps) {
   const mapRef = useRef<L.Map | null>(null);
   const containerRef = useRef<HTMLDivElement>(null);
   const posMarkerRef = useRef<L.Marker | null>(null);
@@ -105,20 +110,13 @@ export function DriverMiniMap({ routeProductId, origenLat, origenLng, destinoLat
   const [routeName, setRouteName] = useState<string | null>(null);
   const [inlineGeoJSON, setInlineGeoJSON] = useState<any | null>(null);
   const [isFullscreen, setIsFullscreen] = useState(false);
-  const [routeType, setRouteType] = useState<string | null>(null);
-  const routeTypeRef = useRef<string | null>(null);
-  const [nearestStop, setNearestStop] = useState<string | null>(null);
-  const [kioskGps, setKioskGps] = useState(false);
-  const stopsRef = useRef<{ nombre: string; lat: number; lng: number }[]>([]);
+  const [routeType, setRouteType] = useState<string | null>(initialRouteType);
+  const routeTypeRef = useRef<string | null>(initialRouteType);
   const gpsCenteredRef = useRef(false);
   routeTypeRef.current = routeType;
   useEffect(() => {
-    if (!kiosk || !routeProductId) return;
-    let alive = true;
-    supabase.from('route_paradas').select('nombre, lat, lng').eq('producto_id', routeProductId)
-      .then(({ data }) => { if (alive) stopsRef.current = (data ?? []).map(stop => ({ nombre: stop.nombre, lat: Number(stop.lat), lng: Number(stop.lng) })); });
-    return () => { alive = false; stopsRef.current = []; };
-  }, [kiosk, routeProductId]);
+    if (initialRouteType) setRouteType(initialRouteType);
+  }, [initialRouteType]);
 
   // Load route info (name + uploaded geojson trace)
   useEffect(() => {
@@ -160,18 +158,6 @@ export function DriverMiniMap({ routeProductId, origenLat, origenLng, destinoLat
     const watchId = navigator.geolocation.watchPosition(
       (pos) => {
         const latlng: L.LatLngExpression = [pos.coords.latitude, pos.coords.longitude];
-        if (kiosk) {
-          setKioskGps(true);
-          if (!gpsCenteredRef.current) { map.setView(latlng, 16); gpsCenteredRef.current = true; }
-          else map.panTo(latlng, { animate: !window.matchMedia('(prefers-reduced-motion: reduce)').matches });
-          const current = L.latLng(latlng);
-          const nearest = stopsRef.current.reduce<{ nombre: string; distance: number } | null>((best, stop) => {
-            const distance = current.distanceTo([stop.lat, stop.lng]);
-            return !best || distance < best.distance ? { nombre: stop.nombre, distance } : best;
-          }, null);
-          setNearestStop(nearest && nearest.distance <= 100 ? nearest.nombre : null);
-          return;
-        }
         if (posMarkerRef.current) {
           posMarkerRef.current.setLatLng(latlng);
           posMarkerRef.current.setIcon(vehicleIcon(routeTypeRef.current));
@@ -179,6 +165,10 @@ export function DriverMiniMap({ routeProductId, origenLat, origenLng, destinoLat
           posMarkerRef.current = L.marker(latlng, {
             icon: vehicleIcon(routeTypeRef.current),
           }).addTo(map);
+        }
+        if (kiosk) {
+          if (!gpsCenteredRef.current) { map.setView(latlng, 15); gpsCenteredRef.current = true; }
+          else map.panTo(latlng, { animate: !window.matchMedia('(prefers-reduced-motion: reduce)').matches });
         }
       },
       () => {},
@@ -254,12 +244,16 @@ export function DriverMiniMap({ routeProductId, origenLat, origenLng, destinoLat
       }
     >
       <div ref={containerRef} className="w-full h-full" />
-      {routeName && (
-        <div className="absolute top-2 left-2 z-[1000] bg-card/90 backdrop-blur-sm rounded-lg px-3 py-1.5 shadow-md max-w-[70%]">
-          <span className="text-xs font-semibold text-foreground truncate block">🚌 {routeName}</span>
+      {(routeName || topRightBadge) && (
+        <div className={`absolute top-2 left-2 z-[1000] flex items-center justify-between gap-2 pointer-events-none ${!kiosk ? 'right-12' : 'right-2'}`}>
+          {routeName ? (
+            <div className="bg-card/95 backdrop-blur-sm rounded-lg px-3 py-1.5 shadow-md min-w-0 max-w-[58%]">
+              <span className="text-xs font-semibold text-foreground truncate block">🚌 {routeName}</span>
+            </div>
+          ) : <span />}
+          {topRightBadge}
         </div>
       )}
-      {kiosk && kioskGps && <Button variant="secondary" size="icon" className="terminal-map-bus" aria-label={`${routeName ?? 'Ruta'}${nearestStop ? ` · ${nearestStop}` : ''}`} title={`${routeName ?? 'Ruta'}${nearestStop ? ` · ${nearestStop}` : ''}`}><BusFront/><span className="terminal-map-tooltip">{routeName ?? 'Ruta'}{nearestStop ? ` · ${nearestStop}` : ''}</span></Button>}
       {!kiosk && <Button
         size="icon"
         variant="secondary"

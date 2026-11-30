@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { LayoutDashboard, Map, QrCode, Loader2, RefreshCw, ArrowLeft, ArrowLeftRight } from 'lucide-react';
+import { LayoutDashboard, Map, QrCode, Loader2, RefreshCw, ArrowLeftRight } from 'lucide-react';
 import { Toaster as Sonner } from 'sonner';
 import { Toaster } from '@/components/ui/toaster';
 import { Button } from '@/components/ui/button';
@@ -18,13 +18,13 @@ import { useDeviceVerification } from '@/hooks/useDeviceVerification';
 import { supabase } from '@/integrations/supabase/client';
 import { passwordVariants } from '@/lib/claveUniversal';
 import { getTransportLabel } from '@/lib/transportRouteTypes';
-import { terminalDirectionLabel, terminalOptionKey, terminalUnitDescription, terminalEndpointKm, terminalPassengerCounts, type TerminalDirection } from '@/lib/driverTerminal';
+import { terminalDirectionLabel, terminalOptionKey, terminalUnitDescription, terminalUnitEconomicNumber, terminalEndpointKm, terminalTripDuration, terminalTripPoints, type TerminalDirection } from '@/lib/driverTerminal';
 
 type Assignment = {
   assignment_id: string; chofer_id: string; driver_name: string; transport_type: string;
   producto_id: string; route_name: string; route_type: string; unidad_id: string;
   marca: string | null; modelo: string | null; placas: string | null;
-  business_name: string | null; descripcion: string | null; unit_name: string | null; is_assigned: boolean;
+  business_name: string | null; descripcion: string | null; unit_name: string | null; numero_economico?: string | null; is_assigned: boolean;
   route_origin_lat: number | null; route_origin_lng: number | null;
   route_destination_lat: number | null; route_destination_lng: number | null;
 };
@@ -32,7 +32,7 @@ type TerminalSession = { id: string; chofer_id: string; producto_id: string; uni
 type Trip = { id: string; numero_viaje: number; estado: string; inicio_at: string | null; fin_at: string | null; direccion: TerminalDirection | null; route_name: string; route_type: string; digital_count: number; pasajeros_a_bordo: number | null; session_id: string | null };
 type Snapshot = { options: Assignment[]; session: TerminalSession | null; trips: Trip[]; jornada_date: string };
 type Position = { lat: number; lng: number; at: number };
-type View = 'home' | 'panel' | 'mapa' | 'lector';
+type View = 'panel' | 'mapa' | 'lector';
 const time = (value: string | null) => value ? new Intl.DateTimeFormat('es-MX', { timeZone: 'America/Hermosillo', hour: '2-digit', minute: '2-digit', hour12: false }).format(new Date(value)) : '—';
 
 function TerminalLogin() {
@@ -89,7 +89,7 @@ function TerminalWorkspace({ userId }: { userId: string }) {
   const [snapshot, setSnapshot] = useState<Snapshot | null>(null);
   const [selection, setSelection] = useState('');
   const [direction, setDirection] = useState<TerminalDirection>('AB');
-  const [view, setView] = useState<View>('home');
+  const [view, setView] = useState<View>('panel');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [gpsError, setGpsError] = useState('');
@@ -188,76 +188,112 @@ function TerminalWorkspace({ userId }: { userId: string }) {
         : await supabase.rpc('terminal_chofer_action', { _action: 'stop', _session: active?.id, _lat: fresh?.lat, _lng: fresh?.lng });
       const { data, error: operationError } = result;
       if (operationError) throw operationError;
-      accept(data); setView('home');
+      accept(data);
     } catch (operationError) {
       const message = (operationError as { message?: string }).message ?? '';
       setError(message.includes('pendientes de bajada') ? 'Hay pasajeros pendientes de bajada. Registra su salida antes de continuar.' : message.includes('viaje abierto') ? 'Hay un viaje en otra ruta o unidad. Selecciona su ruta para continuarlo antes de cambiar.' : message.includes('otro chofer') ? 'Esta unidad está operando con otro chofer.' : 'No se confirmó el cambio. Revisa tu conexión y asignación.');
     } finally { busyRef.current = false; setBusy(false); if (pendingReadRef.current) void refresh(); }
   };
+
+  const handleDirection = async () => {
+    const nextDir: TerminalDirection = activeDirection === 'AB' ? 'BA' : 'AB';
+    if (!active) { setDirection(nextDir); return; }
+    if (busyRef.current) return;
+    busyRef.current = true; setBusy(true); setError('');
+    ++latestRequest.current;
+    try {
+      const { data, error: dirError } = await supabase.rpc('terminal_chofer_action', { _action: 'direction', _session: active.id, _direction: nextDir });
+      if (dirError) throw dirError;
+      setDirection(nextDir);
+      accept(data);
+    } catch (dirError) {
+      const message = (dirError as { message?: string }).message ?? '';
+      setError(message.includes('pendientes de bajada') ? 'Hay pasajeros pendientes de bajada. Registra su salida antes de cambiar el sentido.' : 'No se pudo cambiar el sentido. Revisa tu conexión.');
+    } finally { busyRef.current = false; setBusy(false); if (pendingReadRef.current) void refresh(); }
+  };
+
+  const handleRouteSelect = async (key: string) => {
+    setSelection(key);
+    if (!active) return;
+    const nextOption = options.find(option => terminalOptionKey(option) === key);
+    if (!nextOption || nextOption.producto_id === active.producto_id || busyRef.current) return;
+    busyRef.current = true; setBusy(true); setError('');
+    ++latestRequest.current;
+    try {
+      const pos = positionRef.current;
+      const fresh = pos && Date.now() - pos.at <= 30000 ? pos : null;
+      const { data, error: routeError } = await supabase.rpc('terminal_chofer_switch_route' as never, { _session: active.id, _producto: nextOption.producto_id, _direction: activeDirection, _lat: fresh?.lat, _lng: fresh?.lng } as never);
+      if (routeError) throw routeError;
+      accept(data);
+    } catch (routeError) {
+      const message = (routeError as { message?: string }).message ?? '';
+      setError(message.includes('pendientes de bajada') ? 'Hay pasajeros pendientes de bajada. Registra su salida antes de cambiar de ruta.' : 'No se pudo cambiar de ruta. Revisa tu conexión.');
+    } finally { busyRef.current = false; setBusy(false); if (pendingReadRef.current) void refresh(); }
+  };
+
   const toggle = <div className="terminal-power"><Switch aria-label="Terminal activa" checked={Boolean(active)} disabled={busy || (!selected && !active)} onCheckedChange={checked => void operate(checked)}/><span className={active ? 'text-primary' : 'text-muted-foreground'}>{busy ? 'Guardando…' : active ? 'Activa' : 'Inactiva'}</span></div>;
 
   if (!snapshot) return <main className="terminal-loading"><img className="terminal-logo" src={todoCercaLogo.url} alt="TodoCerca"/><h1>Terminal de chofer</h1>{error ? <><p role="alert">{error}</p><Button variant="outline" onClick={() => void refresh()}><RefreshCw/> Reintentar</Button></> : <Loader2 className="animate-spin"/>}</main>;
 
+  const mapBadge = <div className="terminal-map-badge" aria-label={`Recorrido ${terminalDirectionLabel(activeDirection)}, destino punto ${endpoint}, ${remainingKm === null ? 'distancia no disponible' : `${remainingKm.toFixed(1)} km en línea recta`}`}>
+    <span>{activeDirection === 'BA' ? 'B → A' : 'A → B'}</span>
+    <strong>{remainingKm === null ? '— km' : `${remainingKm.toFixed(1)} km`}</strong>
+  </div>;
+
   return <main className="driver-terminal">
-    <header className="terminal-header"><div className="terminal-brand"><img className="terminal-logo" src={todoCercaLogo.url} alt=""/><strong>TodoCerca</strong></div>{view !== 'home' && active && <div className="terminal-heading-identity"><div><strong>{selected?.business_name || 'Terminal de chofer'}</strong><span>{selected?.driver_name}</span></div>{toggle}</div>}</header>
+    {view === 'panel' && <header className="terminal-header"><div className="terminal-brand"><img className="terminal-logo" src={todoCercaLogo.url} alt=""/><strong>TodoCerca</strong></div></header>}
     {error && <p role="alert" className="terminal-alert">{error}</p>}
     {gpsError && <p role="status" className="terminal-gps">{gpsError}</p>}
-    {view === 'home' || !active ? <TerminalHome selected={selected} options={options} trips={snapshot.trips} toggle={toggle} active={Boolean(active)} busy={busy} direction={activeDirection} onSelect={setSelection} onDirection={() => setDirection(previous => previous === 'AB' ? 'BA' : 'AB')} onStart={() => active ? setView('lector') : void operate(true)} onPanel={() => setView('panel')} onMap={() => setView('mapa')}/> : <>
-      <div className="terminal-body">
-        {view === 'panel' && <section className="terminal-panel" aria-label="Panel operativo">
-          <h1>Jornada · {snapshot.jornada_date.split('-').reverse().join('/')}</h1>
-          {current && <TripCard trip={current} current endpoint={endpoint} remainingKm={remainingKm}/>}
-          <h2>Recorridos del día</h2>
-          {snapshot.trips.filter(trip => trip.estado === 'completado').map(trip => <TripCard key={trip.id} trip={trip}/>)}
-          {!snapshot.trips.some(trip => trip.estado === 'completado') && <p className="terminal-empty">Todavía no hay recorridos finalizados hoy.</p>}
-        </section>}
-        {view === 'mapa' && selected && <section className="terminal-map" aria-label="Mapa del recorrido"><div className="terminal-view-heading"><Button variant="ghost" size="icon" aria-label="Regresar al panel" onClick={() => setView('panel')}><ArrowLeft/></Button><div><strong>{selected.route_name}</strong><span>{terminalDirectionLabel(activeDirection)} · {remainingKm === null ? 'Distancia no disponible' : `${remainingKm.toFixed(1)} km al punto ${endpoint} · línea recta`}</span></div></div><div className="terminal-map-canvas"><DriverMiniMap key={selected.producto_id} kiosk routeProductId={selected.producto_id} origenLat={selected.route_origin_lat} origenLng={selected.route_origin_lng} destinoLat={selected.route_destination_lat} destinoLng={selected.route_destination_lng}/></div></section>}
-        {view === 'lector' && (current ? <div className="terminal-reader"><div className="terminal-view-heading"><Button variant="ghost" size="icon" aria-label="Regresar al panel" onClick={() => setView('panel')}><ArrowLeft/></Button><div><strong>{selected?.route_name}</strong><span>Viaje #{current.numero_viaje} · {terminalDirectionLabel(activeDirection)}</span></div></div><div className="terminal-reader-camera"><TerminalScanner tripId={current.id} position={position} onRecorded={() => void refresh()}/></div></div> : <p className="terminal-empty">No hay un viaje en curso para validar.</p>)}
-      </div>
-      <nav className="terminal-nav" aria-label="Terminal">
-        {([{ key: 'home', label: 'Inicio', Icon: LayoutDashboard }, { key: 'mapa', label: 'Mapa', Icon: Map }, { key: 'lector', label: 'Lector QR', Icon: QrCode }] as const).map(({ key, label, Icon }) => <Button key={key} variant="ghost" aria-current={view === key ? 'page' : undefined} className={view === key ? 'is-current' : ''} onClick={() => setView(key)}><Icon aria-hidden="true"/><span>{label}</span></Button>)}
-      </nav>
-    </>}
+    <div className="terminal-body">
+      {view === 'panel' && <TerminalHome selected={selected} options={options} trips={snapshot.trips} jornadaDate={snapshot.jornada_date} toggle={toggle} busy={busy} direction={activeDirection} onSelect={key => void handleRouteSelect(key)} onDirection={() => void handleDirection()}/>}
+      {view === 'mapa' && (selected ? <section className="terminal-map" aria-label="Mapa del recorrido"><div className="terminal-map-canvas"><DriverMiniMap key={selected.producto_id} kiosk routeProductId={selected.producto_id} initialRouteType={selected.route_type} origenLat={selected.route_origin_lat} origenLng={selected.route_origin_lng} destinoLat={selected.route_destination_lat} destinoLng={selected.route_destination_lng} topRightBadge={mapBadge}/></div></section> : <p className="terminal-empty-center">El concesionario debe asignarte una ruta para ver el mapa.</p>)}
+      {view === 'lector' && (active && current ? <section className="terminal-reader" aria-label="Lector QR"><TerminalScanner tripId={current.id} position={position} onRecorded={() => void refresh()}/></section> : <div className="terminal-empty-center"><p>Activa la terminal en Panel para cobrar con QR.</p><Button onClick={() => setView('panel')}>Ir al Panel</Button></div>)}
+    </div>
+    <nav className="terminal-nav" aria-label="Terminal">
+      {([{ key: 'panel', label: 'Panel', Icon: LayoutDashboard }, { key: 'mapa', label: 'Mapa', Icon: Map }, { key: 'lector', label: 'Lector QR', Icon: QrCode }] as const).map(({ key, label, Icon }) => <Button key={key} variant="ghost" aria-current={view === key ? 'page' : undefined} className={view === key ? 'is-current' : ''} onClick={() => setView(key)}><Icon aria-hidden="true"/><span>{label}</span></Button>)}
+    </nav>
   </main>;
 }
 
-export function TerminalHome({ selected, options, trips, toggle, active, busy, direction, onSelect, onDirection, onStart, onPanel, onMap }: {
-  selected?: Assignment; options: Assignment[]; trips: Trip[]; toggle: React.ReactNode; active: boolean; busy: boolean; direction: TerminalDirection;
-  onSelect: (value: string) => void; onDirection: () => void; onStart: () => void; onPanel: () => void; onMap: () => void;
+export function TerminalHome({ selected, options, trips, jornadaDate, toggle, busy, direction, onSelect, onDirection }: {
+  selected?: Assignment; options: Assignment[]; trips: Trip[]; jornadaDate: string; toggle: React.ReactNode; busy: boolean; direction: TerminalDirection;
+  onSelect: (value: string) => void; onDirection: () => void;
 }) {
-  const counts = terminalPassengerCounts(trips);
+  const visibleTrips = trips.filter(trip => trip.estado === 'en_curso' || trip.estado === 'completado');
   return <section className="terminal-home">
     <div className="terminal-identity"><div><h1>{selected?.business_name || 'Terminal de chofer'}</h1><p className="terminal-family">{selected ? getTransportLabel(selected.transport_type) : 'Sin asignación'}</p></div>{toggle}</div>
     <p className="terminal-driver-name">Chofer: {selected?.driver_name ?? 'Sin asignación'}</p>
-    {selected && <><p className="terminal-route-name">Ruta: {selected.route_name}</p><p className="terminal-unit">{terminalUnitDescription(selected)} · {selected.placas || 'Sin placas registradas'}</p></>}
+    {selected && <><p className="terminal-eco">No. Eco: {terminalUnitEconomicNumber(selected)}</p><p className="terminal-unit">{terminalUnitDescription(selected)} · {selected.placas || 'Sin placas registradas'}</p></>}
     {options.length ? <>
       <Label htmlFor="terminal-route">Ruta</Label>
-      <select id="terminal-route" value={selected ? terminalOptionKey(selected) : ''} disabled={active || busy} onChange={event => onSelect(event.target.value)}>
+      <select id="terminal-route" value={selected ? terminalOptionKey(selected) : ''} disabled={busy} onChange={event => onSelect(event.target.value)}>
         {options.map(option => <option key={terminalOptionKey(option)} value={terminalOptionKey(option)}>{option.route_name}</option>)}
       </select>
-      <div className="terminal-recorrido"><Label>Recorrido</Label><Button variant="outline" size="icon" aria-label="Cambiar sentido del recorrido" title="Cambiar sentido del recorrido" disabled={active || busy} onClick={onDirection}><RefreshCw aria-hidden="true"/></Button></div>
-      <div className="terminal-direction" aria-label={terminalDirectionLabel(direction)}><span>{direction === 'BA' ? 'B' : 'A'}</span><ArrowLeftRight aria-hidden="true"/><span>{direction === 'BA' ? 'A' : 'B'}</span></div>
-      <Button className={`terminal-start ${active ? 'terminal-collect' : ''}`} disabled={busy} onClick={onStart}>{busy ? <Loader2 className="animate-spin"/> : active ? <><QrCode/> COBRAR</> : 'INICIAR'}</Button>
-      {active && <div className="terminal-home-actions"><Button variant="secondary" onClick={onPanel}><Map/> Ver viajes</Button><Button onClick={onMap}><Map/> Mapa</Button></div>}
+      <p className="terminal-date">{jornadaDate.split('-').reverse().join('/')}</p>
+      <button type="button" className="terminal-direction" aria-label={`Sentido ${terminalDirectionLabel(direction)}. Toca para cambiar`} disabled={busy} onClick={onDirection}>
+        <span>{direction === 'BA' ? 'B' : 'A'}</span>
+        <ArrowLeftRight aria-hidden="true"/>
+        <span>{direction === 'BA' ? 'A' : 'B'}</span>
+      </button>
     </> : <p className="terminal-empty">El concesionario debe asignarte una ruta y una unidad para operar.</p>}
-    <div className="terminal-day-count" aria-label="Totales de hoy"><div><strong>{trips.filter(trip => trip.estado === 'completado').length}</strong><span>Total viajes</span></div><div><strong>{counts.total}</strong><span>Total pasajeros</span></div></div>
-    <PassengerBreakdown counts={counts}/>
+    <div className="terminal-trips-wrap">
+      <table className="terminal-trips-table" aria-label="Viajes de la jornada">
+        <thead><tr><th>Viaje</th><th>Inicio</th><th>Final</th><th>Recorrido</th></tr></thead>
+        <tbody>
+          {visibleTrips.length ? visibleTrips.map(trip => {
+            const points = terminalTripPoints(trip.direccion);
+            const isCurrent = trip.estado === 'en_curso';
+            return <tr key={trip.id} className={isCurrent ? 'is-current' : ''}>
+              <td>{trip.numero_viaje}</td>
+              <td>{points.start}-{time(trip.inicio_at)}</td>
+              <td>{points.end}-{trip.fin_at ? time(trip.fin_at) : ''}</td>
+              <td>{terminalTripDuration(trip.inicio_at, trip.fin_at)}</td>
+            </tr>;
+          }) : <tr><td colSpan={4} className="terminal-trips-empty">Sin viajes registrados hoy.</td></tr>}
+        </tbody>
+      </table>
+    </div>
   </section>;
-}
-
-function PassengerBreakdown({ counts }: { counts: ReturnType<typeof terminalPassengerCounts> }) {
-  return <div className="terminal-count-grid" aria-label="Pasajeros de hoy por categoría">{[{ label: 'Directos', value: counts.directos }, { label: 'Estudiantes', value: counts.estudiantes }, { label: '3ra. edad', value: counts.terceraEdad }, { label: 'Sin categoría 1', value: counts.sinCategoria1 }, { label: 'Sin categoría 2', value: counts.sinCategoria2 }].map(({ label, value }) => <div key={label}><strong>{value}</strong><span>{label}</span></div>)}</div>;
-}
-
-function TripCard({ trip, current = false, endpoint, remainingKm }: { trip: Trip; current?: boolean; endpoint?: string; remainingKm?: number | null }) {
-  return <article className={`terminal-trip ${current ? 'terminal-trip-current' : ''}`}>
-    <h2>{current ? 'Viaje en curso' : 'Recorrido'} #{trip.numero_viaje}</h2>
-    <p>{trip.route_name} · {terminalDirectionLabel(trip.direccion)}</p>
-    <p>{trip.route_type === 'foranea' ? 'Cobro por tramos' : 'Cobro directo'} · {time(trip.inicio_at)}{trip.fin_at ? ` – ${time(trip.fin_at)}` : ''}</p>
-    {current && <div className="terminal-distance"><span>Punto {endpoint}</span><strong>{remainingKm == null ? '—' : `${remainingKm.toFixed(1)} km`}</strong><span>{remainingKm == null ? 'Distancia no disponible' : 'Distancia en línea recta'}</span></div>}
-    <div className="terminal-count-total"><strong>{Number(trip.digital_count)}</strong><span>Pasajeros QaRd registrados</span></div>
-    <PassengerBreakdown counts={terminalPassengerCounts([trip])}/>
-  </article>;
 }
 
 export default function DriverTerminal() {

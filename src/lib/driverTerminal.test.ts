@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import { strict as assert } from 'node:assert';
-import { terminalDailySummary, terminalRouteAllowed, terminalVerdict, terminalUnitDescription, terminalOptionKey, terminalEndpointKm, terminalPassengerCounts } from './driverTerminal';
+import { terminalDailySummary, terminalRouteAllowed, terminalVerdict, terminalUnitDescription, terminalUnitEconomicNumber, terminalOptionKey, terminalEndpointKm, terminalPassengerCounts, terminalTripDuration, terminalTripPoints, terminalVehicleStyle } from './driverTerminal';
 
 test('terminal solo admite las tres familias solicitadas y no cruza rutas/unidades', () => {
   assert.equal(terminalRouteAllowed('publico', 'urbana', 'publico'), true);
@@ -13,14 +13,18 @@ test('terminal solo admite las tres familias solicitadas y no cruza rutas/unidad
 });
 test('veredictos no revelan saldos ni tarifas del mensaje heredado', () => {
   const verdict = terminalVerdict({ ok: false, error: 'Saldo insuficiente. Saldo: $27.50 · pasaje: $9.00' });
-  assert.equal(verdict.title, 'Saldo insuficiente');
+  assert.equal(verdict.title, 'Pago incorrecto');
+  assert.equal(verdict.detail, 'Saldo insuficiente');
   assert.equal(JSON.stringify(verdict).includes('27.50'), false);
   assert.equal(JSON.stringify(verdict).includes('$'), false);
 });
 test('subida foránea solo registra espera y bajada confirma cobro', () => {
   assert.equal(terminalVerdict({ ok: true, tipo: 'sube' }).tone, 'standby');
   assert.equal(terminalVerdict({ ok: true, tipo: 'baja' }).tone, 'success');
-  assert.equal(terminalVerdict({ ok: true, tipo: 'pago' }).detail, 'Cobro directo');
+  assert.equal(terminalVerdict({ ok: true, tipo: 'pago' }).title, 'Pago exitoso');
+  assert.equal(terminalVerdict({ ok: true, tipo: 'pago' }).detail, 'Pago completo');
+  assert.equal(terminalVerdict({ ok: true, tipo: 'pago', categoria: 'estudiante' }).detail, 'Estudiante');
+  assert.equal(terminalVerdict({ ok: true, tipo: 'pago', categoria: 'tercera_edad' }).detail, 'Tercera edad');
 });
 test('reporte diario reúne mañana y noche de sesiones diferentes, no otro día', () => {
   const summary = terminalDailySummary([
@@ -56,4 +60,22 @@ test('los cobros foráneos por tramos no se presentan como directos', () => {
   const counts = terminalPassengerCounts([{ route_type: 'foranea', digital_count: 5 }]);
   assert.equal(counts.total, 5);
   assert.equal(counts.directos, 0);
+});
+test('número económico usa numero_economico o nombre real de la unidad', () => {
+  assert.equal(terminalUnitEconomicNumber({ numero_economico: '42', unit_name: 'Trek05' }), '42');
+  assert.equal(terminalUnitEconomicNumber({ numero_economico: null, unit_name: 'Trek05' }), 'Trek05');
+});
+test('viaje en curso no inventa duración y viajes cerrados muestran H:mm con puntos A/B', () => {
+  assert.equal(terminalTripDuration('2026-11-29T10:36:00-07:00', null), '');
+  assert.equal(terminalTripDuration('2026-11-29T09:15:00-07:00', '2026-11-29T10:30:00-07:00'), '1:15');
+  assert.equal(terminalTripDuration('2026-11-29T07:45:00-07:00', '2026-11-29T09:02:00-07:00'), '1:17');
+  assert.deepEqual(terminalTripPoints('AB'), { start: 'A', end: 'B' });
+  assert.deepEqual(terminalTripPoints('BA'), { start: 'B', end: 'A' });
+});
+test('cada familia de transporte usa el ícono del color original de la app', () => {
+  assert.equal(terminalVehicleStyle('urbana'), 'camion_blanco');
+  assert.equal(terminalVehicleStyle('taxi_colectivo'), 'taxi_blanco');
+  assert.equal(terminalVehicleStyle('taxi'), 'taxi_blanco');
+  assert.equal(terminalVehicleStyle('foranea'), 'camion_azul');
+  assert.equal(terminalVehicleStyle('privada'), 'camion_amarillo');
 });

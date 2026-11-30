@@ -1,20 +1,28 @@
 export type TerminalDirection = 'AB' | 'BA';
-export type TerminalScanResult = { ok: boolean; tipo?: 'sube' | 'baja' | 'pago'; geocerca?: string; error?: string };
+export type TerminalScanResult = { ok: boolean; tipo?: 'sube' | 'baja' | 'pago'; categoria?: string | null; geocerca?: string; error?: string };
+export type TerminalVehicleStyle = 'camion_blanco' | 'taxi_blanco' | 'camion_azul' | 'camion_amarillo';
+
+function terminalFareCategory(categoria?: string | null) {
+  const normalized = (categoria ?? '').trim().toLowerCase();
+  if (normalized === 'estudiante') return 'Estudiante';
+  if (normalized === 'tercera_edad' || normalized === '3ra_edad') return 'Tercera edad';
+  return 'Pago completo';
+}
 
 export function terminalVerdict(result: TerminalScanResult) {
   if (!result.ok) {
     const error = (result.error ?? '').toLowerCase();
-    const title = error.includes('saldo') ? 'Saldo insuficiente'
+    const detail = error.includes('saldo') ? 'Saldo insuficiente'
       : error.includes('gps') ? 'Esperando ubicación GPS'
       : error.includes('parada') || error.includes('geocerca') ? 'Fuera de la parada de cobro'
       : error.includes('momento') || error.includes('registrada') ? 'Tarjeta ya registrada; espera un momento'
       : error.includes('red') ? 'Sin conexión. No se confirmó el cobro'
       : 'Tarjeta inválida o no disponible';
-    return { tone: 'error' as const, title, detail: 'No autorizado' };
+    return { tone: 'error' as const, title: 'Pago incorrecto', detail };
   }
-  if (result.tipo === 'sube') return { tone: 'standby' as const, title: 'Subida registrada (Origen)', detail: 'Esperando punto de bajada…' };
-  if (result.tipo === 'baja') return { tone: 'success' as const, title: 'Cobro finalizado por tramos', detail: 'Bajada registrada' };
-  return { tone: 'success' as const, title: 'Cobro exitoso', detail: 'Cobro directo' };
+  if (result.tipo === 'sube') return { tone: 'standby' as const, title: 'Subida registrada', detail: 'Origen · esperando bajada' };
+  if (result.tipo === 'baja') return { tone: 'success' as const, title: 'Pago exitoso', detail: terminalFareCategory(result.categoria) };
+  return { tone: 'success' as const, title: 'Pago exitoso', detail: terminalFareCategory(result.categoria) };
 }
 
 export function terminalRouteAllowed(driverType: string, routeType: string, unitType: string) {
@@ -26,6 +34,27 @@ export function terminalRouteAllowed(driverType: string, routeType: string, unit
 
 export const terminalDirectionLabel = (direction: TerminalDirection | null) => direction === 'BA' ? 'B → A' : 'A → B';
 export const terminalOptionKey = (option: { assignment_id: string; producto_id: string }) => `${option.assignment_id}:${option.producto_id}`;
+export const terminalTripPoints = (direction: TerminalDirection | null) => direction === 'BA' ? { start: 'B', end: 'A' } : { start: 'A', end: 'B' };
+
+export function terminalUnitEconomicNumber(unit: { numero_economico?: string | null; unit_name?: string | null }) {
+  return unit.numero_economico?.trim() || unit.unit_name?.trim() || '—';
+}
+
+export function terminalTripDuration(inicioAt: string | null, finAt: string | null) {
+  if (!inicioAt || !finAt) return '';
+  const startMs = Date.parse(inicioAt);
+  const endMs = Date.parse(finAt);
+  if (!Number.isFinite(startMs) || !Number.isFinite(endMs) || endMs < startMs) return '';
+  const totalMinutes = Math.round((endMs - startMs) / 60000);
+  return `${Math.floor(totalMinutes / 60)}:${String(totalMinutes % 60).padStart(2, '0')}`;
+}
+
+export function terminalVehicleStyle(routeType: string | null): TerminalVehicleStyle {
+  if (routeType === 'taxi_colectivo' || routeType === 'taxi') return 'taxi_blanco';
+  if (routeType === 'foranea' || routeType === 'foraneo') return 'camion_azul';
+  if (routeType === 'privada' || routeType === 'privado') return 'camion_amarillo';
+  return 'camion_blanco';
+}
 
 // Only the existing direct-charge route families can be shown as Directos.
 // No discounted passenger category is inferred from a passenger's identity.

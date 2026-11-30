@@ -9228,6 +9228,16 @@ export type Database = {
         }
         Returns: Json
       }
+      terminal_chofer_switch_route: {
+        Args: {
+          _direction?: string
+          _lat?: number
+          _lng?: number
+          _producto: string
+          _session: string
+        }
+        Returns: Json
+      }
       terminal_has_access: {
         Args: { _code: string; _user_id: string }
         Returns: boolean
