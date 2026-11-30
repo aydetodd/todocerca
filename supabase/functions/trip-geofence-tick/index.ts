@@ -73,6 +73,10 @@ Deno.serve(async (req) => {
       });
     }
 
+    // A driver who turned off (red semaphore) never opens or advances trips.
+    const { data: callerProfile } = await supabase.from("profiles").select("estado").eq("user_id", user.id).maybeSingle();
+    if (!callerProfile || callerProfile.estado === "offline") return new Response(JSON.stringify({ skipped: true, reason: "driver_offline" }), { headers: { ...corsHeaders, "Content-Type": "application/json" } });
+
     // The kiosk serializes its own trip transitions. Never run both engines.
     const { data: terminalSession, error: terminalError } = await supabase
       .from("terminal_chofer_sesiones")
