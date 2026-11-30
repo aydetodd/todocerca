@@ -6,4 +6,4 @@
 - Build route options from the invited driver's provider and transport family, with the latest assigned unit fixed; start-route selection is one owner-checked server transaction, not browser assignment writes.
 - Recover only owned legacy trips: cancel earlier-day abandoned trips without claiming completed durations, reject pending exits, and adopt a matching current-day trip without duplicate scans.
 - Read unit descripcion before marca/modelo and keep route labels separate from plates; endpoint distance is explicitly straight-line GPS distance, never an invented road distance.
-- Keep the vertical home presentation separate from operational effects, inheriting the app theme and shared Switch; this permits layout checks without bypassing login or changing persisted operations.
+- Keep the vertical Panel presentation separate from operational effects, inheriting the app theme and shared Switch; Map and QR-only scanner run full screen above the three-tab nav, using original app vehicle SVGs and owner-checked active route/direction RPCs.
