@@ -4,7 +4,7 @@ import 'leaflet/dist/leaflet.css';
 import { supabase } from '@/integrations/supabase/client';
 import { useRouteOverlay, routeNameToId } from '@/hooks/useRouteOverlay';
 import { Button } from '@/components/ui/button';
-import { Maximize2, Minimize2 } from 'lucide-react';
+import { Maximize2, Minimize2, BusFront } from 'lucide-react';
 
 // Fix Leaflet icon issue
 delete (L.Icon.Default.prototype as any)._getIconUrl;
@@ -20,6 +20,7 @@ interface DriverMiniMapProps {
   origenLng?: number | null;
   destinoLat?: number | null;
   destinoLng?: number | null;
+  kiosk?: boolean;
 }
 
 function abMarkerIcon(letter: 'A' | 'B') {
@@ -96,7 +97,7 @@ function vehicleIcon(routeType: string | null): L.DivIcon {
   return L.divIcon({ className: '', html: busHtml, iconSize: [32, 52], iconAnchor: [16, 26] });
 }
 
-export function DriverMiniMap({ routeProductId, origenLat, origenLng, destinoLat, destinoLng }: DriverMiniMapProps) {
+export function DriverMiniMap({ routeProductId, origenLat, origenLng, destinoLat, destinoLng, kiosk = false }: DriverMiniMapProps) {
   const mapRef = useRef<L.Map | null>(null);
   const containerRef = useRef<HTMLDivElement>(null);
   const posMarkerRef = useRef<L.Marker | null>(null);
@@ -106,7 +107,17 @@ export function DriverMiniMap({ routeProductId, origenLat, origenLng, destinoLat
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [routeType, setRouteType] = useState<string | null>(null);
   const routeTypeRef = useRef<string | null>(null);
+  const [nearestStop, setNearestStop] = useState<string | null>(null);
+  const stopsRef = useRef<{ nombre: string; lat: number; lng: number }[]>([]);
+  const gpsCenteredRef = useRef(false);
   routeTypeRef.current = routeType;
+  useEffect(() => {
+    if (!kiosk || !routeProductId) return;
+    let alive = true;
+    supabase.from('route_paradas').select('nombre, lat, lng').eq('producto_id', routeProductId)
+      .then(({ data }) => { if (alive) stopsRef.current = (data ?? []).map(stop => ({ nombre: stop.nombre, lat: Number(stop.lat), lng: Number(stop.lng) })); });
+    return () => { alive = false; stopsRef.current = []; };
+  }, [kiosk, routeProductId]);
 
   // Load route info (name + uploaded geojson trace)
   useEffect(() => {
@@ -148,6 +159,17 @@ export function DriverMiniMap({ routeProductId, origenLat, origenLng, destinoLat
     const watchId = navigator.geolocation.watchPosition(
       (pos) => {
         const latlng: L.LatLngExpression = [pos.coords.latitude, pos.coords.longitude];
+        if (kiosk) {
+          if (!gpsCenteredRef.current) { map.setView(latlng, 16); gpsCenteredRef.current = true; }
+          else map.panTo(latlng, { animate: !window.matchMedia('(prefers-reduced-motion: reduce)').matches });
+          const current = L.latLng(latlng);
+          const nearest = stopsRef.current.reduce<{ nombre: string; distance: number } | null>((best, stop) => {
+            const distance = current.distanceTo([stop.lat, stop.lng]);
+            return !best || distance < best.distance ? { nombre: stop.nombre, distance } : best;
+          }, null);
+          setNearestStop(nearest && nearest.distance <= 100 ? nearest.nombre : null);
+          return;
+        }
         if (posMarkerRef.current) {
           posMarkerRef.current.setLatLng(latlng);
           posMarkerRef.current.setIcon(vehicleIcon(routeTypeRef.current));
@@ -167,8 +189,9 @@ export function DriverMiniMap({ routeProductId, origenLat, origenLng, destinoLat
       mapRef.current = null;
       posMarkerRef.current = null;
       initRef.current = false;
+      gpsCenteredRef.current = false;
     };
-  }, []);
+  }, [kiosk]);
 
   useEffect(() => {
     posMarkerRef.current?.setIcon(vehicleIcon(routeType));
@@ -180,9 +203,9 @@ export function DriverMiniMap({ routeProductId, origenLat, origenLng, destinoLat
     if (!map || !inlineGeoJSON) return;
     try {
       const b = L.geoJSON(inlineGeoJSON).getBounds();
-      if (b.isValid()) setTimeout(() => map.fitBounds(b, { padding: [30, 30], maxZoom: 15 }), 300);
+      if (b.isValid() && !(kiosk && gpsCenteredRef.current)) setTimeout(() => { if (!(kiosk && gpsCenteredRef.current)) map.fitBounds(b, { padding: [30, 30], maxZoom: 15 }); }, 300);
     } catch { /* ignore */ }
-  }, [inlineGeoJSON]);
+  }, [inlineGeoJSON, kiosk]);
 
   // Recalcular tamaño cuando cambia fullscreen
   useEffect(() => {
@@ -214,11 +237,11 @@ export function DriverMiniMap({ routeProductId, origenLat, origenLng, destinoLat
         .bindTooltip('B', { direction: 'top', offset: [0, -38] });
     }
     // Encajar la vista si hay ambos
-    if (origenLat != null && origenLng != null && destinoLat != null && destinoLng != null) {
+    if (!(kiosk && gpsCenteredRef.current) && origenLat != null && origenLng != null && destinoLat != null && destinoLng != null) {
       const bounds = L.latLngBounds([[origenLat, origenLng], [destinoLat, destinoLng]]);
       map.fitBounds(bounds, { padding: [40, 40], maxZoom: 15 });
     }
-  }, [origenLat, origenLng, destinoLat, destinoLng]);
+  }, [origenLat, origenLng, destinoLat, destinoLng, kiosk]);
 
   return (
     <div
@@ -234,7 +257,8 @@ export function DriverMiniMap({ routeProductId, origenLat, origenLng, destinoLat
           <span className="text-xs font-semibold text-foreground truncate block">🚌 {routeName}</span>
         </div>
       )}
-      <Button
+      {kiosk && <Button variant="secondary" size="icon" className="terminal-map-bus" aria-label={`${routeName ?? 'Ruta'}${nearestStop ? ` · ${nearestStop}` : ''}`} title={`${routeName ?? 'Ruta'}${nearestStop ? ` · ${nearestStop}` : ''}`}><BusFront/><span className="terminal-map-tooltip">{routeName ?? 'Ruta'}{nearestStop ? ` · ${nearestStop}` : ''}</span></Button>}
+      {!kiosk && <Button
         size="icon"
         variant="secondary"
         className="absolute top-2 right-2 z-[1000] h-9 w-9 shadow-md bg-card/95 backdrop-blur-sm"
@@ -242,7 +266,7 @@ export function DriverMiniMap({ routeProductId, origenLat, origenLng, destinoLat
         aria-label={isFullscreen ? 'Salir de pantalla completa' : 'Pantalla completa'}
       >
         {isFullscreen ? <Minimize2 className="h-4 w-4" /> : <Maximize2 className="h-4 w-4" />}
-      </Button>
+      </Button>}
     </div>
   );
 }

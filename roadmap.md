@@ -1,4 +1,10 @@
 # Productos estándar sin fotos
+## Terminal exclusiva de chofer
+- [ ] Entrada aislada con acceso autenticado, tarjeta del chofer, encendido directo y recorrido bloqueado mientras opera.
+- [ ] Panel diario sin dinero, mapa siguiendo GPS y lector continuo con veredictos sin saldos; conservar cobros existentes y aislamiento de rutas.
+- [ ] Sesiones operativas y acumulado diario en cada apagado; envío WhatsApp requiere plantilla UTILITY aprobada.
+- [ ] Preparar plantilla UTILITY de reporte por petición de Martín; aprobación de Meta y Content SID pendientes.
+- [ ] Pruebas de reglas y revisión móvil/escritorio; operación con cuenta y cámara reales requiere sesión disponible.
 ## Documento QaRd y domicilio
 - [x] Estado de cuenta concentrado siempre por mes calendario completo (del día 1 con Saldo Inicial al último día con Saldo Final), sin la palabra «Hermosillo» en los PDFs y sin el recuadro de resumen superior; totales de Entradas y Salidas en sus columnas en la fila de Saldo Final.
 - [x] Renderizar resumen (saldo inicial, final, entradas, salidas) y tabla de movimientos reales con signo (+ verde / − rojo), tipo, sello TCB y estado vacío honesto en «Estado de Cuenta · QaRd», sin ocultarla por PDF ni domicilio.

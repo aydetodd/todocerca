@@ -16,13 +16,14 @@ interface Props {
   /** Dispositivo donde estaba abierta la cuenta (si aplica) */
   sesionEn?: { device_name: string | null; device_type: string | null; last_seen_at: string } | null;
   onVerified: () => void;
+  exitPath?: string;
 }
 
 /**
  * Validación única de acceso: un solo aviso, un solo código por correo.
  * Autoriza este dispositivo y deja la cuenta abierta únicamente aquí.
  */
-export function AccessGate({ motivo, sesionEn, onVerified }: Props) {
+export function AccessGate({ motivo, sesionEn, onVerified, exitPath = '/auth' }: Props) {
   const { toast } = useToast();
   const [step, setStep] = useState<"intro" | "code">("intro");
   const [sending, setSending] = useState(false);
@@ -157,7 +158,7 @@ export function AccessGate({ motivo, sesionEn, onVerified }: Props) {
       if (auth.user) await supabase.from("active_sessions").delete().eq("user_id", auth.user.id);
     } catch (_) { /* ignorar */ }
     await supabase.auth.signOut();
-    window.location.href = "/auth";
+    window.location.href = exitPath;
   };
 
   const ultimaVez = sesionEn?.last_seen_at

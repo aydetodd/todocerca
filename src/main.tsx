@@ -16,6 +16,8 @@ applyTheme(getStoredTheme());
 startDataUsageMeter();
 
 const AppWrapper = lazy(() => import('./AppWrapper'));
+const DriverTerminal = lazy(() => import('./pages/DriverTerminal'));
+const driverTerminal = window.location.pathname.replace(/\/$/, '') === '/terminal-chofer';
 const publicDocument = ['/comparativa', '/landing', '/buscar-transporte', '/guia-formalizacion'].includes(window.location.pathname.replace(/\/$/, '')) || window.location.pathname.startsWith('/verificar/');
 
 const rootElement = document.getElementById("root");
@@ -23,6 +25,6 @@ if (!rootElement) throw new Error("Root element not found");
 
 createRoot(rootElement).render(
   <StrictMode>
-    {publicDocument ? <BrowserRouter><Routes><Route path="/comparativa" element={<Comparativa/>}/><Route path="/landing" element={<Index/>}/><Route path="/buscar-transporte" element={<PublicTransport/>}/><Route path="/guia-formalizacion" element={<FormalizationGuide/>}/><Route path="/verificar/:hash" element={<VerificarDocumento/>}/></Routes></BrowserRouter> : <Suspense fallback={null}><AppWrapper /></Suspense>}
+    {driverTerminal ? <Suspense fallback={null}><DriverTerminal/></Suspense> : publicDocument ? <BrowserRouter><Routes><Route path="/comparativa" element={<Comparativa/>}/><Route path="/landing" element={<Index/>}/><Route path="/buscar-transporte" element={<PublicTransport/>}/><Route path="/guia-formalizacion" element={<FormalizationGuide/>}/><Route path="/verificar/:hash" element={<VerificarDocumento/>}/></Routes></BrowserRouter> : <Suspense fallback={null}><AppWrapper /></Suspense>}
   </StrictMode>
 );

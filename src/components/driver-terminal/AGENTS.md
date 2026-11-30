@@ -1,0 +1,5 @@
+- Boot the driver terminal outside AppWrapper, retaining device/session checks and owner-checked RPCs; passenger navigation must never mount there.
+- Terminal responses and reports contain operational counts/times only, never wallet balances, fare amounts, card numbers or raw financial error text.
+- Use the existing transport scanner RPC through an owner/session-checked serialized wrapper; no alternative financial writes or offline success claims.
+- Session start/stop and GPS trip transitions are atomic server operations; each stop saves the full calendar-day report, and WhatsApp dispatch waits for an approved UTILITY template.
+- Legacy transport trips retain their existing status vocabulary; new terminal states use English. Unavailable passenger categories display no fabricated counts.

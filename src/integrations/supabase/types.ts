@@ -6420,6 +6420,111 @@ export type Database = {
         }
         Relationships: []
       }
+      terminal_chofer_reportes: {
+        Row: {
+          created_at: string
+          id: string
+          jornada_date: string
+          owner_id: string
+          report: Json
+          session_id: string
+          updated_at: string
+          whatsapp_status: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          jornada_date: string
+          owner_id: string
+          report: Json
+          session_id: string
+          updated_at?: string
+          whatsapp_status?: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          jornada_date?: string
+          owner_id?: string
+          report?: Json
+          session_id?: string
+          updated_at?: string
+          whatsapp_status?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "terminal_chofer_reportes_session_id_fkey"
+            columns: ["session_id"]
+            isOneToOne: true
+            referencedRelation: "terminal_chofer_sesiones"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      terminal_chofer_sesiones: {
+        Row: {
+          chofer_id: string
+          created_at: string
+          direccion: string
+          ended_at: string | null
+          id: string
+          jornada_date: string
+          owner_id: string
+          producto_id: string
+          started_at: string
+          unidad_id: string
+          updated_at: string
+        }
+        Insert: {
+          chofer_id: string
+          created_at?: string
+          direccion: string
+          ended_at?: string | null
+          id?: string
+          jornada_date?: string
+          owner_id: string
+          producto_id: string
+          started_at?: string
+          unidad_id: string
+          updated_at?: string
+        }
+        Update: {
+          chofer_id?: string
+          created_at?: string
+          direccion?: string
+          ended_at?: string | null
+          id?: string
+          jornada_date?: string
+          owner_id?: string
+          producto_id?: string
+          started_at?: string
+          unidad_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "terminal_chofer_sesiones_chofer_id_fkey"
+            columns: ["chofer_id"]
+            isOneToOne: false
+            referencedRelation: "choferes_empresa"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "terminal_chofer_sesiones_producto_id_fkey"
+            columns: ["producto_id"]
+            isOneToOne: false
+            referencedRelation: "productos"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "terminal_chofer_sesiones_unidad_id_fkey"
+            columns: ["unidad_id"]
+            isOneToOne: false
+            referencedRelation: "unidades_empresa"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       terminal_invites: {
         Row: {
           accepted_at: string | null
@@ -7521,6 +7626,7 @@ export type Database = {
           inicio_lat: number | null
           inicio_lng: number | null
           inicio_manual: boolean
+          jornada_date: string | null
           notas: string | null
           numero_viaje: number
           origen: string | null
@@ -7534,6 +7640,7 @@ export type Database = {
           retiro_metodo: string | null
           retiro_neto_mxn: number | null
           retiro_referencia: string | null
+          session_id: string | null
           unidad_id: string | null
           updated_at: string
           waypoint_orden_actual: number | null
@@ -7556,6 +7663,7 @@ export type Database = {
           inicio_lat?: number | null
           inicio_lng?: number | null
           inicio_manual?: boolean
+          jornada_date?: string | null
           notas?: string | null
           numero_viaje?: number
           origen?: string | null
@@ -7569,6 +7677,7 @@ export type Database = {
           retiro_metodo?: string | null
           retiro_neto_mxn?: number | null
           retiro_referencia?: string | null
+          session_id?: string | null
           unidad_id?: string | null
           updated_at?: string
           waypoint_orden_actual?: number | null
@@ -7591,6 +7700,7 @@ export type Database = {
           inicio_lat?: number | null
           inicio_lng?: number | null
           inicio_manual?: boolean
+          jornada_date?: string | null
           notas?: string | null
           numero_viaje?: number
           origen?: string | null
@@ -7604,6 +7714,7 @@ export type Database = {
           retiro_metodo?: string | null
           retiro_neto_mxn?: number | null
           retiro_referencia?: string | null
+          session_id?: string | null
           unidad_id?: string | null
           updated_at?: string
           waypoint_orden_actual?: number | null
@@ -7628,6 +7739,13 @@ export type Database = {
             columns: ["producto_id"]
             isOneToOne: false
             referencedRelation: "productos"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "viajes_realizados_session_id_fkey"
+            columns: ["session_id"]
+            isOneToOne: false
+            referencedRelation: "terminal_chofer_sesiones"
             referencedColumns: ["id"]
           },
           {
@@ -9083,6 +9201,22 @@ export type Database = {
       terminal_accept: { Args: { _id: string }; Returns: undefined }
       terminal_accept_invite: { Args: { _token: string }; Returns: undefined }
       terminal_business_snapshot: { Args: { _code?: string }; Returns: Json }
+      terminal_chofer_action: {
+        Args: {
+          _action: string
+          _assignment?: string
+          _direction?: string
+          _lat?: number
+          _lng?: number
+          _session?: string
+        }
+        Returns: Json
+      }
+      terminal_chofer_scan: {
+        Args: { _lat: number; _lng: number; _qard: string; _viaje: string }
+        Returns: Json
+      }
+      terminal_chofer_snapshot: { Args: never; Returns: Json }
       terminal_has_access: {
         Args: { _code: string; _user_id: string }
         Returns: boolean
