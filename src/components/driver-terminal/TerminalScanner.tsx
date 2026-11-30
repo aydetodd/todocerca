@@ -34,7 +34,9 @@ export default function TerminalScanner({ tripId, position, onRecorded }: { trip
   const recordedRef = useRef(onRecorded);
   const lastRef = useRef<{ value: string; at: number } | null>(null);
   const feedbackId = useRef(0);
-  positionRef.current = position; recordedRef.current = onRecorded;
+  const tripRef = useRef(tripId);
+  const mountedRef = useRef(true);
+  positionRef.current = position; recordedRef.current = onRecorded; tripRef.current = tripId;
 
   const scan = useCallback(async (raw: string) => {
     const value = raw.trim();
@@ -47,20 +49,22 @@ export default function TerminalScanner({ tripId, position, onRecorded }: { trip
       const pos = positionRef.current;
       if (!pos || now - pos.at > 30000) result = { ok: false, error: 'Esperando GPS' };
       else {
-        const { data, error } = await supabase.rpc('terminal_chofer_scan', { _qard: value, _viaje: tripId, _lat: pos.lat, _lng: pos.lng });
+        const { data, error } = await supabase.rpc('terminal_chofer_scan', { _qard: value, _viaje: tripRef.current, _lat: pos.lat, _lng: pos.lng });
         if (error) throw error;
-        result = data as unknown as TerminalScanResult;
+        result = data && typeof data === 'object' && 'ok' in data ? data as TerminalScanResult : { ok: false, error: 'Error de red' };
         if (result.ok) recordedRef.current();
       }
     } catch { result = { ok: false, error: 'Error de red' }; }
+    if (!mountedRef.current) { busyRef.current = false; return; }
     const verdict = terminalVerdict(result);
     chime(verdict.tone);
     setFeedback(previous => [...previous.slice(-3), { ...verdict, id: ++feedbackId.current }]);
     lastRef.current = { value, at: Date.now() };
     busyRef.current = false; setBusy(false); setNumber('');
-  }, [tripId]);
+  }, []);
 
   useEffect(() => {
+    mountedRef.current = true;
     let cancelled = false;
     let reader: Html5Qrcode | null = null;
     const start = async () => {
@@ -72,6 +76,7 @@ export default function TerminalScanner({ tripId, position, onRecorded }: { trip
     };
     const timer = window.setTimeout(() => void start(), 200);
     return () => {
+      mountedRef.current = false;
       cancelled = true; window.clearTimeout(timer);
       if (reader?.isScanning) void reader.stop().then(() => reader?.clear()).catch(() => {});
     };

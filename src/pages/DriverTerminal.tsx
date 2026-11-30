@@ -212,7 +212,7 @@ function TerminalWorkspace({ userId }: { userId: string }) {
           {!snapshot.trips.some(trip => trip.estado === 'completado') && <p className="terminal-empty">Todavía no hay recorridos finalizados hoy.</p>}
         </section>}
         {view === 'mapa' && selected && <DriverMiniMap kiosk routeProductId={selected.producto_id} origenLat={selected.route_origin_lat} origenLng={selected.route_origin_lng} destinoLat={selected.route_destination_lat} destinoLng={selected.route_destination_lng}/>}
-        {view === 'lector' && (current ? <TerminalScanner key={current.id} tripId={current.id} position={position} onRecorded={() => void refresh()}/> : <p className="terminal-empty">No hay un viaje en curso para validar.</p>)}
+        {view === 'lector' && (current ? <TerminalScanner tripId={current.id} position={position} onRecorded={() => void refresh()}/> : <p className="terminal-empty">No hay un viaje en curso para validar.</p>)}
       </div>
       <nav className="terminal-nav" aria-label="Terminal">
         {([{ key: 'panel', label: 'Panel', Icon: LayoutDashboard }, { key: 'mapa', label: 'Mapa', Icon: Map }, { key: 'lector', label: 'Lector QR', Icon: QrCode }] as const).map(({ key, label, Icon }) => <Button key={key} variant="ghost" aria-current={view === key ? 'page' : undefined} className={view === key ? 'is-current' : ''} onClick={() => setView(key)}><Icon aria-hidden="true"/><span>{label}</span></Button>)}

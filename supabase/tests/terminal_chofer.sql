@@ -14,7 +14,7 @@ BEGIN
  AND NOT public.cuenta_esta_bloqueada(ce.user_id)
  AND NOT EXISTS(SELECT 1 FROM terminal_chofer_sesiones ss WHERE ss.ended_at IS NULL AND (ss.owner_id=ce.user_id OR ss.unidad_id=u.id))
  AND NOT EXISTS(SELECT 1 FROM viajes_realizados v JOIN choferes_empresa vc ON vc.id=v.chofer_id WHERE v.estado='en_curso' AND (vc.user_id=ce.user_id OR v.unidad_id=u.id))
- LIMIT 1;
+ ORDER BY aa.fecha DESC,aa.created_at DESC LIMIT 1;
  IF a.id IS NULL THEN RAISE EXCEPTION 'No idle eligible assignment for rollback test'; END IF;
  SELECT * INTO c FROM choferes_empresa WHERE id=a.chofer_id;
  BEGIN
