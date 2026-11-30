@@ -1,10 +1,13 @@
 # Productos estándar sin fotos
 ## Terminal exclusiva de chofer
-- [ ] Entrada aislada con acceso autenticado, tarjeta del chofer, encendido directo y recorrido bloqueado mientras opera.
-- [ ] Panel diario sin dinero, mapa siguiendo GPS y lector continuo con veredictos sin saldos; conservar cobros existentes y aislamiento de rutas.
-- [ ] Sesiones operativas y acumulado diario en cada apagado; envío WhatsApp requiere plantilla UTILITY aprobada.
-- [ ] Preparar plantilla UTILITY de reporte por petición de Martín; aprobación de Meta y Content SID pendientes.
-- [ ] Pruebas de reglas y revisión móvil/escritorio; operación con cuenta y cámara reales requiere sesión disponible.
+- [x] /terminal-chofer aislada con acceso autenticado, controles de dispositivo/sesión, identidad asignada, encendido/apagado directo y recorrido bloqueado mientras opera.
+- [x] Panel diario con conteos QaRd reales, mapa siguiendo GPS y lector continuo sin dinero; reutilizar cobros existentes y aislar familias y motor anterior de viajes. Un apagado con bajadas pendientes se rechaza para no dejar cobros incompletos.
+- [x] Sesiones operativas y reporte del día completo en cada apagado, sin alterar saldos ni documentos QaRd; permisos de escritura heredados cerrados.
+- [x] Preparada plantilla UTILITY de reporte por petición de Martín.
+- [x] 11 pruebas locales y 3 pruebas del motor anterior correctas; prueba SQL reversible de sesiones, dirección, reportes acumulados, reintentos, dueño y privacidad; entrada 375/1280px sin errores ni desbordamiento.
+- [ ] Enviar WhatsApp automático: conexión Twilio rechazada, sin plantilla aprobada ni Content SID. No se enviaron mensajes.
+- [ ] Mostrar categorías Directo/Estudiante/Tercera edad: el cobro QaRd actual no registra categoría aplicada. Se muestra el total real y «—» en categorías, sin deducirlas de identidad ni inventar tarifas.
+- [ ] Probar encendido/mapa/cámara/cobro desde cuenta de chofer real: Supabase externo no permite sesión administrada; no hay verificación autenticada de extremo a extremo ni bloqueo del navegador Fully Kiosk en dispositivo físico.
 ## Documento QaRd y domicilio
 - [x] Estado de cuenta concentrado siempre por mes calendario completo (del día 1 con Saldo Inicial al último día con Saldo Final), sin la palabra «Hermosillo» en los PDFs y sin el recuadro de resumen superior; totales de Entradas y Salidas en sus columnas en la fila de Saldo Final.
 - [x] Renderizar resumen (saldo inicial, final, entradas, salidas) y tabla de movimientos reales con signo (+ verde / − rojo), tipo, sello TCB y estado vacío honesto en «Estado de Cuenta · QaRd», sin ocultarla por PDF ni domicilio.

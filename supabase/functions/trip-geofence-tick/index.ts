@@ -4,6 +4,7 @@
 // Cierra el viaje al tocar el último waypoint y abre el siguiente ciclo empezando en el waypoint 1.
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.0";
 import { corsHeaders } from "npm:@supabase/supabase-js@2/cors";
+import { legacyTickMayAdvance } from './tripOwnership.ts';
 
 interface Body {
   unidad_id: string;
@@ -42,14 +43,18 @@ Deno.serve(async (req) => {
 
   try {
     const authHeader = req.headers.get("Authorization") || "";
+    const url = Deno.env.get("SUPABASE_URL");
+    const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+    const anonKey = Deno.env.get("SUPABASE_ANON_KEY");
+    if (!url || !serviceKey || !anonKey) return new Response(JSON.stringify({ error: "configuration_unavailable" }), { status: 503, headers: { ...corsHeaders, "Content-Type": "application/json" } });
     const supabase = createClient(
-      Deno.env.get("SUPABASE_URL")!,
-      Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!,
+      url,
+      serviceKey,
     );
 
     const callerClient = createClient(
-      Deno.env.get("SUPABASE_URL")!,
-      Deno.env.get("SUPABASE_ANON_KEY")!,
+      url,
+      anonKey,
       { global: { headers: { Authorization: authHeader } } },
     );
     const { data: { user } } = await callerClient.auth.getUser();
@@ -67,6 +72,16 @@ Deno.serve(async (req) => {
         headers: { ...corsHeaders, "Content-Type": "application/json" },
       });
     }
+
+    // The kiosk serializes its own trip transitions. Never run both engines.
+    const { data: terminalSession, error: terminalError } = await supabase
+      .from("terminal_chofer_sesiones")
+      .select("id")
+      .eq("unidad_id", body.unidad_id)
+      .is("ended_at", null)
+      .maybeSingle();
+    if (terminalError) return new Response(JSON.stringify({ error: "terminal_state_unavailable" }), { status: 503, headers: { ...corsHeaders, "Content-Type": "application/json" } });
+    if (!legacyTickMayAdvance(terminalSession, null)) return new Response(JSON.stringify({ skipped: true, reason: "kiosk_owns_trip" }), { headers: { ...corsHeaders, "Content-Type": "application/json" } });
 
     // 1. Unidad
     const { data: unidad } = await supabase
@@ -131,7 +146,7 @@ Deno.serve(async (req) => {
     // 4. Viaje abierto actual
     const { data: viajeAbierto } = await supabase
       .from("viajes_realizados")
-      .select("id, numero_viaje, waypoint_orden_actual, direccion, pasajeros_subidos")
+      .select("id, numero_viaje, waypoint_orden_actual, direccion, pasajeros_subidos, session_id")
       .eq("unidad_id", body.unidad_id)
       .eq("chofer_id", chofer.id)
       .eq("fecha", today)
@@ -139,6 +154,8 @@ Deno.serve(async (req) => {
       .order("inicio_at", { ascending: false })
       .limit(1)
       .maybeSingle();
+
+    if (!legacyTickMayAdvance(null, viajeAbierto)) return new Response(JSON.stringify({ skipped: true, reason: "kiosk_owns_trip" }), { headers: { ...corsHeaders, "Content-Type": "application/json" } });
 
     const insideOf = (w: Waypoint) =>
       haversineMeters(body.lat, body.lng, w.lat, w.lng) <= w.radio_m;

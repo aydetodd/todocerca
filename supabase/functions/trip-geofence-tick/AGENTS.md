@@ -1,0 +1,1 @@
+- Keep kiosk ownership checks ahead of legacy trip writes; the kiosk's serialized transition engine must be the sole writer for its unit/session.

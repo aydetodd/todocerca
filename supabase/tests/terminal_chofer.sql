@@ -2,7 +2,7 @@
 DO $$
 DECLARE
  a public.asignaciones_chofer; c public.choferes_empresa; state jsonb; first_session uuid;
- second_session uuid; trip uuid; baseline bigint; report jsonb; before_movements bigint; rejected boolean;
+ second_session uuid; trip uuid; baseline bigint; report jsonb; before_movements bigint; rejected boolean; old_assignment uuid;
  today date := (now() AT TIME ZONE 'America/Hermosillo')::date;
 BEGIN
  IF has_table_privilege('authenticated','public.terminal_chofer_sesiones','INSERT') OR has_table_privilege('authenticated','public.terminal_chofer_sesiones','UPDATE') OR has_table_privilege('authenticated','public.terminal_chofer_sesiones','DELETE') THEN RAISE EXCEPTION 'Client can forge terminal sessions'; END IF;
@@ -25,6 +25,12 @@ BEGIN
   state:=public.terminal_chofer_snapshot();
   IF NOT EXISTS(SELECT 1 FROM jsonb_array_elements(state->'options') op WHERE op->>'assignment_id'=a.id::text) THEN RAISE EXCEPTION 'Assigned route missing'; END IF;
   IF state::text ~ 'saldo|monto|qard_number|precio|retiro_' THEN RAISE EXCEPTION 'Financial fields in terminal snapshot'; END IF;
+  IF EXISTS(SELECT 1 FROM jsonb_array_elements(state->'options') op JOIN asignaciones_chofer shown ON shown.id=(op->>'assignment_id')::uuid WHERE shown.fecha<>(SELECT max(current_assignment.fecha) FROM asignaciones_chofer current_assignment WHERE current_assignment.chofer_id=shown.chofer_id AND current_assignment.fecha<=today)) THEN RAISE EXCEPTION 'Historic assignments exposed'; END IF;
+  SELECT id INTO old_assignment FROM asignaciones_chofer WHERE chofer_id=a.chofer_id AND fecha<a.fecha LIMIT 1;
+  IF old_assignment IS NULL THEN INSERT INTO asignaciones_chofer(chofer_id,producto_id,unidad_id,fecha,asignado_por) VALUES(a.chofer_id,a.producto_id,a.unidad_id,a.fecha-1,a.asignado_por) RETURNING id INTO old_assignment; END IF;
+  rejected:=false;
+  BEGIN PERFORM public.terminal_chofer_action('start',old_assignment,'AB'); EXCEPTION WHEN OTHERS THEN rejected:=true; END;
+  IF NOT rejected THEN RAISE EXCEPTION 'Historic assignment can start'; END IF;
   rejected:=false;
   BEGIN PERFORM public.terminal_chofer_action('start',gen_random_uuid(),'AB'); EXCEPTION WHEN OTHERS THEN rejected:=true; END;
   IF NOT rejected THEN RAISE EXCEPTION 'Unassigned route accepted'; END IF;
@@ -34,6 +40,10 @@ BEGIN
   IF (state->'session'->>'id')::uuid<>first_session OR state->'session'->>'direccion'<>'BA' THEN RAISE EXCEPTION 'Active direction changed or start duplicated'; END IF;
   SELECT id INTO trip FROM viajes_realizados WHERE session_id=first_session AND estado='en_curso';
   IF trip IS NULL OR NOT EXISTS(SELECT 1 FROM viajes_realizados WHERE id=trip AND jornada_date=today AND session_id=first_session) THEN RAISE EXCEPTION 'Trip missing session/calendar date'; END IF;
+  UPDATE viajes_realizados SET fecha=today-1,jornada_date=today-1 WHERE id=trip;
+  state:=public.terminal_chofer_snapshot();
+  IF NOT EXISTS(SELECT 1 FROM jsonb_array_elements(state->'trips') shown WHERE shown->>'id'=trip::text) THEN RAISE EXCEPTION 'Active trip hidden after midnight'; END IF;
+  UPDATE viajes_realizados SET fecha=today,jornada_date=today WHERE id=trip;
   state:=public.terminal_chofer_scan('invalid',trip,29,-111);
   IF (state->>'ok')::boolean OR state::text ~ 'saldo|monto|precio|qard_number' THEN RAISE EXCEPTION 'Invalid card approved or money exposed'; END IF;
   rejected:=false;
