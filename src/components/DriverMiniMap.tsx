@@ -23,6 +23,7 @@ interface DriverMiniMapProps {
   destinoLat?: number | null;
   destinoLng?: number | null;
   kiosk?: boolean;
+  showVehicle?: boolean;
   topRightBadge?: ReactNode;
 }
 
@@ -102,18 +103,21 @@ function vehicleIcon(routeType: string | null): L.DivIcon {
   return L.divIcon({ className: '', html: busHtml, iconSize: [32, 52], iconAnchor: [16, 26] });
 }
 
-export function DriverMiniMap({ routeProductId, initialRouteType = null, origenLat, origenLng, destinoLat, destinoLng, kiosk = false, topRightBadge }: DriverMiniMapProps) {
+export function DriverMiniMap({ routeProductId, initialRouteType = null, origenLat, origenLng, destinoLat, destinoLng, kiosk = false, showVehicle = true, topRightBadge }: DriverMiniMapProps) {
   const mapRef = useRef<L.Map | null>(null);
   const containerRef = useRef<HTMLDivElement>(null);
   const posMarkerRef = useRef<L.Marker | null>(null);
+  const lastLatLngRef = useRef<L.LatLngExpression | null>(null);
   const initRef = useRef(false);
   const [routeName, setRouteName] = useState<string | null>(null);
   const [inlineGeoJSON, setInlineGeoJSON] = useState<any | null>(null);
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [routeType, setRouteType] = useState<string | null>(initialRouteType);
   const routeTypeRef = useRef<string | null>(initialRouteType);
+  const showVehicleRef = useRef(showVehicle);
   const gpsCenteredRef = useRef(false);
   routeTypeRef.current = routeType;
+  showVehicleRef.current = showVehicle;
   useEffect(() => {
     if (initialRouteType) setRouteType(initialRouteType);
   }, [initialRouteType]);
@@ -158,13 +162,19 @@ export function DriverMiniMap({ routeProductId, initialRouteType = null, origenL
     const watchId = navigator.geolocation.watchPosition(
       (pos) => {
         const latlng: L.LatLngExpression = [pos.coords.latitude, pos.coords.longitude];
-        if (posMarkerRef.current) {
-          posMarkerRef.current.setLatLng(latlng);
-          posMarkerRef.current.setIcon(vehicleIcon(routeTypeRef.current));
-        } else {
-          posMarkerRef.current = L.marker(latlng, {
-            icon: vehicleIcon(routeTypeRef.current),
-          }).addTo(map);
+        lastLatLngRef.current = latlng;
+        if (showVehicleRef.current) {
+          if (posMarkerRef.current) {
+            posMarkerRef.current.setLatLng(latlng);
+            posMarkerRef.current.setIcon(vehicleIcon(routeTypeRef.current));
+          } else {
+            posMarkerRef.current = L.marker(latlng, {
+              icon: vehicleIcon(routeTypeRef.current),
+            }).addTo(map);
+          }
+        } else if (posMarkerRef.current) {
+          map.removeLayer(posMarkerRef.current);
+          posMarkerRef.current = null;
         }
         if (kiosk) {
           if (!gpsCenteredRef.current) { map.setView(latlng, 15); gpsCenteredRef.current = true; }
@@ -188,6 +198,16 @@ export function DriverMiniMap({ routeProductId, initialRouteType = null, origenL
   useEffect(() => {
     posMarkerRef.current?.setIcon(vehicleIcon(routeType));
   }, [routeType]);
+
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map) return;
+    if (!showVehicle) {
+      if (posMarkerRef.current) { map.removeLayer(posMarkerRef.current); posMarkerRef.current = null; }
+    } else if (!posMarkerRef.current && lastLatLngRef.current) {
+      posMarkerRef.current = L.marker(lastLatLngRef.current, { icon: vehicleIcon(routeTypeRef.current) }).addTo(map);
+    }
+  }, [showVehicle]);
 
   // Encajar la vista al trazado de la ruta
   useEffect(() => {

@@ -41,6 +41,9 @@
 .terminal-trips-table td { padding: 7px 4px; border-bottom: 1px solid hsl(var(--border) / .5); color: hsl(var(--foreground)); white-space: nowrap; }
 .terminal-trips-table th:last-child, .terminal-trips-table td:last-child { text-align: right; }
 .terminal-trips-table tr.is-current td { font-weight: 700; color: hsl(var(--primary)); }
+.terminal-trips-table tr.is-paused-trip td { color: hsl(var(--muted-foreground)); }
+.terminal-trips-table tr.is-pause td { background: hsl(var(--muted) / .55); color: hsl(var(--muted-foreground)); }
+.terminal-trips-table tr.is-pause.is-open td { font-weight: 700; color: hsl(var(--foreground)); background: hsl(var(--muted)); }
 .terminal-trips-empty { text-align: center !important; color: hsl(var(--muted-foreground)) !important; padding: 14px 4px !important; }
 .terminal-start { display: flex; width: 100%; height: 48px; margin-top: 8px; font-size: 18px; font-weight: 700; background: hsl(var(--primary)); color: hsl(var(--primary-foreground)); }
 .terminal-start:hover { background: hsl(var(--primary) / .9); }
@@ -51,6 +54,15 @@
 .terminal-map-canvas { flex: 1; min-height: 0; }
 .terminal-map-badge { display: flex; align-items: center; gap: 6px; padding: 6px 10px; border-radius: 8px; background: hsl(var(--card) / .95); backdrop-filter: blur(4px); box-shadow: 0 2px 8px hsl(var(--terminal-shadow)); font-size: 12px; color: hsl(var(--foreground)); white-space: nowrap; flex-shrink: 0; font-variant-numeric: tabular-nums; }
 .terminal-map-badge strong { color: hsl(var(--primary)); font-weight: 700; }
+.terminal-map-badge.is-offline strong { color: hsl(var(--destructive)); }
+.terminal-stop-modal { position: fixed; inset: 0; z-index: 1200; display: flex; align-items: center; justify-content: center; padding: 16px; background: hsl(var(--foreground) / .55); }
+.terminal-stop-sheet { width: 100%; max-width: 380px; padding: 18px; border-radius: 12px; background: hsl(var(--card)); border: 1px solid hsl(var(--border)); box-shadow: 0 12px 32px hsl(var(--terminal-shadow)); }
+.terminal-stop-sheet h2 { font-size: 18px; font-weight: 700; color: hsl(var(--foreground)); }
+.terminal-stop-hint { margin-top: 4px; font-size: 13px; color: hsl(var(--muted-foreground)); }
+.terminal-stop-actions { display: flex; flex-direction: column; gap: 10px; margin-top: 14px; }
+.terminal-stop-option { height: auto; min-height: 54px; padding: 10px 14px; display: flex; flex-direction: column; align-items: flex-start; gap: 2px; text-align: left; white-space: normal; }
+.terminal-stop-option strong { font-size: 15px; line-height: 1.2; }
+.terminal-stop-option span { font-size: 12px; font-weight: 400; opacity: .85; line-height: 1.3; }
 .terminal-empty-center { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; padding: 24px; text-align: center; font-size: 16px; color: hsl(var(--muted-foreground)); }
 .terminal-nav { flex-shrink: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); background: hsl(var(--card)); border-top: 2px solid hsl(var(--border)); padding-bottom: env(safe-area-inset-bottom); }
 .terminal-nav button { height: 82px; border-radius: 0; display: flex; flex-direction: column; gap: 5px; font-size: 14px; color: hsl(var(--muted-foreground)); }

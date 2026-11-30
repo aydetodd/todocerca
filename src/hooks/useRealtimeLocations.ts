@@ -146,6 +146,8 @@ export const useRealtimeLocations = (publicRouteProductoId?: string | null, view
     const activeProfiles = profilesResult.data;
     if (profilesResult.error || !activeProfiles?.length) {
       console.log('⚠️ No hay proveedores activos');
+      locationsMapRef.current = new Map(routeUnits.map(unit => [unit.user_id, unit]));
+      routeUnitIdsRef.current = new Set(routeUnits.map(unit => unit.user_id));
       setLocations(routeUnits);
       setLoading(false);
       setInitialLoadDone(true);

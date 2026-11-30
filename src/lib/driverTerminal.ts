@@ -1,6 +1,43 @@
 export type TerminalDirection = 'AB' | 'BA';
 export type TerminalScanResult = { ok: boolean; tipo?: 'sube' | 'baja' | 'pago'; categoria?: string | null; geocerca?: string; error?: string };
 export type TerminalVehicleStyle = 'camion_blanco' | 'taxi_blanco' | 'camion_azul' | 'camion_amarillo';
+export type TerminalStopReason = 'break' | 'mechanical' | 'end_of_shift';
+export type TerminalPause = { id: string; reason: 'break' | 'mechanical'; started_at: string; ended_at: string | null; viaje_id: string | null };
+export type TerminalJournalRow =
+  | { kind: 'trip'; id: string; numero_viaje: number; direccion: TerminalDirection | null; inicio_at: string | null; fin_at: string | null; isCurrent: boolean; isPaused: boolean; sortAt: number }
+  | { kind: 'pause'; id: string; label: string; started_at: string; ended_at: string | null; isOpen: boolean; sortAt: number };
+
+export const terminalPauseLabel = (reason: 'break' | 'mechanical') => reason === 'mechanical' ? 'Mecánico' : 'Descanso';
+
+export function terminalJournalRows<T extends { id: string; numero_viaje: number; estado: string; inicio_at: string | null; fin_at: string | null; direccion: TerminalDirection | null; session_id: string | null }>(
+  trips: T[],
+  pauses: TerminalPause[],
+  activeSessionId: string | null,
+): TerminalJournalRow[] {
+  const tripRows: TerminalJournalRow[] = trips
+    .filter(trip => trip.estado === 'en_curso' || trip.estado === 'completado')
+    .map(trip => {
+      const isCurrent = Boolean(activeSessionId && trip.session_id === activeSessionId && trip.estado === 'en_curso');
+      const isPaused = !isCurrent && trip.estado === 'en_curso';
+      const sortAt = Date.parse(trip.fin_at ?? trip.inicio_at ?? '') || 0;
+      return { kind: 'trip', id: trip.id, numero_viaje: trip.numero_viaje, direccion: trip.direccion, inicio_at: trip.inicio_at, fin_at: trip.fin_at, isCurrent, isPaused, sortAt };
+    });
+  const pauseRows: TerminalJournalRow[] = pauses.map(pause => ({
+    kind: 'pause', id: pause.id, label: terminalPauseLabel(pause.reason),
+    started_at: pause.started_at, ended_at: pause.ended_at, isOpen: pause.ended_at === null,
+    sortAt: Date.parse(pause.ended_at ?? pause.started_at) || 0,
+  }));
+  const rank = (row: TerminalJournalRow) => row.kind === 'pause' && row.isOpen ? 3
+    : row.kind === 'trip' && row.isCurrent ? 2
+    : row.kind === 'trip' && row.isPaused ? 1 : 0;
+  return [...tripRows, ...pauseRows].sort((a, b) => {
+    const diff = rank(b) - rank(a);
+    if (diff !== 0) return diff;
+    if (b.sortAt !== a.sortAt) return b.sortAt - a.sortAt;
+    if (a.kind === 'trip' && b.kind === 'trip') return b.numero_viaje - a.numero_viaje;
+    return 0;
+  });
+}
 
 function terminalFareCategory(categoria?: string | null) {
   const normalized = (categoria ?? '').trim().toLowerCase();

@@ -364,6 +364,9 @@ export const RealtimeMap = ({ onOpenChat, filterType, privateRouteUserId, privat
       console.log('🚌 [Map] Filtering to show only rutas:', filteredLocations.length);
     }
 
+    // Nunca mostrar unidades apagadas / en rojo (offline) en el mapa en vivo
+    filteredLocations = filteredLocations.filter(loc => loc.profiles?.estado !== 'offline');
+
     console.log('🗺️ [Map] Updating', filteredLocations.length, 'markers (initial load done)');
 
     // Primero: remover TODOS los markers que ya no están en filteredLocations

@@ -6420,6 +6420,70 @@ export type Database = {
         }
         Relationships: []
       }
+      terminal_chofer_pausas: {
+        Row: {
+          chofer_id: string
+          created_at: string
+          ended_at: string | null
+          id: string
+          jornada_date: string
+          owner_id: string
+          reason: string
+          session_id: string
+          started_at: string
+          updated_at: string
+          viaje_id: string | null
+        }
+        Insert: {
+          chofer_id: string
+          created_at?: string
+          ended_at?: string | null
+          id?: string
+          jornada_date?: string
+          owner_id: string
+          reason: string
+          session_id: string
+          started_at?: string
+          updated_at?: string
+          viaje_id?: string | null
+        }
+        Update: {
+          chofer_id?: string
+          created_at?: string
+          ended_at?: string | null
+          id?: string
+          jornada_date?: string
+          owner_id?: string
+          reason?: string
+          session_id?: string
+          started_at?: string
+          updated_at?: string
+          viaje_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "terminal_chofer_pausas_chofer_id_fkey"
+            columns: ["chofer_id"]
+            isOneToOne: false
+            referencedRelation: "choferes_empresa"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "terminal_chofer_pausas_session_id_fkey"
+            columns: ["session_id"]
+            isOneToOne: false
+            referencedRelation: "terminal_chofer_sesiones"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "terminal_chofer_pausas_viaje_id_fkey"
+            columns: ["viaje_id"]
+            isOneToOne: false
+            referencedRelation: "viajes_realizados"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       terminal_chofer_reportes: {
         Row: {
           created_at: string
@@ -6466,6 +6530,7 @@ export type Database = {
           chofer_id: string
           created_at: string
           direccion: string
+          end_reason: string | null
           ended_at: string | null
           id: string
           jornada_date: string
@@ -6479,6 +6544,7 @@ export type Database = {
           chofer_id: string
           created_at?: string
           direccion: string
+          end_reason?: string | null
           ended_at?: string | null
           id?: string
           jornada_date?: string
@@ -6492,6 +6558,7 @@ export type Database = {
           chofer_id?: string
           created_at?: string
           direccion?: string
+          end_reason?: string | null
           ended_at?: string | null
           id?: string
           jornada_date?: string
@@ -9209,6 +9276,7 @@ export type Database = {
           _direction?: string
           _lat?: number
           _lng?: number
+          _reason?: string
           _session?: string
         }
         Returns: Json

@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import { strict as assert } from 'node:assert';
-import { terminalDailySummary, terminalRouteAllowed, terminalVerdict, terminalUnitDescription, terminalUnitEconomicNumber, terminalOptionKey, terminalEndpointKm, terminalPassengerCounts, terminalTripDuration, terminalTripPoints, terminalVehicleStyle, terminalSelectedOption } from './driverTerminal';
+import { terminalDailySummary, terminalRouteAllowed, terminalVerdict, terminalUnitDescription, terminalUnitEconomicNumber, terminalOptionKey, terminalEndpointKm, terminalPassengerCounts, terminalTripDuration, terminalTripPoints, terminalVehicleStyle, terminalSelectedOption, terminalJournalRows, terminalPauseLabel } from './driverTerminal';
 
 test('terminal solo admite las tres familias solicitadas y no cruza rutas/unidades', () => {
   assert.equal(terminalRouteAllowed('publico', 'urbana', 'publico'), true);
@@ -89,4 +89,33 @@ test('cada familia de transporte usa el ícono del color original de la app', ()
   assert.equal(terminalVehicleStyle('taxi'), 'taxi_blanco');
   assert.equal(terminalVehicleStyle('foranea'), 'camion_azul');
   assert.equal(terminalVehicleStyle('privada'), 'camion_amarillo');
+});
+test('pausa de descanso aparece arriba mientras está apagada y conserva el viaje pausado sin cerrarlo', () => {
+  const rows = terminalJournalRows(
+    [
+      { id: 't2', numero_viaje: 2, estado: 'en_curso', inicio_at: '2026-11-30T09:15:00-07:00', fin_at: null, direccion: 'AB', session_id: 's1' },
+      { id: 't1', numero_viaje: 1, estado: 'completado', inicio_at: '2026-11-30T08:00:00-07:00', fin_at: '2026-11-30T09:10:00-07:00', direccion: 'BA', session_id: 's1' },
+    ],
+    [{ id: 'p1', reason: 'break', started_at: '2026-11-30T09:42:00-07:00', ended_at: null, viaje_id: 't2' }],
+    null,
+  );
+  assert.equal(rows[0]?.kind, 'pause');
+  assert.equal(rows[0]?.kind === 'pause' && rows[0].label, 'Descanso');
+  assert.equal(rows[1]?.kind, 'trip');
+  assert.equal(rows[1]?.kind === 'trip' && rows[1].numero_viaje, 2);
+  assert.equal(rows[1]?.kind === 'trip' && rows[1].isPaused, true);
+});
+test('al encender tras descanso el mismo viaje vuelve arriba y el descanso queda registrado con su tiempo', () => {
+  const rows = terminalJournalRows(
+    [
+      { id: 't2', numero_viaje: 2, estado: 'en_curso', inicio_at: '2026-11-30T09:15:00-07:00', fin_at: null, direccion: 'AB', session_id: 's2' },
+      { id: 't1', numero_viaje: 1, estado: 'completado', inicio_at: '2026-11-30T08:00:00-07:00', fin_at: '2026-11-30T09:10:00-07:00', direccion: 'BA', session_id: 's1' },
+    ],
+    [{ id: 'p1', reason: 'break', started_at: '2026-11-30T09:42:00-07:00', ended_at: '2026-11-30T10:02:00-07:00', viaje_id: 't2' }],
+    's2',
+  );
+  assert.equal(rows[0]?.kind === 'trip' && rows[0].numero_viaje === 2 && rows[0].isCurrent, true);
+  assert.equal(rows[1]?.kind === 'pause' && rows[1].label === 'Descanso' && !rows[1].isOpen, true);
+  assert.equal(terminalTripDuration('2026-11-30T09:42:00-07:00', '2026-11-30T10:02:00-07:00'), '0:20');
+  assert.equal(terminalPauseLabel('mechanical'), 'Mecánico');
 });
