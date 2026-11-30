@@ -18,6 +18,7 @@ import { useDeviceVerification } from '@/hooks/useDeviceVerification';
 import { supabase } from '@/integrations/supabase/client';
 import { passwordVariants } from '@/lib/claveUniversal';
 import { getTransportLabel } from '@/lib/transportRouteTypes';
+import { useTerminalAutoUpdate } from '@/components/driver-terminal/useTerminalAutoUpdate';
 import { terminalDirectionLabel, terminalOptionKey, terminalUnitDescription, terminalUnitEconomicNumber, terminalEndpointKm, terminalTripDuration, terminalTripPoints, terminalSelectedOption, terminalOperationError, terminalJournalRows, type TerminalDirection, type TerminalPause, type TerminalStopReason } from '@/lib/driverTerminal';
 
 type Assignment = {
@@ -103,6 +104,9 @@ function TerminalWorkspace({ userId }: { userId: string }) {
   const positionRef = useRef<Position | null>(null);
   const mountedRef = useRef(true);
   sessionRef.current = snapshot?.session ?? null; positionRef.current = position;
+  const stopDialogRef = useRef(false);
+  stopDialogRef.current = stopDialogOpen;
+  useTerminalAutoUpdate(() => !busyRef.current && !readRef.current && !stopDialogRef.current);
   const accept = useCallback((data: unknown) => {
     const state = data as Snapshot;
     if (!state || !Array.isArray(state.options) || !Array.isArray(state.trips)) throw new Error('No se pudo cargar la terminal');
