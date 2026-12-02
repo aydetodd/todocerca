@@ -1,6 +1,15 @@
 import { test } from 'node:test';
 import { strict as assert } from 'node:assert';
+import { terminalDefaultView, terminalViewOnVisibility } from './driverTerminal';
 import { terminalDailySummary, terminalRouteAllowed, terminalVerdict, terminalUnitDescription, terminalUnitEconomicNumber, terminalOptionKey, terminalEndpointKm, terminalPassengerCounts, terminalTripDuration, terminalTripPoints, terminalVehicleStyle, terminalSelectedOption, terminalJournalRows, terminalPauseLabel } from './driverTerminal';
+
+test('la terminal abre y vuelve al lector QR al reanudarse, sin cambiar pestaña al ocultarse', () => {
+  assert.equal(terminalDefaultView, 'lector');
+  assert.equal(terminalViewOnVisibility('panel', 'visible'), 'lector');
+  assert.equal(terminalViewOnVisibility('mapa', 'visible'), 'lector');
+  assert.equal(terminalViewOnVisibility('lector', 'visible'), 'lector');
+  assert.equal(terminalViewOnVisibility('mapa', 'hidden'), 'mapa');
+});
 
 test('terminal solo admite las tres familias solicitadas y no cruza rutas/unidades', () => {
   assert.equal(terminalRouteAllowed('publico', 'urbana', 'publico'), true);

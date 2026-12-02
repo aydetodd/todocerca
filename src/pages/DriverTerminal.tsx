@@ -19,7 +19,7 @@ import { supabase } from '@/integrations/supabase/client';
 import { passwordVariants } from '@/lib/claveUniversal';
 import { getTransportLabel } from '@/lib/transportRouteTypes';
 import { useTerminalAutoUpdate } from '@/components/driver-terminal/useTerminalAutoUpdate';
-import { terminalDirectionLabel, terminalOptionKey, terminalUnitDescription, terminalUnitEconomicNumber, terminalEndpointKm, terminalTripDuration, terminalTripPoints, terminalSelectedOption, terminalOperationError, terminalJournalRows, type TerminalDirection, type TerminalPause, type TerminalStopReason } from '@/lib/driverTerminal';
+import { terminalDefaultView, terminalViewOnVisibility, terminalDirectionLabel, terminalOptionKey, terminalUnitDescription, terminalUnitEconomicNumber, terminalEndpointKm, terminalTripDuration, terminalTripPoints, terminalSelectedOption, terminalOperationError, terminalJournalRows, type TerminalView, type TerminalDirection, type TerminalPause, type TerminalStopReason } from '@/lib/driverTerminal';
 
 type Assignment = {
   assignment_id: string; chofer_id: string; driver_name: string; transport_type: string;
@@ -33,7 +33,6 @@ type TerminalSession = { id: string; chofer_id: string; producto_id: string; uni
 type Trip = { id: string; numero_viaje: number; estado: string; inicio_at: string | null; fin_at: string | null; direccion: TerminalDirection | null; route_name: string; route_type: string; digital_count: number; pasajeros_a_bordo: number | null; session_id: string | null };
 type Snapshot = { options: Assignment[]; session: TerminalSession | null; trips: Trip[]; pauses?: TerminalPause[]; jornada_date: string; assignment_notice?: string | null };
 type Position = { lat: number; lng: number; at: number };
-type View = 'panel' | 'mapa' | 'lector';
 const time = (value: string | null) => value ? new Intl.DateTimeFormat('es-MX', { timeZone: 'America/Hermosillo', hour: '2-digit', minute: '2-digit', hour12: false }).format(new Date(value)) : '—';
 
 function TerminalLogin() {
@@ -90,7 +89,7 @@ function TerminalWorkspace({ userId }: { userId: string }) {
   const [snapshot, setSnapshot] = useState<Snapshot | null>(null);
   const [selection, setSelection] = useState('');
   const [direction, setDirection] = useState<TerminalDirection>('AB');
-  const [view, setView] = useState<View>('panel');
+  const [view, setView] = useState<TerminalView>(terminalDefaultView);
   const [busy, setBusy] = useState(false);
   const [stopDialogOpen, setStopDialogOpen] = useState(false);
   const [error, setError] = useState('');
@@ -107,6 +106,16 @@ function TerminalWorkspace({ userId }: { userId: string }) {
   const stopDialogRef = useRef(false);
   stopDialogRef.current = stopDialogOpen;
   useTerminalAutoUpdate(() => !busyRef.current && !readRef.current && !stopDialogRef.current);
+  useEffect(() => {
+    const visible = () => setView(previous => terminalViewOnVisibility(previous, document.visibilityState));
+    const resume = () => setView(terminalDefaultView);
+    document.addEventListener('visibilitychange', visible);
+    window.addEventListener('pageshow', resume);
+    return () => {
+      document.removeEventListener('visibilitychange', visible);
+      window.removeEventListener('pageshow', resume);
+    };
+  }, []);
   const accept = useCallback((data: unknown) => {
     const state = data as Snapshot;
     if (!state || !Array.isArray(state.options) || !Array.isArray(state.trips)) throw new Error('No se pudo cargar la terminal');
@@ -260,7 +269,7 @@ function TerminalWorkspace({ userId }: { userId: string }) {
     <div className="terminal-body">
       {view === 'panel' && <TerminalHome selected={selected} options={options} trips={snapshot.trips} pauses={pauses} activeSessionId={active?.id ?? null} jornadaDate={snapshot.jornada_date} toggle={toggle} busy={busy} direction={activeDirection} onSelect={key => void handleRouteSelect(key)} onDirection={() => void handleDirection()}/>}
       {view === 'mapa' && (selected ? <section className="terminal-map" aria-label="Mapa del recorrido"><div className="terminal-map-canvas"><DriverMiniMap key={selected.producto_id} kiosk showVehicle={Boolean(active)} routeProductId={selected.producto_id} initialRouteType={selected.route_type} origenLat={selected.route_origin_lat} origenLng={selected.route_origin_lng} destinoLat={selected.route_destination_lat} destinoLng={selected.route_destination_lng} topRightBadge={mapBadge}/></div></section> : <p className="terminal-empty-center">El concesionario debe asignarte una ruta para ver el mapa.</p>)}
-      {view === 'lector' && (active && current ? <section className="terminal-reader" aria-label="Lector QR"><TerminalScanner tripId={current.id} position={position} onRecorded={() => void refresh()}/></section> : <div className="terminal-empty-center"><p>Activa la terminal en Panel para cobrar con QR.</p><Button onClick={() => setView('panel')}>Ir al Panel</Button></div>)}
+      {view === 'lector' && <section className="terminal-reader" aria-label="Lector QR"><TerminalScanner tripId={active && current ? current.id : null} position={position} onRecorded={() => void refresh()}/></section>}
     </div>
     {stopDialogOpen && <div className="terminal-stop-modal" role="dialog" aria-modal="true" aria-labelledby="terminal-stop-title">
       <div className="terminal-stop-sheet">

@@ -1,4 +1,7 @@
 export type TerminalDirection = 'AB' | 'BA';
+export type TerminalView = 'panel' | 'mapa' | 'lector';
+export const terminalDefaultView: TerminalView = 'lector';
+export const terminalViewOnVisibility = (view: TerminalView, visibility: DocumentVisibilityState): TerminalView => visibility === 'visible' ? terminalDefaultView : view;
 export type TerminalScanResult = { ok: boolean; tipo?: 'sube' | 'baja' | 'pago'; categoria?: string | null; geocerca?: string; error?: string };
 export type TerminalVehicleStyle = 'camion_blanco' | 'taxi_blanco' | 'camion_azul' | 'camion_amarillo';
 export type TerminalStopReason = 'break' | 'mechanical' | 'end_of_shift';

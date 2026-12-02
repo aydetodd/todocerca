@@ -38,8 +38,8 @@ function chime(tone: Feedback['tone'], audioRef: React.MutableRefObject<AudioCon
   } catch { /* Audio requires a user gesture on some devices. */ }
 }
 
-export default function TerminalScanner({ tripId, position, onRecorded }: { tripId: string; position: Position | null; onRecorded: () => void }) {
-  const [feedback, setFeedback] = useState<Feedback[]>([]);
+export default function TerminalScanner({ tripId, position, onRecorded }: { tripId: string | null; position: Position | null; onRecorded: () => void }) {
+  const [feedback, setFeedback] = useState<Feedback | null>(null);
   const [cameraError, setCameraError] = useState('');
   const [busy, setBusy] = useState(false);
   const busyRef = useRef(false);
@@ -54,7 +54,8 @@ export default function TerminalScanner({ tripId, position, onRecorded }: { trip
 
   const scan = useCallback(async (raw: string) => {
     const value = raw.trim();
-    if (!value || busyRef.current) return;
+    const currentTrip = tripRef.current;
+    if (!value || busyRef.current || !currentTrip) return;
     const now = Date.now();
     if (lastRef.current?.value === value && now - lastRef.current.at < 3000) return;
     busyRef.current = true; setBusy(true);
@@ -63,7 +64,7 @@ export default function TerminalScanner({ tripId, position, onRecorded }: { trip
       const pos = positionRef.current;
       if (!pos || now - pos.at > 30000) result = { ok: false, error: 'Esperando GPS' };
       else {
-        const { data, error } = await supabase.rpc('terminal_chofer_scan', { _qard: value, _viaje: tripRef.current, _lat: pos.lat, _lng: pos.lng });
+        const { data, error } = await supabase.rpc('terminal_chofer_scan', { _qard: value, _viaje: currentTrip, _lat: pos.lat, _lng: pos.lng });
         if (error) throw error;
         result = data && typeof data === 'object' && 'ok' in data ? data as TerminalScanResult : { ok: false, error: 'Error de red' };
         if (result.ok) recordedRef.current();
@@ -72,7 +73,7 @@ export default function TerminalScanner({ tripId, position, onRecorded }: { trip
     if (!mountedRef.current) { busyRef.current = false; return; }
     const verdict = terminalVerdict(result);
     chime(verdict.tone, audioRef);
-    setFeedback(previous => [...previous.slice(-3), { ...verdict, id: ++feedbackId.current }]);
+    setFeedback({ ...verdict, id: ++feedbackId.current });
     lastRef.current = { value, at: Date.now() };
     busyRef.current = false; setBusy(false);
   }, []);
@@ -92,7 +93,8 @@ export default function TerminalScanner({ tripId, position, onRecorded }: { trip
     const start = async () => {
       try {
         reader = new Html5Qrcode('terminal-qr-reader', { verbose: false });
-        await reader.start({ facingMode: 'environment' }, { fps: 12, qrbox: (width, height) => { const size = Math.floor(Math.min(width, height) * 0.65); return { width: size, height: size }; } }, text => { if (!cancelled) void scan(text); }, () => {});
+        // Decode the full camera view; only our four-corner frame is drawn.
+        await reader.start({ facingMode: 'environment' }, { fps: 12 }, text => { if (!cancelled) void scan(text); }, () => {});
         if (cancelled && reader.isScanning) await reader.stop();
       } catch { if (!cancelled) setCameraError('Cámara no disponible. Revisa el permiso de cámara.'); }
     };
@@ -106,18 +108,18 @@ export default function TerminalScanner({ tripId, position, onRecorded }: { trip
     };
   }, [scan]);
 
-  const last = feedback[feedback.length - 1];
+  const last = tripId ? feedback : null;
   return <section className="terminal-scanner" aria-label="Lector QR">
-    <div id="terminal-qr-reader" />
-    <div className="terminal-scan-frame" aria-hidden="true"><i/><i/><i/><i/></div>
-    {last && <div key={last.id} className={`terminal-flash terminal-flash-${last.tone}`} aria-hidden="true"/>}
-    <div className="terminal-feedback-stack" aria-live="polite" aria-atomic="false">
-      {feedback.map((item, idx) => <div key={item.id} className={`terminal-feedback terminal-feedback-${item.tone} ${idx === feedback.length - 1 ? 'is-latest' : 'is-older'}`}>
-        {item.tone === 'error' ? <XCircle aria-hidden="true"/> : <CheckCircle2 aria-hidden="true"/>}
-        <div><strong>{item.title}</strong><span>{item.detail}</span></div>
-      </div>)}
+    <div className="terminal-camera-view">
+      <div id="terminal-qr-reader" />
+      <div className="terminal-scan-frame" aria-hidden="true"><i/><i/><i/><i/></div>
     </div>
-    {cameraError && <p role="alert" className="terminal-camera-error">{cameraError}</p>}
-    {busy && <span role="status" className="terminal-scan-busy"><Loader2 className="animate-spin"/> Validando…</span>}
+    <div className="terminal-feedback-slot" aria-live="polite" aria-atomic="true">
+      {cameraError ? <p role="alert" className="terminal-camera-error">{cameraError}</p> : last ? <div key={last.id} className={`terminal-feedback terminal-feedback-${last.tone}`}>
+        {last.tone === 'error' ? <XCircle aria-hidden="true"/> : <CheckCircle2 aria-hidden="true"/>}
+        <div><strong>{last.title}</strong><span>{last.detail}</span></div>
+      </div> : <p className="terminal-reader-status">{tripId ? 'Esperando QR' : 'Activa la terminal en Panel para cobrar con QR.'}</p>}
+      {busy && <span role="status" className="terminal-scan-busy"><Loader2 className="animate-spin"/> Validando…</span>}
+    </div>
   </section>;
 }
