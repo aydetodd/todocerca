@@ -8,18 +8,15 @@ import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
 import todoCercaLogo from '@/assets/todocerca-logo.jpeg.asset.json';
 import { PhoneInput } from '@/components/ui/phone-input';
-import { AccessGate } from '@/components/AccessGate';
+import { InputOTP, InputOTPGroup, InputOTPSlot } from '@/components/ui/input-otp';
 import { DriverMiniMap } from '@/components/DriverMiniMap';
 import TerminalScanner from '@/components/driver-terminal/TerminalScanner';
-import CoinChallenge from '@/components/CoinChallenge';
 import { useAuth } from '@/hooks/useAuth';
-import { useSingleSession } from '@/hooks/useSingleSession';
-import { useDeviceVerification } from '@/hooks/useDeviceVerification';
 import { supabase } from '@/integrations/supabase/client';
-import { passwordVariants } from '@/lib/claveUniversal';
+import { CLAVE_LENGTH, esClaveUniversal, passwordVariants } from '@/lib/claveUniversal';
 import { getTransportLabel } from '@/lib/transportRouteTypes';
 import { useTerminalAutoUpdate } from '@/components/driver-terminal/useTerminalAutoUpdate';
-import { terminalDefaultView, terminalViewOnVisibility, terminalDirectionLabel, terminalOptionKey, terminalUnitDescription, terminalUnitEconomicNumber, terminalEndpointKm, terminalTripDuration, terminalTripPoints, terminalSelectedOption, terminalOperationError, terminalJournalRows, type TerminalView, type TerminalDirection, type TerminalPause, type TerminalStopReason } from '@/lib/driverTerminal';
+import { terminalDefaultView, terminalNavOrder, terminalViewOnVisibility, terminalLoginEmails, terminalDirectionLabel, terminalOptionKey, terminalUnitDescription, terminalUnitEconomicNumber, terminalEndpointKm, terminalTripDuration, terminalTripPoints, terminalSelectedOption, terminalOperationError, terminalJournalRows, type TerminalView, type TerminalDirection, type TerminalPause, type TerminalStopReason } from '@/lib/driverTerminal';
 
 type Assignment = {
   assignment_id: string; chofer_id: string; driver_name: string; transport_type: string;
@@ -38,17 +35,26 @@ const time = (value: string | null) => value ? new Intl.DateTimeFormat('es-MX', 
 function TerminalLogin() {
   const [phone, setPhone] = useState('');
   const [password, setPassword] = useState('');
-  const [verified, setVerified] = useState(false);
+  const [legacyPassword, setLegacyPassword] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const submit = async (event: React.FormEvent) => {
     event.preventDefault();
-    if (!verified || busy) return;
+    if (busy) return;
+    if (!legacyPassword && !esClaveUniversal(password)) {
+      setError('Ingresa tu clave de 5 dígitos');
+      return;
+    }
     setBusy(true); setError('');
     try {
-      const digits = phone.replace(/\D/g, '');
-      const emails = new Set([`${digits}@todocerca.app`]);
-      if (digits.startsWith('52') && digits.length > 10) emails.add(`${digits.slice(2)}@todocerca.app`);
+      let resolvedEmail: string | null = null;
+      const { data: found } = await supabase.rpc('find_user_by_phone', { phone_param: phone });
+      const profile = found?.[0];
+      if (profile) {
+        const { data: email } = await supabase.rpc('get_user_email_by_id', { p_user_id: profile.user_id });
+        if (typeof email === 'string' && email) resolvedEmail = email;
+      }
+      const emails = terminalLoginEmails(phone, resolvedEmail);
       let signedIn = false;
       for (const email of emails) {
         for (const variant of passwordVariants(password)) {
@@ -57,31 +63,37 @@ function TerminalLogin() {
         }
         if (signedIn) break;
       }
-      if (!signedIn) {
-        const { data: found } = await supabase.rpc('find_user_by_phone', { phone_param: phone });
-        const profile = found?.[0];
-        if (profile) {
-          const { data: email } = await supabase.rpc('get_user_email_by_id', { p_user_id: profile.user_id });
-          if (email) for (const variant of passwordVariants(password)) {
-            const { error: loginError } = await supabase.auth.signInWithPassword({ email, password: variant });
-            if (!loginError) { signedIn = true; break; }
-          }
-        }
-      }
-      if (!signedIn) setError('Teléfono o contraseña incorrectos');
+      if (!signedIn) setError('Teléfono o clave incorrectos');
     } catch { setError('No se pudo conectar. Intenta de nuevo.'); }
     finally { setBusy(false); setPassword(''); }
   };
   return <main className="terminal-login">
     <div className="terminal-brand"><img className="terminal-logo" src={todoCercaLogo.url} alt=""/><strong>TodoCerca</strong></div>
     <h2>Terminal de chofer</h2>
-    {!verified ? <CoinChallenge onVerified={() => setVerified(true)}/> : <form onSubmit={event => void submit(event)}>
+    <form onSubmit={event => void submit(event)}>
       <PhoneInput value={phone} onChange={setPhone} label="Teléfono del chofer" required/>
-      <Label htmlFor="terminal-password">Contraseña</Label>
-      <Input id="terminal-password" type="password" autoComplete="current-password" value={password} onChange={event => setPassword(event.target.value)} required/>
+      <Label htmlFor="terminal-password">{legacyPassword ? 'Contraseña anterior' : 'Clave de 5 dígitos'}</Label>
+      {legacyPassword ? (
+        <Input id="terminal-password" type="password" autoComplete="current-password" value={password} onChange={event => setPassword(event.target.value)} required/>
+      ) : (
+        <div className="flex justify-center py-2">
+          <InputOTP id="terminal-password" maxLength={CLAVE_LENGTH} inputMode="numeric" value={password} onChange={value => setPassword(value.replace(/\D/g, '').slice(0, CLAVE_LENGTH))}>
+            <InputOTPGroup>
+              <InputOTPSlot index={0} className="w-12 h-14 text-xl"/>
+              <InputOTPSlot index={1} className="w-12 h-14 text-xl"/>
+              <InputOTPSlot index={2} className="w-12 h-14 text-xl"/>
+              <InputOTPSlot index={3} className="w-12 h-14 text-xl"/>
+              <InputOTPSlot index={4} className="w-12 h-14 text-xl"/>
+            </InputOTPGroup>
+          </InputOTP>
+        </div>
+      )}
+      <button type="button" className="text-xs text-muted-foreground underline self-start" onClick={() => { setLegacyPassword(v => !v); setPassword(''); setError(''); }}>
+        {legacyPassword ? 'Usar clave de 5 dígitos' : 'Tengo contraseña anterior'}
+      </button>
       {error && <p role="alert" className="terminal-error">{error}</p>}
-      <Button type="submit" className="terminal-start" disabled={busy || !phone || !password}>{busy ? <Loader2 className="animate-spin"/> : 'ENTRAR'}</Button>
-    </form>}
+      <Button type="submit" className="terminal-start" disabled={busy || !phone || (!legacyPassword ? !esClaveUniversal(password) : !password)}>{busy ? <Loader2 className="animate-spin"/> : 'ENTRAR'}</Button>
+    </form>
   </main>;
 }
 
@@ -110,9 +122,11 @@ function TerminalWorkspace({ userId }: { userId: string }) {
     const visible = () => setView(previous => terminalViewOnVisibility(previous, document.visibilityState));
     const resume = () => setView(terminalDefaultView);
     document.addEventListener('visibilitychange', visible);
+    document.addEventListener('resume', resume);
     window.addEventListener('pageshow', resume);
     return () => {
       document.removeEventListener('visibilitychange', visible);
+      document.removeEventListener('resume', resume);
       window.removeEventListener('pageshow', resume);
     };
   }, []);
@@ -290,7 +304,10 @@ function TerminalWorkspace({ userId }: { userId: string }) {
       </div>
     </div>}
     <nav className="terminal-nav" aria-label="Terminal">
-      {([{ key: 'panel', label: 'Panel', Icon: LayoutDashboard }, { key: 'mapa', label: 'Mapa', Icon: Map }, { key: 'lector', label: 'Lector QR', Icon: QrCode }] as const).map(({ key, label, Icon }) => <Button key={key} variant="ghost" aria-current={view === key ? 'page' : undefined} className={view === key ? 'is-current' : ''} onClick={() => setView(key)}><Icon aria-hidden="true"/><span>{label}</span></Button>)}
+      {terminalNavOrder.map(key => {
+        const { label, Icon } = key === 'lector' ? { label: 'Lector QR', Icon: QrCode } : key === 'panel' ? { label: 'Panel', Icon: LayoutDashboard } : { label: 'Mapa', Icon: Map };
+        return <Button key={key} variant="ghost" aria-current={view === key ? 'page' : undefined} className={view === key ? 'is-current' : ''} onClick={() => setView(key)}><Icon aria-hidden="true"/><span>{label}</span></Button>;
+      })}
     </nav>
   </main>;
 }
@@ -345,7 +362,5 @@ export function TerminalHome({ selected, options, trips, pauses = [], activeSess
 
 export default function DriverTerminal() {
   const { user, loading } = useAuth();
-  const device = useDeviceVerification();
-  const session = useSingleSession();
-  return <div className="terminal-theme"><Sonner/><Toaster/>{loading ? <div className="terminal-loading"><Loader2 className="animate-spin"/></div> : !user ? <TerminalLogin/> : device.status === 'loading' || session.status === 'loading' ? <div className="terminal-loading"><Loader2 className="animate-spin"/></div> : device.status === 'needs_verification' || session.status === 'blocked' ? <AccessGate exitPath="/terminal-chofer" motivo={device.status === 'needs_verification' ? 'dispositivo' : 'sesion'} sesionEn={session.blockedInfo} onVerified={() => { void device.recheck(); void session.recheck(); }}/> : <TerminalWorkspace key={user.id} userId={user.id}/>}</div>;
+  return <div className="terminal-theme"><Sonner/><Toaster/>{loading ? <div className="terminal-loading"><Loader2 className="animate-spin"/></div> : !user ? <TerminalLogin/> : <TerminalWorkspace key={user.id} userId={user.id}/>}</div>;
 }
