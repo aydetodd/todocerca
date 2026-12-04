@@ -1,0 +1,58 @@
+import { z } from 'zod';
+export const ATTENDANCE_CAPACITY = 89;
+export const ATTENDANCE_MAX_AXES = 1000;
+export const ATTENDANCE_ACTIVATION_MXN = 50;
+export type AttendanceRole = 'owner' | 'executive_terminal' | 'guard_terminal';
+export type AttendanceAction = 'entry' | 'break' | 'return' | 'exit' | 'extra_exit' | 'remote';
+export type EventAction = AttendanceAction | 'remote_start' | 'remote_end';
+export const actions: { id: AttendanceAction; label: string }[] = [{ id:'entry',label:'Entrada' },{ id:'break',label:'Descanso' },{ id:'return',label:'Regreso' },{ id:'exit',label:'Salida' },{ id:'extra_exit',label:'Salida extra' },{ id:'remote',label:'Remoto' }];
+export const actionLabel = (value: string) => value === 'remote_start' ? 'Inicio remoto' : value === 'remote_end' ? 'Fin remoto' : actions.find(a=>a.id===value)?.label ?? value;
+export const employeeSchema = z.object({name:z.string().trim().min(1).max(120),position:z.string().trim().min(1).max(120),department:z.string().max(100),shift_id:z.string(),personal_number:z.string().refine(v=>!v || /^\d{14}00$/.test(v),'Ingresa una QaRd Principal 00 de 16 dígitos')});
+export const axesRequired = (employees: number) => { if(!Number.isInteger(employees)||employees<1||employees>89000) throw new Error('Capacidad entre 1 y 89,000 empleados'); return Math.ceil(employees/ATTENDANCE_CAPACITY); };
+export const attendanceSuffixAllowed = (suffix: number) => Number.isInteger(suffix) && suffix>=11 && suffix<=99;
+export const canInvite = (role: AttendanceRole, invited: AttendanceRole) => invited!=='owner' && (role==='owner' || (role==='executive_terminal'&&invited==='guard_terminal'));
+export const issuanceCost = (paid: boolean, external: boolean) => paid || external ? 0 : ATTENDANCE_ACTIVATION_MXN;
+export type AttendanceEmployee = {id:string;name:string;position:string;department:string;shift_id:string|null;status:'active'|'pending_activation';created_at:string};
+export type AttendanceShift = {id:string;name:string;start_time:string;end_time:string;break_start:string|null;break_end:string|null;automatic_break:boolean};
+export type AttendanceEvent = {id:string;employee_id:string;action:EventAction;occurred_at:string;latitude:number|null;longitude:number|null;lot:string|null};
+export type AttendanceSlot = {id:string;position:number;paid:boolean;employee_id:string|null;name:string|null;status:string|null};
+export type AttendanceSnapshot = {role:AttendanceRole;name:string;now:string;capacity?:number;slots?:AttendanceSlot[];employees?:AttendanceEmployee[];shifts?:AttendanceShift[];events?:AttendanceEvent[];last_events?:AttendanceEvent[];members?:{id:string;name:string;role:AttendanceRole;status:string}[];axes?:{ordinal:number;number:string}[]};
+export const attendanceTime = (at:string) => new Intl.DateTimeFormat('es-MX',{timeZone:'America/Hermosillo',hour:'2-digit',minute:'2-digit',hour12:true}).format(new Date(at));
+export const attendanceDay = (at:string) => new Intl.DateTimeFormat('en-CA',{timeZone:'America/Hermosillo',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date(at));
+const minutesOf = (time:string) => Number(time.slice(0,2))*60+Number(time.slice(3,5));
+export function effectiveStatus(last:AttendanceEvent|undefined, shift:AttendanceShift|undefined, now:string) {
+ if(!last || ['exit','extra_exit','remote_end'].includes(last.action)) return 'outside';
+ if(last.action==='remote_start') return 'remote';
+ if(last.action==='break') return 'break';
+ if(shift?.automatic_break && shift.break_start && shift.break_end) {
+  const local=new Date(Date.parse(now)-7*3600000); const m=local.getUTCHours()*60+local.getUTCMinutes(); const a=minutesOf(shift.break_start); const b=minutesOf(shift.break_end);
+  const inBreak=a<b ? m>=a&&m<b : m>=a||m<b;
+  const entryDuringBreak=last.action==='entry' && attendanceDay(last.occurred_at)===attendanceDay(now) && (()=>{const t=new Date(Date.parse(last.occurred_at)-7*3600000);const x=t.getUTCHours()*60+t.getUTCMinutes();return a<b?x>=a&&x<b:x>=a||x<b;})();
+  if(inBreak && !entryDuringBreak && last.action!=='return') return 'automatic_break';
+ }
+ return 'in_shift';
+}
+export function lateMinutes(realAt:string,shift:AttendanceShift|undefined) {
+ if(!shift) return null;
+ const local=new Date(Date.parse(realAt)-7*3600000); const actual=local.getUTCHours()*60+local.getUTCMinutes(); let delta=actual-minutesOf(shift.start_time);
+ if(delta < -720) delta+=1440; if(delta>720) delta-=1440;
+ return delta>15 ? delta : 0;
+}
+export type PayrollRow={employeeId:string;name:string;department:string;date:string;entry:string;exit:string;hours:number|null;type:string;late:number|null};
+export function payrollRows(employees:AttendanceEmployee[],events:AttendanceEvent[],shifts:AttendanceShift[]):PayrollRow[] {
+ const rows:PayrollRow[]=[];
+ for(const employee of employees){let started:AttendanceEvent|undefined;let pause:number|undefined;let breakMs=0;
+  for(const event of events.filter(e=>e.employee_id===employee.id).sort((a,b)=>Date.parse(a.occurred_at)-Date.parse(b.occurred_at))){
+   if(['entry','remote_start'].includes(event.action)){if(!started){started=event;breakMs=0;pause=undefined;}}
+   else if(event.action==='break'&&started&&pause===undefined) pause=Date.parse(event.occurred_at);
+   else if(event.action==='return'&&pause!==undefined){breakMs+=Date.parse(event.occurred_at)-pause;pause=undefined;}
+   else if(['exit','extra_exit','remote_end'].includes(event.action)&&started){const end=Date.parse(event.occurred_at);if(pause!==undefined)breakMs+=end-pause;
+    rows.push({employeeId:employee.id,name:employee.name,department:employee.department,date:attendanceDay(started.occurred_at),entry:attendanceTime(started.occurred_at),exit:attendanceTime(event.occurred_at),hours:Math.round(Math.max(0,end-Date.parse(started.occurred_at)-breakMs)/36000)/100,type:started.action==='remote_start'?'Remoto':event.action==='extra_exit'?'Extra':'Normal',late:lateMinutes(started.occurred_at,shifts.find(s=>s.id===employee.shift_id))});started=undefined;pause=undefined;breakMs=0;
+   }
+  }
+  if(started)rows.push({employeeId:employee.id,name:employee.name,department:employee.department,date:attendanceDay(started.occurred_at),entry:attendanceTime(started.occurred_at),exit:'Pendiente',hours:null,type:started.action==='remote_start'?'Remoto':'Normal',late:lateMinutes(started.occurred_at,shifts.find(s=>s.id===employee.shift_id))});
+ }
+ return rows;
+}
+export function csvCell(value:unknown){const s=String(value??'');return '"'+(/^[=+@\-\t\r]/.test(s)?"'"+s:s).replace(/"/g,'""')+'"';}
+export function attendanceCsv(rows:PayrollRow[]){return '\uFEFF'+[['ID Empleado','Nombre','Departamento','Fecha','Hora Entrada','Hora Salida','Total Horas','Tipo de Registro','Retardo Minutos'],...rows.map(r=>[r.employeeId,r.name,r.department,r.date,r.entry,r.exit,r.hours??'',r.type,r.late??''])].map(r=>r.map(csvCell).join(',')).join('\r\n');}

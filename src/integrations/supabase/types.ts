@@ -262,6 +262,444 @@ export type Database = {
           },
         ]
       }
+      attendance_audit: {
+        Row: {
+          actor_id: string
+          company_id: string
+          created_at: string
+          hash: string
+          id: string
+          operation: string
+          payload: NonNullable<Json>
+          previous_hash: string | null
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          actor_id: string
+          company_id: string
+          created_at?: string
+          hash: string
+          id?: string
+          operation: string
+          payload: NonNullable<Json>
+          previous_hash?: string | null
+          updated_at?: string
+        }
+        Update: {
+          actor_id?: string
+          company_id?: string
+          created_at?: string
+          hash?: string
+          id?: string
+          operation?: string
+          payload?: NonNullable<Json>
+          previous_hash?: string | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "attendance_audit_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "attendance_companies"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      attendance_axes: {
+        Row: {
+          company_id: string
+          created_at: string
+          id: string
+          ordinal: number
+          principal_number: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          company_id: string
+          created_at?: string
+          id?: string
+          ordinal: number
+          principal_number: string
+          updated_at?: string
+        }
+        Update: {
+          company_id?: string
+          created_at?: string
+          id?: string
+          ordinal?: number
+          principal_number?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "attendance_axes_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "attendance_companies"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      attendance_companies: {
+        Row: {
+          created_at: string
+          id: string
+          name: string
+          owner_id: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          id?: string
+          name: string
+          owner_id: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          name?: string
+          owner_id?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      attendance_employees: {
+        Row: {
+          company_id: string
+          created_at: string
+          department: string
+          id: string
+          name: string
+          personal_card_id: string | null
+          position: string
+          shift_id: string | null
+          slot_id: string | null
+          status: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          company_id: string
+          created_at?: string
+          department?: string
+          id?: string
+          name: string
+          personal_card_id?: string | null
+          position: string
+          shift_id?: string | null
+          slot_id?: string | null
+          status?: string
+          updated_at?: string
+        }
+        Update: {
+          company_id?: string
+          created_at?: string
+          department?: string
+          id?: string
+          name?: string
+          personal_card_id?: string | null
+          position?: string
+          shift_id?: string | null
+          slot_id?: string | null
+          status?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "attendance_employees_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "attendance_companies"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "attendance_employees_personal_card_id_fkey"
+            columns: ["personal_card_id"]
+            isOneToOne: false
+            referencedRelation: "qard_sub_qr"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "attendance_employees_shift_id_fkey"
+            columns: ["shift_id"]
+            isOneToOne: false
+            referencedRelation: "attendance_shifts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "attendance_employees_slot_id_fkey"
+            columns: ["slot_id"]
+            isOneToOne: false
+            referencedRelation: "attendance_slots"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      attendance_events: {
+        Row: {
+          action: string
+          actor_id: string
+          company_id: string
+          created_at: string
+          employee_id: string
+          gps_accuracy: number | null
+          id: string
+          latitude: number | null
+          longitude: number | null
+          lot: string | null
+          occurred_at: string
+          operation_key: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          action: string
+          actor_id: string
+          company_id: string
+          created_at?: string
+          employee_id: string
+          gps_accuracy?: number | null
+          id?: string
+          latitude?: number | null
+          longitude?: number | null
+          lot?: string | null
+          occurred_at?: string
+          operation_key: string
+          updated_at?: string
+        }
+        Update: {
+          action?: string
+          actor_id?: string
+          company_id?: string
+          created_at?: string
+          employee_id?: string
+          gps_accuracy?: number | null
+          id?: string
+          latitude?: number | null
+          longitude?: number | null
+          lot?: string | null
+          occurred_at?: string
+          operation_key?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "attendance_events_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "attendance_companies"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "attendance_events_employee_id_fkey"
+            columns: ["employee_id"]
+            isOneToOne: false
+            referencedRelation: "attendance_employees"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      attendance_members: {
+        Row: {
+          company_id: string
+          created_at: string
+          id: string
+          invited_by: string
+          role: string
+          status: string
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          company_id: string
+          created_at?: string
+          id?: string
+          invited_by: string
+          role: string
+          status?: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          company_id?: string
+          created_at?: string
+          id?: string
+          invited_by?: string
+          role?: string
+          status?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "attendance_members_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "attendance_companies"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      attendance_receipts: {
+        Row: {
+          actor_id: string
+          company_id: string
+          created_at: string
+          id: string
+          operation: string
+          operation_key: string
+          payload: NonNullable<Json>
+          result: NonNullable<Json>
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          actor_id: string
+          company_id: string
+          created_at?: string
+          id?: string
+          operation: string
+          operation_key: string
+          payload: NonNullable<Json>
+          result: NonNullable<Json>
+          updated_at?: string
+        }
+        Update: {
+          actor_id?: string
+          company_id?: string
+          created_at?: string
+          id?: string
+          operation?: string
+          operation_key?: string
+          payload?: NonNullable<Json>
+          result?: NonNullable<Json>
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "attendance_receipts_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "attendance_companies"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      attendance_shifts: {
+        Row: {
+          automatic_break: boolean
+          break_end: string | null
+          break_start: string | null
+          company_id: string
+          created_at: string
+          end_time: string
+          id: string
+          name: string
+          start_time: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          automatic_break?: boolean
+          break_end?: string | null
+          break_start?: string | null
+          company_id: string
+          created_at?: string
+          end_time: string
+          id?: string
+          name: string
+          start_time: string
+          updated_at?: string
+        }
+        Update: {
+          automatic_break?: boolean
+          break_end?: string | null
+          break_start?: string | null
+          company_id?: string
+          created_at?: string
+          end_time?: string
+          id?: string
+          name?: string
+          start_time?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "attendance_shifts_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "attendance_companies"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      attendance_slots: {
+        Row: {
+          axis_id: string
+          card_number: string
+          card_type: string
+          company_id: string
+          created_at: string
+          daily_spending_limit: number
+          deposit_transfer_limit: number
+          id: string
+          paid_at: string | null
+          position: number
+          sub_index: number
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          axis_id: string
+          card_number: string
+          card_type?: string
+          company_id: string
+          created_at?: string
+          daily_spending_limit?: number
+          deposit_transfer_limit?: number
+          id?: string
+          paid_at?: string | null
+          position: number
+          sub_index: number
+          updated_at?: string
+        }
+        Update: {
+          axis_id?: string
+          card_number?: string
+          card_type?: string
+          company_id?: string
+          created_at?: string
+          daily_spending_limit?: number
+          deposit_transfer_limit?: number
+          id?: string
+          paid_at?: string | null
+          position?: number
+          sub_index?: number
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "attendance_slots_axis_id_fkey"
+            columns: ["axis_id"]
+            isOneToOne: false
+            referencedRelation: "attendance_axes"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "attendance_slots_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "attendance_companies"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       audit_log_verificacion: {
         Row: {
           accion: string
@@ -8720,6 +9158,21 @@ export type Database = {
           isOneToOne: true
           isSetofReturn: false
         }
+      }
+      attendance_card: { Args: { _employee: string }; Returns: Json }
+      attendance_command: {
+        Args: {
+          _company: string
+          _key?: string
+          _operation: string
+          _payload?: Json
+        }
+        Returns: Json
+      }
+      attendance_role: { Args: { _company: string }; Returns: string }
+      attendance_snapshot: {
+        Args: { _company: string; _day?: string }
+        Returns: Json
       }
       auth_user_id_by_email: { Args: { _email: string }; Returns: string }
       canjear_codigo_proveedor: {

@@ -165,3 +165,14 @@
 - [x] Etapa 1: registro con RFC (Verificamex SAT), categoría, formularios, Mis Disponibles, circuito cerrado, WhatsApp, apagado a 30 días.
 - [ ] Etapa 2: Rastreo Efímero $100 y calificaciones bidireccionales — espera confirmación de Martín.
 - [ ] Probar Fletes con cuenta real: Supabase externo sin sesión autenticada disponible.
+
+## Asistencia empresarial B2B
+- [ ] Cuentas eje vinculadas y espacios 11–99; aislamiento y permisos dueño/RH/guardia.
+- [ ] Empleados y vinculación gratuita QaRd 00; tarjeta física PDF y reciclaje auditado.
+- [ ] Terminal QR independiente, seis acciones, GPS real y sugerencias.
+- [ ] Turnos, descansos, reportes en vivo, campo, exportación y estadísticas.
+- [ ] Activación $50 y CFDI Detecno: validar conexión antes de habilitar cobros.
+- [ ] WhatsApp de cierre 19:00 y alertas: conexión y plantilla aprobada necesarias.
+- [ ] Validación reglas, permisos y flujo real; publicar no incluido.
+- [x] Confirmación de Martín: regreso automático, sin afirmar detección de quien no volvió.
+- [ ] Detecno no contratado (confirmado por Martín): mantener primera activación pendiente sin descontar $50.

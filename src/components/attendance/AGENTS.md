@@ -1,0 +1,4 @@
+- Attendance owns separate operational axes/slots without wallets; never insert employee cards into financial qard_sub_qr or modify driver-terminal, so default-zero limits cannot be bypassed by legacy payment paths.
+- All writes go through company-locked attendance_command; roles live in attendance_members, snapshots hide axis numbers from RH and employee lists from guards, and clients retain no company data in persistent storage.
+- Paid issuance remains pending until real Detecno invoicing exists; external Principal 00 linking is free and does not alter financial limits.
+- Automatic break is timestamp-derived, never a cron-persisted presence claim; remote points require fresh GPS and never imply continuous background tracking.
