@@ -9169,7 +9169,16 @@ export type Database = {
         }
         Returns: Json
       }
+      attendance_directory: { Args: Record<PropertyKey, never>; Returns: Json }
+      attendance_report_page: {
+        Args: { _company: string; _from: string; _page?: number; _to: string }
+        Returns: Json
+      }
       attendance_role: { Args: { _company: string }; Returns: string }
+      attendance_slots_page: {
+        Args: { _company: string; _page?: number; _search?: string }
+        Returns: Json
+      }
       attendance_snapshot: {
         Args: { _company: string; _day?: string }
         Returns: Json
