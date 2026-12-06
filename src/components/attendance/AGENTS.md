@@ -2,3 +2,5 @@
 - All writes go through company-locked attendance_command; roles live in attendance_members, snapshots hide axis numbers from RH and employee lists from guards, and clients retain no company data in persistent storage.
 - Paid issuance remains pending until real Detecno invoicing exists; external Principal 00 linking is free and does not alter financial limits.
 - Automatic break is timestamp-derived, never a cron-persisted presence claim; remote points require fresh GPS and never imply continuous background tracking.
+- Capture employee identity and assigned shift in immutable event context; reports use that context instead of current employee edits to preserve historical calculations.
+- Attendance boots separately with document navigation across AppWrapper; auth-return routes perform a full navigation so guard terminals never mount passenger navigation.

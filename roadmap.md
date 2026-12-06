@@ -167,12 +167,14 @@
 - [ ] Probar Fletes con cuenta real: Supabase externo sin sesión autenticada disponible.
 
 ## Asistencia empresarial B2B
-- [ ] Cuentas eje vinculadas y espacios 11–99; aislamiento y permisos dueño/RH/guardia.
-- [ ] Empleados y vinculación gratuita QaRd 00; tarjeta física PDF y reciclaje auditado.
-- [ ] Terminal QR independiente, seis acciones, GPS real y sugerencias.
-- [ ] Turnos, descansos, reportes en vivo, campo, exportación y estadísticas.
-- [ ] Activación $50 y CFDI Detecno: validar conexión antes de habilitar cobros.
+- [x] Cuentas eje gratuitas (máximo 1000), espacios 11–99, páginas de 89 y permisos aislados dueño/RH/guardia; números RH y familiares del dueño separados.
+- [x] Alta pendiente sin cargo, vinculación gratuita QaRd 00, edición, PDF físico con QR/foto pegada, baja y reciclaje auditado; ninguna tarjeta de asistencia entra al libro financiero.
+- [x] `/terminal-asistencia` independiente: seis acciones, cámara continua, marco único, aviso fijo, sonidos, sugerencia anulable, reintento idempotente, GPS real y QR de lotes.
+- [x] `/asistencia` desde Gestionar mi empresa: turnos/días laborables, descanso/regreso automático derivado de horarios sin cron, marcas en vivo, campo, faltas solo en días programados, reportes por fechas, Excel/CSV, puntualidad y tiempo posterior al turno; historial captura nombre/puesto/turno al marcar.
+- [ ] Activación $50 y CFDI Detecno: bloqueada hasta contratar y conectar el servicio; no se descontó dinero ni se emitieron facturas simuladas.
 - [ ] WhatsApp de cierre 19:00 y alertas: conexión y plantilla aprobada necesarias.
-- [ ] Validación reglas, permisos y flujo real; publicar no incluido.
+- [x] 45 pruebas locales (26 asistencia y 19 chofer), prueba SQL reversible de reglas/permisos/historial sin datos retenidos; revisión aislada móvil/escritorio con cámara QR, Excel y PDF. Compilación correcta; linter sigue con los 367 avisos anteriores, ninguno nuevo de asistencia.
+- [ ] Flujo de extremo a extremo con cuenta real y revocación entre teléfonos: no disponible sesión administrada para Supabase externo; las pruebas visuales aisladas no equivalen a esta comprobación.
+- [ ] GPS continuo con pantalla apagada: no posible garantizarlo en navegador; requiere aplicación nativa y permisos/servicio de ubicación. Registros remotos actuales son puntos al escanear, no seguimiento continuo.
 - [x] Confirmación de Martín: regreso automático, sin afirmar detección de quien no volvió.
-- [ ] Detecno no contratado (confirmado por Martín): mantener primera activación pendiente sin descontar $50.
+- [x] Detecno no contratado (confirmado por Martín): primera activación pendiente sin descontar $50; vínculos personales operativos sin costo.
