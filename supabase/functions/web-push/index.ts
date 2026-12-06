@@ -235,7 +235,7 @@ Deno.serve(async (req) => {
 
       const { data: msg } = await admin
         .from('messages')
-        .select('id,sender_id,receiver_id,is_panic')
+        .select('id,sender_id,receiver_id,is_panic,message')
         .eq('id', parsed.data.message_id)
         .maybeSingle();
 
@@ -275,12 +275,18 @@ Deno.serve(async (req) => {
           ? 'Alerta de emergencia en TodoCerca'
           : isSystem
             ? 'Aviso oficial de TodoCerca'
-            : `Nuevo mensaje de ${senderLabel}`,
+            : `${senderLabel.slice(0, 80)}:`,
         body: msg.is_panic
           ? 'Abre TodoCerca de inmediato.'
           : 'Toca para abrir tus mensajes en TodoCerca.',
         url: '/mensajes',
         tag: msg.is_panic ? 'todocerca-sos' : `todocerca-msg-${msg.id}`,
+        // Only ciphertext crosses push providers. The receiving device alone
+        // opens its envelope with its non-extractable, locally stored key.
+        ...(typeof msg.message === 'string' && msg.message.startsWith('TC-E2EE-1:') &&
+          new TextEncoder().encode(msg.message).length <= 2800 && !msg.is_panic
+          ? { encryptedMessage: msg.message, senderId: msg.sender_id, receiverId: msg.receiver_id }
+          : {}),
       });
 
       let sent = 0;

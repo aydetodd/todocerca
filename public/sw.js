@@ -1,7 +1,7 @@
 // Service Worker (PWA)
 // NOTE: Avoid caching Vite /src modules or JS chunks to prevent mixed-version React runtime (black screen).
 
-const CACHE_NAME = 'todocerca-v42-web-push';
+const CACHE_NAME = 'todocerca-v43-web-push';
 
 const PRECACHE_URLS = [
   '/',
@@ -136,6 +136,44 @@ self.addEventListener('message', (event) => {
   }
 });
 
+// Read existing device keys only: never generate or upload keys in a worker.
+async function readPushKey(userId) {
+  const db = await new Promise((resolve, reject) => {
+    const request = indexedDB.open('todocerca-messaging-keys', 1);
+    request.onupgradeneeded = () => request.result.createObjectStore('keys');
+    request.onsuccess = () => resolve(request.result);
+    request.onerror = () => reject(request.error);
+  });
+  try {
+    return await new Promise((resolve, reject) => {
+      const tx = db.transaction('keys', 'readonly');
+      const request = tx.objectStore('keys').get(userId);
+      tx.oncomplete = () => resolve(request.result);
+      tx.onerror = () => reject(tx.error);
+    });
+  } finally { db.close(); }
+}
+
+async function pushMessageBody(payload) {
+  const fallback = payload.body;
+  try {
+    if (!payload.encryptedMessage?.startsWith('TC-E2EE-1:') || !payload.senderId || !payload.receiverId) return fallback;
+    const device = await readPushKey(payload.receiverId);
+    if (!device?.privateKey) return fallback;
+    const encrypted = JSON.parse(payload.encryptedMessage.slice('TC-E2EE-1:'.length));
+    const wrapped = encrypted.envelopes?.[device.id];
+    if (!wrapped) return fallback;
+    const decode = (s) => Uint8Array.from(atob(s), c => c.charCodeAt(0));
+    const raw = await crypto.subtle.decrypt('RSA-OAEP', device.privateKey, decode(wrapped));
+    const key = await crypto.subtle.importKey('raw', raw, 'AES-GCM', false, ['decrypt']);
+    const plaintext = await crypto.subtle.decrypt({
+      name: 'AES-GCM', iv: decode(encrypted.iv),
+      additionalData: new TextEncoder().encode(`${payload.senderId}:${payload.receiverId}`),
+    }, key, decode(encrypted.ciphertext));
+    return new TextDecoder().decode(plaintext).slice(0, 500) || fallback;
+  } catch { return fallback; }
+}
+
 self.addEventListener('push', (event) => {
   let payload = {
     title: 'Nuevo mensaje en TodoCerca',
@@ -152,6 +190,9 @@ self.addEventListener('push', (event) => {
           body: parsed.body || payload.body,
           url: parsed.url || payload.url,
           tag: parsed.tag || payload.tag,
+          encryptedMessage: parsed.encryptedMessage,
+          senderId: parsed.senderId,
+          receiverId: parsed.receiverId,
         };
       }
     }
@@ -161,17 +202,18 @@ self.addEventListener('push', (event) => {
 
   event.waitUntil(
     Promise.all([
-      self.registration.showNotification(payload.title, {
-        body: payload.body,
+      pushMessageBody(payload).then(body => self.registration.showNotification(payload.title, {
+        body,
         icon: '/icon-192.png',
         tag: payload.tag,
         renotify: true,
         silent: false,
+        requireInteraction: true,
         timestamp: Date.now(),
         vibrate: [300, 100, 300, 100, 300],
         data: { url: payload.url },
         actions: [{ action: 'open', title: 'Abrir' }],
-      }),
+      })),
       clients.matchAll({ type: 'window', includeUncontrolled: true }).then((windowClients) => {
         for (const client of windowClients) {
           client.postMessage({

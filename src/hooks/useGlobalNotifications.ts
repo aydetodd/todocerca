@@ -2,8 +2,9 @@ import { useEffect, useRef } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { playOrderSound, playAppointmentSound, playHailSound, playMessageSound, startTaxiAlertLoop, stopAlertLoop, unlockNotificationAudio } from '@/lib/sounds';
 import { useToast } from '@/hooks/use-toast';
-import { showLocalNotification, syncExistingPushSubscription } from '@/lib/webPush';
-import { buildMessageNotificationTag } from '@/lib/webPushHelpers';
+import { fetchPeerNames, getPushStatus, showLocalNotification, syncExistingPushSubscription } from '@/lib/webPush';
+import { buildMessageNotificationTag, MESSAGE_NOTICE_DURATION_MS } from '@/lib/webPushHelpers';
+import { readableMessage } from '@/lib/secureMessaging';
 
 /**
  * Hook global para notificaciones de:
@@ -194,7 +195,7 @@ export const useGlobalNotifications = () => {
             table: 'messages',
             filter: `receiver_id=eq.${user.id}`,
           },
-          (payload) => {
+          async (payload) => {
             const msg = payload.new as any;
             const isHailMessage = msg.message?.includes('¡PARADA DE TAXI!');
             const isPanic = msg.is_panic === true;
@@ -226,22 +227,30 @@ export const useGlobalNotifications = () => {
                 requireInteraction: true,
               });
             } else if (!isPanic) {
-              // Mensaje normal de chat interno — alerta con voz TTS
-              console.log('💬 [GlobalNotifications] Mensaje normal recibido, reproduciendo alerta con voz');
               playMessageSound();
+              const [names, text] = await Promise.all([
+                fetchPeerNames([msg.sender_id]),
+                readableMessage(msg.message ?? '', msg.sender_id, msg.receiver_id, user.id),
+              ]);
+              if (stopped || activeUserId !== user.id) return;
               toastRef.current({
-                title: "💬 Nuevo mensaje",
-                description: "Tienes un nuevo mensaje en TodoCerca",
-                duration: 8000,
+                title: `${names[msg.sender_id] || 'Un contacto'}:`,
+                description: text,
+                duration: MESSAGE_NOTICE_DURATION_MS,
               });
-
+              // Background alerts come from Web Push; a second local notice could
+              // overwrite the decrypted push and make Android suppress the banner.
               if (document.visibilityState === 'hidden') {
-                void showLocalNotification({
-                  title: '💬 Nuevo mensaje en TodoCerca',
-                  body: 'Toca para abrir tus mensajes en TodoCerca.',
-                  tag,
-                  url: '/mensajes',
-                });
+                const push = await getPushStatus();
+                if (!stopped && activeUserId === user.id && !push.subscribed) {
+                  void showLocalNotification({
+                    title: `${names[msg.sender_id] || 'Un contacto'}:`,
+                    body: text,
+                    tag,
+                    url: '/mensajes',
+                    requireInteraction: true,
+                  });
+                }
               }
             }
           }

@@ -1,6 +1,10 @@
 import { test } from 'node:test';
 import { strict as assert } from 'node:assert';
-import { buildMessageNotificationTag, detectPushEnvironment, isAndroidDevice, urlBase64ToUint8Array } from './webPushHelpers';
+import { buildMessageNotificationTag, detectPushEnvironment, isAndroidDevice, urlBase64ToUint8Array, MESSAGE_NOTICE_DURATION_MS } from './webPushHelpers';
+
+test('el aviso interno dura tres segundos más que los ocho anteriores', () => {
+  assert.equal(MESSAGE_NOTICE_DURATION_MS, 8000 + 3000);
+});
 
 test('detecta navegador iPhone fuera de pantalla de inicio para mostrar guía de Safari', () => {
   const iphoneChrome = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) CriOS/129.0 Mobile/15E148 Safari/604.1';

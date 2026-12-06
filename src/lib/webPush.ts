@@ -207,7 +207,7 @@ export async function sendTestPush(): Promise<PushTestResult> {
       return {
         status: 'delivered_to_sw',
         message: android
-          ? 'El aviso sí llegó a este Android. Si no sonó ni salió arriba, abre Ajustes de Android → Aplicaciones → TodoCerca (y Chrome) → Notificaciones y activa las notificaciones y el sonido.'
+          ? 'El aviso llegó a este Android. Si solo suena, mantén presionado el aviso en la cortina de notificaciones → Ajustes → activa Mostrar en pantalla o Notificaciones emergentes; revisa también TodoCerca y Chrome y apaga No molestar.'
           : 'El aviso de prueba llegó a este celular. Si no lo viste arriba, revisa que No molestar esté apagado y las notificaciones de TodoCerca activas.',
       };
     }
