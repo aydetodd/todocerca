@@ -178,3 +178,10 @@
 - [ ] GPS continuo con pantalla apagada: no posible garantizarlo en navegador; requiere aplicación nativa y permisos/servicio de ubicación. Registros remotos actuales son puntos al escanear, no seguimiento continuo.
 - [x] Confirmación de Martín: regreso automático, sin afirmar detección de quien no volvió.
 - [x] Detecno no contratado (confirmado por Martín): primera activación pendiente sin descontar $50; vínculos personales operativos sin costo.
+
+## Comunicaciones exclusivas (solicitud actual)
+- [ ] Eliminar envíos, enlaces, funciones desplegadas y secretos de canales retirados.
+- [ ] Redirigir avisos operativos a mensajes internos y conservar correo formal.
+- [ ] Proteger mensajes, lectura e historia; implementar cifrado entre usuarios.
+- [ ] Push web y Capacitor; verificar permisos, registro y entrega real.
+- [ ] Auditoría, documentación y pruebas; registrar bloqueos externos.
