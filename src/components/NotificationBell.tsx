@@ -1,5 +1,5 @@
 import { Bell } from 'lucide-react';
-import { useOptionalUnreadMessages } from '@/hooks/useOptionalUnreadMessages';
+import { useOptionalUnreadMessages } from '@/hooks/useUnreadMessages';
 import { Button } from './ui/button';
 export function NotificationBell() {
   const inbox = useOptionalUnreadMessages();
