@@ -179,7 +179,8 @@
 - [x] Inventario: 367 avisos de Supabase, distintos de vulnerabilidades de librerías; análisis rápido y dependencias ejecutados.
 - [x] Actualizaciones compatibles, Zod/navegación/Vite/Supabase adaptados, permisos internos y boletos protegidos; 224 pruebas locales correctas.
 - [x] Revisión pública/acceso 390/1280px sin errores ni desbordamiento; reporte de avance y listado restante sin ocultar avisos. Avisos Supabase 367 → 299; análisis rápido 36 → 31; dependencias de producción 22 → 2; auditoría total de librerías 150 → 23.
-- [ ] Resultado profundo: análisis iniciado y pendiente de su aviso de finalización; no se certifica cero ni mínimo absoluto.
+- [x] Resultado profundo recibido: 104 hallazgos (21 graves, 83 advertencias) sobre versión anterior a las correcciones; reporte actualizado sin declarar cero ni mínimo absoluto.
+- [ ] Conciliar y corregir hallazgos profundos: requiere revisar los flujos afectados y sus permisos individualmente; no es solucionable solo con actualizaciones de librerías.
 - [ ] Avisos de librerías restantes: fabricantes fijan rangos incompatibles con las versiones corregidas (archiver-node/readdir-glob, Capacitor CLI y typography); sin overrides forzados.
 - [ ] Configuración externa: protección de contraseñas filtradas y actualización PostgreSQL requieren administración del proyecto Supabase.
 - [ ] Verificación autenticada y nativa: sesión Supabase externo no disponible; dispositivos iOS/Android reales no disponibles.

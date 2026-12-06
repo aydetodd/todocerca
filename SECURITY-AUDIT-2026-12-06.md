@@ -1,6 +1,6 @@
 # TodoCerca — reporte de avance de seguridad
 
-Fecha: 6 de diciembre de 2026 (UTC). **No es una certificación de seguridad ni un reporte de cero avisos.** El nuevo análisis profundo continúa en curso; estudia la versión guardada al iniciarlo, anterior a los cambios de esta intervención.
+Fecha: 6 de diciembre de 2026 (UTC). **No es una certificación de seguridad ni un reporte de cero avisos.** El análisis profundo terminó y reportó 104 hallazgos: 21 graves y 83 advertencias; estudió la versión guardada al iniciarlo, anterior a los cambios de esta intervención. Por ello sus resultados deben contrastarse con las correcciones posteriores, no interpretarse como 104 vulnerabilidades confirmadas todavía presentes.
 
 ## Resultado comprobado
 
@@ -68,7 +68,16 @@ También permanecen 12 advertencias y 15 avisos informativos de este análisis. 
 
 ### Revisión profunda
 
-La revisión profunda nueva sigue pendiente. El inventario anterior tenía 62 hallazgos (11 errores, 51 advertencias) y contiene resultados históricos de servicios retirados; no debe presentarse como resultado actualizado. Hay riesgos de autorización, redirecciones, registros de datos y funciones financieras que actualizar paquetes por sí solo no corrige. **La auditoría completa no ha terminado; el proyecto no se declara seguro ni con el mínimo absoluto de avisos.**
+La revisión profunda terminó con **104 hallazgos: 21 graves y 83 advertencias**, frente a los 62 del inventario previo. Este aumento refleja nuevos riesgos detectados; no demuestra que las actualizaciones hayan creado esos riesgos. El análisis utilizó la versión guardada antes de las correcciones de esta intervención.
+
+Principales familias de problemas graves reportados:
+- Autorización de cambios de saldo familiar, bloqueo de tarjetas y pagos/activaciones.
+- Privilegios administrativos derivados de campos editables del perfil.
+- Datos de mapas que podrían ejecutar código malicioso al mostrarse.
+- Verificación de dispositivos/correo y emisión de pases de empleados del transporte heredado.
+- Acceso de escritura a rutas y paradas.
+
+El resultado incluye el autoabono de boletos ya cerrado y verificado durante esta intervención, así como referencias a servicios retirados; requieren conciliación antes de contarlos como pendientes reales. No se ocultaron estos hallazgos ni se declararon corregidos en bloque. Los riesgos de mapas, permisos, redirecciones y funciones financieras no se resuelven únicamente actualizando paquetes. **El análisis terminó, pero la corrección integral sigue incompleta: no se certifica cero ni el mínimo absoluto de avisos.** El listado actualizado adjunto incluye los 104 hallazgos profundos tal como fueron reportados, además de los resultados de dependencias y revisión rápida, separados por analizador.
 
 ## Versiones directas actualizadas
 
