@@ -1,0 +1,1 @@
+ALTER POLICY "Authenticated can read votes" ON public.citizen_report_votes TO authenticated USING (user_id = auth.uid() OR public.is_admin());

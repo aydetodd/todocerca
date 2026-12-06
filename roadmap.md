@@ -175,7 +175,16 @@
 - [x] Confirmación de Martín: regreso automático, sin afirmar detección de quien no volvió.
 - [x] Detecno no contratado (confirmado por Martín): primera activación pendiente sin descontar $50; vínculos personales operativos sin costo.
 
-## Comunicaciones exclusivas (solicitud actual)
+## Auditoría de seguridad (6 diciembre 2026)
+- [x] Inventario: 367 avisos de Supabase, distintos de vulnerabilidades de librerías; análisis rápido y dependencias ejecutados.
+- [x] Actualizaciones compatibles, Zod/navegación/Vite/Supabase adaptados, permisos internos y boletos protegidos; 224 pruebas locales correctas.
+- [x] Revisión pública/acceso 390/1280px sin errores ni desbordamiento; reporte de avance y listado restante sin ocultar avisos. Avisos Supabase 367 → 299; análisis rápido 36 → 31; dependencias de producción 22 → 2; auditoría total de librerías 150 → 23.
+- [ ] Resultado profundo: análisis iniciado y pendiente de su aviso de finalización; no se certifica cero ni mínimo absoluto.
+- [ ] Avisos de librerías restantes: fabricantes fijan rangos incompatibles con las versiones corregidas (archiver-node/readdir-glob, Capacitor CLI y typography); sin overrides forzados.
+- [ ] Configuración externa: protección de contraseñas filtradas y actualización PostgreSQL requieren administración del proyecto Supabase.
+- [ ] Verificación autenticada y nativa: sesión Supabase externo no disponible; dispositivos iOS/Android reales no disponibles.
+
+## Comunicaciones exclusivas (solicitud anterior)
 - [x] Retirar canales del código activo, enlaces, nueve servicios desplegados y tres secretos; migraciones históricas conservadas sin reescribir.
 - [x] Avisos internos de asistencia/descanso/reportes, citas, apartados e invitaciones; bienvenida y reporte ejecutivo formal por correo, recuperación existente conservada.
 - [x] Proteger contenido/fechas/lectura, hilos y ámbito empresarial; nuevos chats privados cifrados sin alternativa en texto plano.

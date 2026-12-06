@@ -245,7 +245,7 @@ export const OrdersManagement = ({ proveedorId, proveedorNombre }: OrdersManagem
 
       const { error } = await supabase
         .from('pedidos')
-        .update({ [step]: value })
+        .update({ [step]: value } as Partial<Record<typeof step, boolean>>)
         .eq('id', orderId);
 
       if (error) throw error;

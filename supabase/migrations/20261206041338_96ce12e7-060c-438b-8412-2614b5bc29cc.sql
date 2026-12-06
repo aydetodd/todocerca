@@ -1,0 +1,1 @@
+CREATE POLICY "Trusted service manages QaRd numbering" ON public.qard_secuencia_municipio FOR ALL TO service_role USING (true) WITH CHECK (true);
