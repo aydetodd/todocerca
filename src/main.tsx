@@ -18,6 +18,9 @@ startDataUsageMeter();
 
 const AppWrapper = lazy(() => import('./AppWrapper'));
 const DriverTerminal = lazy(() => import('./pages/DriverTerminal'));
+const Attendance = lazy(() => import('./pages/Attendance'));
+const AttendanceAccess = lazy(() => import('./components/attendance/AttendanceAccess'));
+const attendancePath = ['/asistencia', '/terminal-asistencia'].includes(window.location.pathname.replace(/\/$/, ''));
 const driverTerminal = window.location.pathname.replace(/\/$/, '') === '/terminal-chofer';
 const publicDocument = ['/comparativa', '/landing', '/buscar-transporte', '/guia-formalizacion'].includes(window.location.pathname.replace(/\/$/, '')) || window.location.pathname.startsWith('/verificar/');
 
@@ -26,6 +29,6 @@ if (!rootElement) throw new Error("Root element not found");
 
 createRoot(rootElement).render(
   <StrictMode>
-    {driverTerminal ? <Suspense fallback={null}><DriverTerminal/></Suspense> : publicDocument ? <BrowserRouter><Routes><Route path="/comparativa" element={<Comparativa/>}/><Route path="/landing" element={<Index/>}/><Route path="/buscar-transporte" element={<PublicTransport/>}/><Route path="/guia-formalizacion" element={<FormalizationGuide/>}/><Route path="/verificar/domicilio/:hash" element={<VerificarDomicilio/>}/><Route path="/verificar/:hash" element={<VerificarDocumento/>}/></Routes></BrowserRouter> : <Suspense fallback={null}><AppWrapper /></Suspense>}
+    {driverTerminal ? <Suspense fallback={null}><DriverTerminal/></Suspense> : attendancePath ? <Suspense fallback={null}>{window.location.pathname.replace(/\/$/, '') === '/terminal-asistencia' ? <AttendanceAccess/> : <Attendance/>}</Suspense> : publicDocument ? <BrowserRouter><Routes><Route path="/comparativa" element={<Comparativa/>}/><Route path="/landing" element={<Index/>}/><Route path="/buscar-transporte" element={<PublicTransport/>}/><Route path="/guia-formalizacion" element={<FormalizationGuide/>}/><Route path="/verificar/domicilio/:hash" element={<VerificarDomicilio/>}/><Route path="/verificar/:hash" element={<VerificarDocumento/>}/></Routes></BrowserRouter> : <Suspense fallback={null}><AppWrapper /></Suspense>}
   </StrictMode>
 );

@@ -1,0 +1,14 @@
+ALTER TABLE public.attendance_shifts ADD COLUMN working_days integer[] NOT NULL DEFAULT '{}';
+ALTER POLICY owner_read ON public.attendance_companies USING(owner_id=auth.uid() AND (auth.jwt()->>'is_anonymous')::boolean IS FALSE);
+ALTER POLICY member_company ON public.attendance_companies USING(public.attendance_role(id) IS NOT NULL AND (auth.jwt()->>'is_anonymous')::boolean IS FALSE);
+ALTER POLICY own_membership ON public.attendance_members USING(user_id=auth.uid() AND (auth.jwt()->>'is_anonymous')::boolean IS FALSE);
+ALTER POLICY manager_members ON public.attendance_members USING(public.attendance_role(company_id) IN ('owner','executive_terminal') AND (auth.jwt()->>'is_anonymous')::boolean IS FALSE);
+ALTER POLICY owner_axes ON public.attendance_axes USING(public.attendance_role(company_id)='owner' AND (auth.jwt()->>'is_anonymous')::boolean IS FALSE);
+ALTER POLICY manager_shifts ON public.attendance_shifts USING(public.attendance_role(company_id) IN ('owner','executive_terminal') AND (auth.jwt()->>'is_anonymous')::boolean IS FALSE);
+ALTER POLICY manager_employees ON public.attendance_employees USING(public.attendance_role(company_id) IN ('owner','executive_terminal') AND (auth.jwt()->>'is_anonymous')::boolean IS FALSE);
+ALTER POLICY manager_events ON public.attendance_events USING(public.attendance_role(company_id) IN ('owner','executive_terminal') AND (auth.jwt()->>'is_anonymous')::boolean IS FALSE);
+ALTER POLICY owner_audit ON public.attendance_audit USING(public.attendance_role(company_id)='owner' AND (auth.jwt()->>'is_anonymous')::boolean IS FALSE);
+ALTER POLICY manager_lots ON public.attendance_lots USING(attendance_role(company_id) IN ('owner','executive_terminal') AND (auth.jwt()->>'is_anonymous')::boolean IS FALSE);
+DO $$ DECLARE original text; modified text; BEGIN SELECT pg_get_functiondef('attendance_private.dispatch(uuid,text,jsonb,uuid)'::regprocedure) INTO original;
+ modified:=replace(original,'RETURN attendance_private.attendance_command(_company,_operation,_payload,_key);','IF _operation=''save_shift'' THEN IF jsonb_typeof(_payload->''working_days'')<>''array'' OR jsonb_array_length(_payload->''working_days'')=0 OR EXISTS(SELECT 1 FROM jsonb_array_elements_text(_payload->''working_days'') d WHERE d::integer NOT BETWEEN 0 AND 6) THEN RAISE EXCEPTION ''Selecciona los días laborables''; END IF; res:=attendance_private.attendance_command(_company,_operation,_payload,_key); UPDATE public.attendance_shifts SET working_days=ARRAY(SELECT d::integer FROM jsonb_array_elements_text(_payload->''working_days'') d) WHERE id=(res->>''id'')::uuid AND company_id=_company; RETURN res; END IF; RETURN attendance_private.attendance_command(_company,_operation,_payload,_key);');
+ IF modified=original THEN RAISE EXCEPTION 'No se encontró el delegador esperado'; END IF; EXECUTE modified; END $$;

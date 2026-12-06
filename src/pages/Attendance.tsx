@@ -18,7 +18,7 @@ import '@/components/attendance/attendance.css';
 const selectClass='h-11 w-full rounded-md border border-input bg-background px-3 text-base';
 const roleLabel=(role:string)=>role==='owner'?'Dueño':role==='executive_terminal'?'RH':'Guardia';
 const blankEmployee={name:'',position:'',department:'',shift_id:'',personal_number:''};
-function Management({state}:{state:ReturnType<typeof useAttendance>}){
+export function AttendanceManagement({state}:{state:ReturnType<typeof useAttendance>}){
  const snapshot=state.snapshot;const [tab,setTab]=useState('overview');const [busy,setBusy]=useState(false);const [notice,setNotice]=useState('');
  const [capacity,setCapacity]=useState('');const [page,setPage]=useState(1);const [slots,setSlots]=useState<AttendanceSlot[]>(snapshot?.slots??[]);const [search,setSearch]=useState('');
  const [employeeOpen,setEmployeeOpen]=useState(false);const [slot,setSlot]=useState<AttendanceSlot|null>(null);const [employee,setEmployee]=useState(blankEmployee);
@@ -79,7 +79,7 @@ export default function Attendance(){
    {state.error&&<p role="alert" className="text-destructive border border-destructive rounded-md p-3 mb-5">{state.error}</p>}
    {state.companies.filter(c=>c.status==='pending').map(c=><section key={c.id} className="border-b border-border py-5 mb-4"><h2 className="font-bold">{c.name} · Invitación {roleLabel(c.role)}</h2><Button disabled={busy} className="mt-3" onClick={()=>{setBusy(true);void attendanceCommand(c.id,'accept_invite').then(()=>state.directory()).then(()=>state.setCompany(c.id)).catch(error=>state.setError(error.message)).finally(()=>setBusy(false));}}>Aceptar invitación</Button></section>)}
    {state.companies.filter(c=>c.status==='active').length>1&&<select aria-label="Empresa" className={`${selectClass} mb-5`} value={state.company} onChange={e=>state.setCompany(e.target.value)}>{state.companies.filter(c=>c.status==='active').map(c=><option key={c.id} value={c.id}>{c.name} · {roleLabel(c.role)}</option>)}</select>}
-   {state.snapshot&&state.snapshot.role!=='guard_terminal'?<Management key={state.company} state={state}/>:!state.company?<section><h2 className="text-xl font-bold mb-4"><Building2 className="inline mr-2"/>Gestionar mi empresa</h2><form className="space-y-4 max-w-md" onSubmit={e=>{e.preventDefault();void create();}}><Label htmlFor="company-name">Nombre de la empresa</Label><Input id="company-name" required maxLength={120} value={name} onChange={e=>setName(e.target.value)}/><Button type="submit" disabled={busy}>Crear mi empresa</Button></form></section>:<p role="status">Consultando empresa…</p>}
+   {state.snapshot&&state.snapshot.role!=='guard_terminal'?<AttendanceManagement key={state.company} state={state}/>:!state.company?<section><h2 className="text-xl font-bold mb-4"><Building2 className="inline mr-2"/>Gestionar mi empresa</h2><form className="space-y-4 max-w-md" onSubmit={e=>{e.preventDefault();void create();}}><Label htmlFor="company-name">Nombre de la empresa</Label><Input id="company-name" required maxLength={120} value={name} onChange={e=>setName(e.target.value)}/><Button type="submit" disabled={busy}>Crear mi empresa</Button></form></section>:<p role="status">Consultando empresa…</p>}
   </>}
  </main>;
 }

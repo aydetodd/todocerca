@@ -1,0 +1,28 @@
+import { describe, test } from 'node:test';
+import { strict as assert } from 'node:assert';
+const expect = (actual: unknown) => ({toBe: (expected: unknown) => assert.equal(actual, expected),toBeNull: () => assert.equal(actual, null),toThrow: () => { if (typeof actual !== 'function') throw new Error('Expected a function'); assert.throws(actual as () => unknown); }});
+import { ATTENDANCE_MAX_AXES, axesRequired, attendanceSuffixAllowed, canInvite, issuanceCost, effectiveStatus, lateMinutes, payrollRows, csvCell, employeeSchema, type AttendanceEvent, type AttendanceShift, type AttendanceEmployee } from './attendance';
+const shift:AttendanceShift={id:'s',name:'Matutino',start_time:'08:00:00',end_time:'18:00:00',break_start:'13:00:00',break_end:'14:00:00',automatic_break:true};
+const event=(action:AttendanceEvent['action'],at:string):AttendanceEvent=>({id:action+at,employee_id:'e',action,occurred_at:at,latitude:null,longitude:null,lot:null});
+const employee:AttendanceEmployee={id:'e',name:'QA',position:'QA',department:'QA',shift_id:'s',status:'active',created_at:'2026-12-01T00:00:00Z'};
+describe('Reglas de asistencia B2B',()=>{
+ test('200 empleados requieren 3 ejes y 267 espacios',()=>{expect(axesRequired(200)).toBe(3);expect(axesRequired(200)*89).toBe(267);});
+ test('89 empleados caben en un eje, 90 requieren dos',()=>{expect(axesRequired(89)).toBe(1);expect(axesRequired(90)).toBe(2);});
+ test('máximo 1000 ejes gratis para 89000 empleados',()=>{expect(axesRequired(89000)).toBe(ATTENDANCE_MAX_AXES);expect(()=>axesRequired(89001)).toThrow();});
+ test('solo 11–99 admiten empleados, 00–10 reservadas',()=>{for(let i=0;i<=10;i++)expect(attendanceSuffixAllowed(i)).toBe(false);expect(attendanceSuffixAllowed(11)).toBe(true);expect(attendanceSuffixAllowed(99)).toBe(true);expect(attendanceSuffixAllowed(100)).toBe(false);});
+ test('primera emisión 50 MXN',()=>expect(issuanceCost(false,false)).toBe(50));
+ test('espacio reciclado no vuelve a cobrar',()=>expect(issuanceCost(true,false)).toBe(0));
+ test('QaRd personal externa vinculada gratis',()=>expect(issuanceCost(false,true)).toBe(0));
+ test('guardia nunca invita',()=>{expect(canInvite('guard_terminal','guard_terminal')).toBe(false);expect(canInvite('guard_terminal','executive_terminal')).toBe(false);});
+ test('RH solo invita guardias, nunca RH',()=>{expect(canInvite('executive_terminal','guard_terminal')).toBe(true);expect(canInvite('executive_terminal','executive_terminal')).toBe(false);});
+ test('solo dueño invita RH y nadie invita owner',()=>{expect(canInvite('owner','executive_terminal')).toBe(true);expect(canInvite('owner','owner')).toBe(false);});
+ test('sin CURP y vínculo únicamente a Principal 00',()=>{expect(employeeSchema.safeParse({name:'QA',position:'QA',department:'',shift_id:'',personal_number:'5226030000075400'}).success).toBe(true);expect(employeeSchema.safeParse({name:'QA',position:'QA',department:'',shift_id:'',personal_number:'5226030000075411'}).success).toBe(false);});
+ test('a las 13 descanso, a las 14 regreso sin QR',()=>{const last=event('entry','2026-12-04T08:00:00-07:00');expect(effectiveStatus(last,shift,'2026-12-04T13:00:00-07:00')).toBe('automatic_break');expect(effectiveStatus(last,shift,'2026-12-04T14:00:00-07:00')).toBe('in_shift');});
+ test('remoto no recibe timbre automático',()=>expect(effectiveStatus(event('remote_start','2026-12-04T08:00:00-07:00'),shift,'2026-12-04T13:30:00-07:00')).toBe('remote'));
+ test('descanso manual permanece hasta regreso',()=>expect(effectiveStatus(event('break','2026-12-04T12:50:00-07:00'),shift,'2026-12-04T14:00:00-07:00')).toBe('break'));
+ test('entrada durante descanso indica trabajo, no descanso',()=>expect(effectiveStatus(event('entry','2026-12-04T13:10:00-07:00'),shift,'2026-12-04T13:30:00-07:00')).toBe('in_shift'));
+ test('15 minutos tolerados, 16 cuenta los 16 completos',()=>{expect(lateMinutes('2026-12-04T08:15:00-07:00',shift)).toBe(0);expect(lateMinutes('2026-12-04T08:16:00-07:00',shift)).toBe(16);});
+ test('sin salida no inventa horas completadas',()=>{const result=payrollRows([employee],[event('entry','2026-12-04T08:00:00-07:00')],[shift]);expect(result[0]?.hours).toBeNull();});
+ test('turno nocturno cruza medianoche sin perder horas',()=>{const result=payrollRows([employee],[event('remote_start','2026-12-04T22:00:00-07:00'),event('remote_end','2026-12-05T06:00:00-07:00')],[shift]);expect(result[0]?.hours).toBe(8);expect(result[0]?.date).toBe('2026-12-04');});
+ test('Excel/CSV no ejecuta nombres como fórmulas',()=>{expect(csvCell('=cmd')).toBe('"\'=cmd"');expect(csvCell('QA')).toBe('"QA"');});
+});

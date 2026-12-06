@@ -87,6 +87,7 @@ import { CuentaBloqueadaGate } from "@/components/CuentaBloqueadaGate";
 import Rescate from "./pages/Rescate";
 import { useDeviceVerification } from "@/hooks/useDeviceVerification";
 import { useSingleSession } from "@/hooks/useSingleSession";
+import AttendanceRedirect from "@/components/attendance/AttendanceRedirect";
 
 // Component to activate global notifications
 const GlobalNotificationsProvider = () => {
@@ -244,6 +245,8 @@ export default function AppWrapper() {
           <Route path="/fletes" element={<Fletes />} />
           <Route path="/fletes/mis-disponibles" element={<FletesDisponibles />} />
           <Route path="/qard" element={<Qard />} />
+          <Route path="/asistencia" element={<AttendanceRedirect />} />
+          <Route path="/terminal-asistencia" element={<AttendanceRedirect />} />
           <Route path="/qard/cobrar" element={<QardCobrar />} />
           <Route path="/qard/recargar" element={<QardRecargar />} />
           <Route path="/panel/qard-maestra" element={<QardMaestra />} />

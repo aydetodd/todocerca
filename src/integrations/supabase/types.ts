@@ -504,6 +504,42 @@ export type Database = {
           },
         ]
       }
+      attendance_lots: {
+        Row: {
+          code: string
+          company_id: string
+          created_at: string
+          id: string
+          name: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          code?: string
+          company_id: string
+          created_at?: string
+          id?: string
+          name: string
+          updated_at?: string
+        }
+        Update: {
+          code?: string
+          company_id?: string
+          created_at?: string
+          id?: string
+          name?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "attendance_lots_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "attendance_companies"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       attendance_members: {
         Row: {
           company_id: string
@@ -603,6 +639,7 @@ export type Database = {
           name: string
           start_time: string
           updated_at: string
+          working_days: number[]
         }
         ComputedFields: never
         Insert: {
@@ -616,6 +653,7 @@ export type Database = {
           name: string
           start_time: string
           updated_at?: string
+          working_days?: number[]
         }
         Update: {
           automatic_break?: boolean
@@ -628,6 +666,7 @@ export type Database = {
           name?: string
           start_time?: string
           updated_at?: string
+          working_days?: number[]
         }
         Relationships: [
           {
@@ -9170,6 +9209,10 @@ export type Database = {
         Returns: Json
       }
       attendance_directory: { Args: Record<PropertyKey, never>; Returns: Json }
+      attendance_lot_lookup: {
+        Args: { _code: string; _company: string }
+        Returns: Json
+      }
       attendance_report_page: {
         Args: { _company: string; _from: string; _page?: number; _to: string }
         Returns: Json

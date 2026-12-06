@@ -21,5 +21,5 @@ export function downloadAttendanceCsv(rows:PayrollRow[]){const url=URL.createObj
 export async function downloadAttendanceExcel(rows:PayrollRow[]){
  const header=['ID Empleado','Nombre','Departamento','Fecha','Hora Entrada','Hora Salida','Total Horas','Tipo de Registro','Retardo Minutos'].map(value=>({value,fontWeight:'bold' as const}));
  const body=rows.map(r=>[r.employeeId,r.name,r.department,r.date,r.entry,r.exit,r.hours??'',r.type,r.late??''].map(value=>typeof value==='number'?{type:Number,value}:{type:String,value}));
- await writeXlsxFile([header,...body],{fileName:'TodoCerca-Asistencia.xlsx',sheet:'Asistencia',columns:[{width:38},{width:28},{width:20},{width:15},{width:18},{width:18},{width:15},{width:20},{width:18}]});
+ await writeXlsxFile([header,...body],{sheet:'Asistencia',columns:[{width:38},{width:28},{width:20},{width:15},{width:18},{width:18},{width:15},{width:20},{width:18}]}).toFile('TodoCerca-Asistencia.xlsx');
 }

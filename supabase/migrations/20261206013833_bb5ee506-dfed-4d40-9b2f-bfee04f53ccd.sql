@@ -1,0 +1,37 @@
+CREATE TABLE public.attendance_lots(id uuid PRIMARY KEY DEFAULT gen_random_uuid(),company_id uuid NOT NULL REFERENCES public.attendance_companies(id),name text NOT NULL,code uuid NOT NULL DEFAULT gen_random_uuid() UNIQUE,created_at timestamptz NOT NULL DEFAULT now(),updated_at timestamptz NOT NULL DEFAULT now(),UNIQUE(company_id,name));
+GRANT SELECT ON public.attendance_lots TO authenticated; GRANT ALL ON public.attendance_lots TO service_role;
+REVOKE ALL ON public.attendance_lots FROM anon; REVOKE INSERT,UPDATE,DELETE ON public.attendance_lots FROM authenticated;
+ALTER TABLE public.attendance_lots ENABLE ROW LEVEL SECURITY;
+CREATE POLICY manager_lots ON public.attendance_lots FOR SELECT TO authenticated USING(attendance_role(company_id) IN ('owner','executive_terminal') AND NOT coalesce((auth.jwt()->>'is_anonymous')::boolean,false));
+CREATE TRIGGER attendance_lot_update BEFORE UPDATE ON public.attendance_lots FOR EACH ROW EXECUTE FUNCTION public.attendance_validate();
+CREATE FUNCTION attendance_private.dispatch(_company uuid,_operation text,_payload jsonb,_key uuid) RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path=public,extensions AS $$ DECLARE r text; target uuid; res jsonb; old public.attendance_receipts; prev text; stamp timestamptz:=clock_timestamp(); BEGIN
+ IF auth.uid() IS NULL OR coalesce((auth.jwt()->>'is_anonymous')::boolean,false) THEN RAISE EXCEPTION 'Inicia sesión' USING ERRCODE='42501'; END IF;
+ IF _operation NOT IN ('update_employee','save_lot') THEN
+  IF _operation='scan' AND nullif(_payload->>'lot','') IS NOT NULL AND NOT EXISTS(SELECT 1 FROM attendance_lots WHERE company_id=_company AND name=_payload->>'lot') THEN RAISE EXCEPTION 'Lote no registrado'; END IF;
+  RETURN attendance_private.attendance_command(_company,_operation,_payload,_key);
+ END IF;
+ PERFORM 1 FROM attendance_companies WHERE id=_company FOR UPDATE; r:=attendance_role(_company);
+ IF r IS NULL OR r NOT IN ('owner','executive_terminal') THEN RAISE EXCEPTION 'Sin permiso' USING ERRCODE='42501'; END IF;
+ SELECT * INTO old FROM attendance_receipts WHERE actor_id=auth.uid() AND operation_key=_key;
+ IF FOUND THEN IF old.company_id<>_company OR old.operation<>_operation OR old.payload<>_payload THEN RAISE EXCEPTION 'Operación utilizada con otros datos'; END IF; RETURN old.result; END IF;
+ IF _operation='save_lot' THEN
+  IF coalesce(length(trim(_payload->>'name')),0) NOT BETWEEN 1 AND 100 THEN RAISE EXCEPTION 'Escribe el nombre del lote'; END IF;
+  INSERT INTO attendance_lots(company_id,name) VALUES(_company,trim(_payload->>'name')) RETURNING id INTO target; res:=jsonb_build_object('id',target);
+ ELSE
+  IF coalesce(length(trim(_payload->>'name')),0) NOT BETWEEN 1 AND 120 OR coalesce(length(trim(_payload->>'position')),0) NOT BETWEEN 1 AND 120 OR coalesce(length(_payload->>'department'),0)>100 THEN RAISE EXCEPTION 'Completa nombre y puesto'; END IF;
+  IF nullif(_payload->>'shift_id','') IS NOT NULL AND NOT EXISTS(SELECT 1 FROM attendance_shifts WHERE id=(_payload->>'shift_id')::uuid AND company_id=_company) THEN RAISE EXCEPTION 'Turno de otra empresa'; END IF;
+  UPDATE attendance_employees SET name=trim(_payload->>'name'),position=trim(_payload->>'position'),department=coalesce(_payload->>'department',''),shift_id=nullif(_payload->>'shift_id','')::uuid WHERE id=(_payload->>'id')::uuid AND company_id=_company AND status IN ('active','pending_activation') RETURNING id INTO target;
+  IF target IS NULL THEN RAISE EXCEPTION 'Empleado no disponible'; END IF; res:=jsonb_build_object('id',target,'ok',true);
+ END IF;
+ SELECT hash INTO prev FROM attendance_audit WHERE company_id=_company ORDER BY created_at DESC,id DESC LIMIT 1;
+ INSERT INTO attendance_audit(company_id,actor_id,operation,payload,previous_hash,hash,created_at) VALUES(_company,auth.uid(),_operation,_payload,prev,encode(digest(coalesce(prev,'')||_company::text||auth.uid()::text||_operation||_payload::text||stamp::text,'sha256'),'hex'),stamp);
+ INSERT INTO attendance_receipts(company_id,actor_id,operation_key,operation,payload,result) VALUES(_company,auth.uid(),_key,_operation,_payload,res);RETURN res;
+ END $$;
+CREATE OR REPLACE FUNCTION public.attendance_command(_company uuid,_operation text,_payload jsonb DEFAULT '{}'::jsonb,_key uuid DEFAULT gen_random_uuid()) RETURNS jsonb LANGUAGE sql SECURITY INVOKER SET search_path=public AS $$ SELECT attendance_private.dispatch(_company,_operation,_payload,_key) $$;
+CREATE FUNCTION attendance_private.lot_lookup(_company uuid,_code uuid) RETURNS jsonb LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path=public AS $$ BEGIN IF attendance_role(_company) IS NULL THEN RAISE EXCEPTION 'Sin permiso' USING ERRCODE='42501'; END IF; RETURN (SELECT jsonb_build_object('name',name) FROM attendance_lots WHERE company_id=_company AND code=_code); END $$;
+CREATE FUNCTION public.attendance_lot_lookup(_company uuid,_code uuid) RETURNS jsonb LANGUAGE sql STABLE SECURITY INVOKER SET search_path=public AS $$ SELECT attendance_private.lot_lookup(_company,_code) $$;
+CREATE FUNCTION attendance_private.snapshot_full(_company uuid,_day date) RETURNS jsonb LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path=public AS $$ DECLARE res jsonb; BEGIN res:=attendance_private.attendance_snapshot(_company,_day); IF res->>'role'='guard_terminal' THEN RETURN res; END IF; RETURN res||jsonb_build_object('lots',(SELECT coalesce(jsonb_agg(to_jsonb(l)),'[]'::jsonb) FROM attendance_lots l WHERE company_id=_company),'last_events',(SELECT coalesce(jsonb_agg(to_jsonb(e)||jsonb_build_object('remote_active',(SELECT z.action='remote_start' FROM attendance_events z WHERE z.employee_id=e.employee_id AND z.action IN ('remote_start','remote_end','exit','extra_exit') ORDER BY z.occurred_at DESC LIMIT 1))),'[]'::jsonb) FROM (SELECT DISTINCT ON(employee_id) * FROM attendance_events WHERE company_id=_company ORDER BY employee_id,occurred_at DESC) e)); END $$;
+CREATE OR REPLACE FUNCTION public.attendance_snapshot(_company uuid,_day date DEFAULT (now() AT TIME ZONE 'America/Hermosillo')::date) RETURNS jsonb LANGUAGE sql STABLE SECURITY INVOKER SET search_path=public AS $$ SELECT attendance_private.snapshot_full(_company,_day) $$;
+DO $$ DECLARE def text; original text; BEGIN SELECT pg_get_functiondef('attendance_private.attendance_command(uuid,text,jsonb,uuid)'::regprocedure) INTO original; def:=replace(original,'chosen:=CASE WHEN last_event.action=''remote_start'' THEN ''remote_end'' ELSE ''remote_start'' END;','chosen:=CASE WHEN (SELECT action FROM public.attendance_events WHERE employee_id=emp.id AND action IN (''remote_start'',''remote_end'',''exit'',''extra_exit'') ORDER BY occurred_at DESC LIMIT 1)=''remote_start'' THEN ''remote_end'' ELSE ''remote_start'' END;'); IF def=original THEN RAISE EXCEPTION 'No se encontró la transición remota esperada'; END IF; EXECUTE def; END $$;
+REVOKE ALL ON FUNCTION attendance_private.dispatch(uuid,text,jsonb,uuid),attendance_private.lot_lookup(uuid,uuid),attendance_private.snapshot_full(uuid,date),public.attendance_lot_lookup(uuid,uuid) FROM PUBLIC,anon;
+GRANT EXECUTE ON FUNCTION attendance_private.dispatch(uuid,text,jsonb,uuid),attendance_private.lot_lookup(uuid,uuid),attendance_private.snapshot_full(uuid,date),public.attendance_lot_lookup(uuid,uuid) TO authenticated,service_role;

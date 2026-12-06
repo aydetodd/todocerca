@@ -5,7 +5,7 @@ import { useAuth } from '@/hooks/useAuth';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
-import { BookOpen, QrCode, Zap } from 'lucide-react';
+import { BookOpen, QrCode, Users, Zap } from 'lucide-react';
 import EfirmaRegistration from './EfirmaRegistration';
 import TerminalesDialog from './TerminalesDialog';
 import SucursalesPanel from './SucursalesPanel';
@@ -65,6 +65,7 @@ export default function EmpresarialPanel({ numero, onChanged, onLibro, onQr }: {
       </div>
       <SucursalesPanel /><BonosComercio onChanged={onChanged} /><RefundRequests ambito="cobros" onChanged={onChanged} /></>}
       <TerminalesDialog inline />
+      <Button variant="outline" className="w-full min-h-14 gap-2" asChild><a href="/asistencia"><Users className="h-5 w-5"/>Asistencia empresarial</a></Button>
       {valida && <FormalizationDialog />}
     </div></AccordionContent></AccordionItem></Accordion>
   </>;

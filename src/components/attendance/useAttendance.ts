@@ -43,8 +43,11 @@ export function useAttendance() {
     if(row.company_id===selected.current&&row.status!=='active')clear();void directory();
    }).subscribe();
   const resume=()=>{if(document.visibilityState==='visible'){void directory();void refresh();}};
+  const offline=()=>{generation.current++;setSnapshot(null);setError('Sin conexión. Los datos de la empresa se ocultaron hasta recuperar el acceso.');};
+  const online=()=>{void directory();void refresh();};
   document.addEventListener('visibilitychange',resume);window.addEventListener('pageshow',resume);
-  return()=>{generation.current++;void supabase.removeChannel(ch);document.removeEventListener('visibilitychange',resume);window.removeEventListener('pageshow',resume);};
+  window.addEventListener('offline',offline);window.addEventListener('online',online);
+  return()=>{generation.current++;void supabase.removeChannel(ch);document.removeEventListener('visibilitychange',resume);window.removeEventListener('pageshow',resume);window.removeEventListener('offline',offline);window.removeEventListener('online',online);};
  },[user,directory,refresh,clear]);
  useEffect(()=>{
   if(!company||!user)return;
