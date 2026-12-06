@@ -183,5 +183,6 @@
 - [ ] Eliminar envíos, enlaces, funciones desplegadas y secretos de canales retirados.
 - [ ] Redirigir avisos operativos a mensajes internos y conservar correo formal.
 - [ ] Proteger mensajes, lectura e historia; implementar cifrado entre usuarios.
-- [ ] Push web y Capacitor; verificar permisos, registro y entrega real.
+- [ ] Firebase/push web y Capacitor aplazados por Martín a producción en enero; no solicitar JSON.
+- [ ] Campana superior con contador real y bandeja persistente para avisos de asistencia, descanso y reportes.
 - [ ] Auditoría, documentación y pruebas; registrar bloqueos externos.
