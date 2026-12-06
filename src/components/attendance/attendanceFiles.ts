@@ -17,9 +17,13 @@ export async function downloadEmployeeCard(employee:string){
  const {data,error}=await supabase.rpc('attendance_card',{_employee:employee});if(error)throw error;
  const card=data as {name:string;position:string;number:string};const pdf=await employeeCardPdf(card.name,card.position,card.number);pdf.save('TodoCerca-Asistencia.pdf');
 }
+export async function downloadLotPdf(name:string,code:string){
+ const image=await QRCode.toDataURL(`TCLOT:${code}`,{width:700,margin:2});const pdf=new jsPDF();
+ pdf.setFont('helvetica','bold');pdf.setFontSize(24);pdf.text('TodoCerca · Asistencia',20,27);pdf.setFontSize(20);pdf.text(pdf.splitTextToSize(name,165),20,48);pdf.addImage(image,'PNG',35,80,140,140);pdf.save('TodoCerca-Lote.pdf');
+}
 export function downloadAttendanceCsv(rows:PayrollRow[]){const url=URL.createObjectURL(new Blob([attendanceCsv(rows)],{type:'text/csv;charset=utf-8'}));const a=document.createElement('a');a.href=url;a.download='TodoCerca-Asistencia.csv';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);}
 export async function downloadAttendanceExcel(rows:PayrollRow[]){
- const header=['ID Empleado','Nombre','Departamento','Fecha','Hora Entrada','Hora Salida','Total Horas','Tipo de Registro','Retardo Minutos'].map(value=>({value,fontWeight:'bold' as const}));
- const body=rows.map(r=>[r.employeeId,r.name,r.department,r.date,r.entry,r.exit,r.hours??'',r.type,r.late??''].map(value=>typeof value==='number'?{type:Number,value}:{type:String,value}));
- await writeXlsxFile([header,...body],{sheet:'Asistencia',columns:[{width:38},{width:28},{width:20},{width:15},{width:18},{width:18},{width:15},{width:20},{width:18}]}).toFile('TodoCerca-Asistencia.xlsx');
+ const header=['ID Empleado','Nombre','Departamento','Fecha','Hora Entrada','Hora Salida','Total Horas','Tipo de Registro','Retardo Minutos','Tiempo posterior al turno (min)'].map(value=>({value,fontWeight:'bold' as const}));
+ const body=rows.map(r=>[r.employeeId,r.name,r.department,r.date,r.entry,r.exit,r.hours??'',r.type,r.late??'',r.overtimeMinutes??''].map(value=>typeof value==='number'?{type:Number,value}:{type:String,value}));
+ await writeXlsxFile([header,...body],{sheet:'Asistencia',columns:[{width:38},{width:28},{width:20},{width:15},{width:18},{width:18},{width:15},{width:20},{width:18},{width:28}]}).toFile('TodoCerca-Asistencia.xlsx');
 }

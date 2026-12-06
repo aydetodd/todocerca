@@ -447,6 +447,7 @@ export type Database = {
           company_id: string
           created_at: string
           employee_id: string
+          employee_snapshot: NonNullable<Json>
           gps_accuracy: number | null
           id: string
           latitude: number | null
@@ -463,6 +464,7 @@ export type Database = {
           company_id: string
           created_at?: string
           employee_id: string
+          employee_snapshot?: NonNullable<Json>
           gps_accuracy?: number | null
           id?: string
           latitude?: number | null
@@ -478,6 +480,7 @@ export type Database = {
           company_id?: string
           created_at?: string
           employee_id?: string
+          employee_snapshot?: NonNullable<Json>
           gps_accuracy?: number | null
           id?: string
           latitude?: number | null

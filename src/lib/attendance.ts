@@ -14,7 +14,7 @@ export const canInvite = (role: AttendanceRole, invited: AttendanceRole) => invi
 export const issuanceCost = (paid: boolean, external: boolean) => paid || external ? 0 : ATTENDANCE_ACTIVATION_MXN;
 export type AttendanceEmployee = {id:string;name:string;position:string;department:string;shift_id:string|null;status:'active'|'pending_activation';created_at:string};
 export type AttendanceShift = {id:string;name:string;start_time:string;end_time:string;break_start:string|null;break_end:string|null;automatic_break:boolean;working_days?:number[]};
-export type AttendanceEvent = {id:string;employee_id:string;action:EventAction;occurred_at:string;latitude:number|null;longitude:number|null;lot:string|null;remote_active?:boolean};
+export type AttendanceEvent = {id:string;employee_id:string;action:EventAction;occurred_at:string;latitude:number|null;longitude:number|null;lot:string|null;remote_active?:boolean;employee_snapshot?:{name:string;position:string;department:string;shift:AttendanceShift|null}};
 export type AttendanceSlot = {id:string;position:number;paid:boolean;employee_id:string|null;name:string|null;status:string|null};
 export type AttendanceSnapshot = {role:AttendanceRole;name:string;now:string;capacity?:number;slots?:AttendanceSlot[];employees?:AttendanceEmployee[];shifts?:AttendanceShift[];events?:AttendanceEvent[];last_events?:AttendanceEvent[];members?:{id:string;name:string;role:AttendanceRole;status:string}[];axes?:{ordinal:number;number:string}[];lots?:{id:string;name:string;code:string}[]};
 export const attendanceTime = (at:string) => new Intl.DateTimeFormat('es-MX',{timeZone:'America/Hermosillo',hour:'2-digit',minute:'2-digit',hour12:true}).format(new Date(at));
@@ -27,8 +27,11 @@ export function effectiveStatus(last:AttendanceEvent|undefined, shift:Attendance
  if(shift?.automatic_break && shift.break_start && shift.break_end) {
   const local=new Date(Date.parse(now)-7*3600000); const m=local.getUTCHours()*60+local.getUTCMinutes(); const a=minutesOf(shift.break_start); const b=minutesOf(shift.break_end);
   const inBreak=a<b ? m>=a&&m<b : m>=a||m<b;
-  const entryDuringBreak=last.action==='entry' && attendanceDay(last.occurred_at)===attendanceDay(now) && (()=>{const t=new Date(Date.parse(last.occurred_at)-7*3600000);const x=t.getUTCHours()*60+t.getUTCMinutes();return a<b?x>=a&&x<b:x>=a||x<b;})();
-  if(inBreak && !entryDuringBreak && last.action!=='return') return 'automatic_break';
+  let start=Date.parse(`${attendanceDay(now)}T00:00:00-07:00`)+a*60000;
+  if(a>b&&m<b)start-=86400000;
+  const end=start+(b>a?b-a:1440-a+b)*60000;
+  const explicitWork=['entry','return'].includes(last.action)&&Date.parse(last.occurred_at)>=start&&Date.parse(last.occurred_at)<end;
+  if(inBreak && !explicitWork) return 'automatic_break';
  }
  return 'in_shift';
 }
@@ -39,6 +42,10 @@ export function lateMinutes(realAt:string,shift:AttendanceShift|undefined) {
  return delta>15 ? delta : 0;
 }
 export type PayrollRow={employeeId:string;name:string;department:string;date:string;entry:string;exit:string;hours:number|null;type:string;late:number|null;overtimeMinutes?:number|null};
+export function attendanceShiftDay(at:string,shift:AttendanceShift|undefined){
+ const date=attendanceDay(at);if(!shift)return date;const local=new Date(Date.parse(at)-7*3600000);const m=local.getUTCHours()*60+local.getUTCMinutes();
+ return minutesOf(shift.end_time)<=minutesOf(shift.start_time)&&m<minutesOf(shift.end_time)?attendanceDay(new Date(Date.parse(at)-86400000).toISOString()):date;
+}
 export function overtimeMinutes(entry:string,exit:string,shift:AttendanceShift|undefined){
  if(!shift)return null;
  const day=attendanceDay(entry);let expected=Date.parse(`${day}T${shift.end_time}-07:00`);
@@ -59,25 +66,25 @@ export function missingAttendance(employees:AttendanceEmployee[],events:Attendan
  for(;day<=end;day+=86400000){const date=attendanceDay(new Date(day).toISOString());const weekday=new Date(day-7*3600000).getUTCDay();
   for(const employee of employees){const shift=shifts.find(s=>s.id===employee.shift_id);if(employee.status!=='active'||!shift?.working_days?.includes(weekday)||Date.parse(employee.created_at)>day+minutesOf(shift.start_time)*60000)continue;
    const shiftEnd=day+minutesOf(shift.end_time)*60000+(minutesOf(shift.end_time)<=minutesOf(shift.start_time)?86400000:0);if(Date.parse(now)<shiftEnd)continue;
-   if(!events.some(e=>e.employee_id===employee.id&&['entry','remote_start'].includes(e.action)&&attendanceDay(e.occurred_at)===date))missing.push({employeeId:employee.id,name:employee.name,date});
+   if(!events.some(e=>e.employee_id===employee.id&&['entry','remote_start'].includes(e.action)&&attendanceShiftDay(e.occurred_at,shift)===date))missing.push({employeeId:employee.id,name:employee.name,date});
   }
  }
  return missing;
 }
 export function payrollRows(employees:AttendanceEmployee[],events:AttendanceEvent[],shifts:AttendanceShift[]):PayrollRow[] {
  const rows:PayrollRow[]=[];
- for(const employee of employees){let started:AttendanceEvent|undefined;let workingAt:number|undefined;let workMs=0;const shift=shifts.find(s=>s.id===employee.shift_id);
+ for(const employee of employees){let started:AttendanceEvent|undefined;let workingAt:number|undefined;let workMs=0;let shift=shifts.find(s=>s.id===employee.shift_id);
   const finishWork=(end:number)=>{if(workingAt!==undefined){workMs+=Math.max(0,end-workingAt)-(started?.action==='remote_start'?0:automaticBreakMs(workingAt,end,shift));workingAt=undefined;}};
   for(const event of events.filter(e=>e.employee_id===employee.id).sort((a,b)=>Date.parse(a.occurred_at)-Date.parse(b.occurred_at))){
    const at=Date.parse(event.occurred_at);
-   if(['entry','remote_start'].includes(event.action)){if(!started){started=event;workMs=0;workingAt=at;}}
+   if(['entry','remote_start'].includes(event.action)){if(!started){started=event;shift=event.employee_snapshot?event.employee_snapshot.shift??undefined:shifts.find(s=>s.id===employee.shift_id);workMs=0;workingAt=at;}else if(event.action==='entry'){finishWork(at);workingAt=at;}}
    else if(event.action==='break'&&started)finishWork(at);
    else if(event.action==='return'&&started){finishWork(at);workingAt=at;}
    else if(['exit','extra_exit','remote_end'].includes(event.action)&&started){finishWork(at);const extra=started.action==='remote_start'?0:overtimeMinutes(started.occurred_at,event.occurred_at,shift);
-    rows.push({employeeId:employee.id,name:employee.name,department:employee.department,date:attendanceDay(started.occurred_at),entry:attendanceTime(started.occurred_at),exit:attendanceTime(event.occurred_at),hours:Math.round(Math.max(0,workMs)/36000)/100,type:started.action==='remote_start'?'Remoto':event.action==='extra_exit'||(extra??0)>0?'Extra':'Normal',late:lateMinutes(started.occurred_at,shift),overtimeMinutes:extra});started=undefined;workingAt=undefined;workMs=0;
+    rows.push({employeeId:employee.id,name:started.employee_snapshot?.name??employee.name,department:started.employee_snapshot?.department??employee.department,date:attendanceDay(started.occurred_at),entry:attendanceTime(started.occurred_at),exit:attendanceTime(event.occurred_at),hours:Math.round(Math.max(0,workMs)/36000)/100,type:started.action==='remote_start'?'Remoto':event.action==='extra_exit'||(extra??0)>0?'Extra':'Normal',late:lateMinutes(started.occurred_at,shift),overtimeMinutes:extra});started=undefined;workingAt=undefined;workMs=0;
    }
   }
-  if(started)rows.push({employeeId:employee.id,name:employee.name,department:employee.department,date:attendanceDay(started.occurred_at),entry:attendanceTime(started.occurred_at),exit:'Pendiente',hours:null,type:started.action==='remote_start'?'Remoto':'Normal',late:lateMinutes(started.occurred_at,shift),overtimeMinutes:null});
+  if(started)rows.push({employeeId:employee.id,name:started.employee_snapshot?.name??employee.name,department:started.employee_snapshot?.department??employee.department,date:attendanceDay(started.occurred_at),entry:attendanceTime(started.occurred_at),exit:'Pendiente',hours:null,type:started.action==='remote_start'?'Remoto':'Normal',late:lateMinutes(started.occurred_at,shift),overtimeMinutes:null});
  }
  return rows;
 }
