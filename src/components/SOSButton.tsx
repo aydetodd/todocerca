@@ -1,3 +1,4 @@
+import { openInternalComposer } from "@/lib/internalCompose";
 import { useState, useRef, useEffect, useCallback } from 'react';
 import { AlertTriangle, X, Phone, Share2, Loader2, Users, Trash2, Copy, Check, Bell, BellOff } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -170,13 +171,13 @@ export const SOSButton = ({ className }: SOSButtonProps) => {
     setShowActive(false);
   };
 
-  const handleShareWhatsApp = () => {
+  const handleShareInternal = () => {
     if (!getShareLink) return;
     const link = getShareLink();
     const message = encodeURIComponent(
       `🆘 ¡EMERGENCIA! Necesito ayuda.\n\n📍 Ver mi ubicación en tiempo real:\n${link}\n\n📞 Por favor llámame o ven a ayudarme.`
     );
-    window.open(`https://wa.me/?text=${message}`, '_blank');
+    openInternalComposer(decodeURIComponent(message));
   };
 
   const handleCall = () => {
@@ -200,7 +201,7 @@ export const SOSButton = ({ className }: SOSButtonProps) => {
     const message = encodeURIComponent(
       `¡Hola! Te invito a ser parte de mi círculo de auxilio en TodoCerca. Si activo una alerta SOS, recibirás mi ubicación en tiempo real.\n\nÚnete aquí: ${shareLink}`
     );
-    window.open(`https://wa.me/?text=${message}`, '_blank');
+    openInternalComposer(decodeURIComponent(message));
   };
 
   const handleRemoveContact = async (contactId: string) => {
@@ -428,7 +429,7 @@ export const SOSButton = ({ className }: SOSButtonProps) => {
                 onClick={handleShareInvite}
               >
                 <Share2 className="h-4 w-4 mr-2" />
-                Invitar por WhatsApp
+                Invitar en TodoCerca
               </Button>
               
               <Button
@@ -492,10 +493,10 @@ export const SOSButton = ({ className }: SOSButtonProps) => {
                 <Button
                   variant="outline"
                   className="w-full justify-start text-green-600 border-green-600 hover:bg-green-50"
-                  onClick={handleShareWhatsApp}
+                  onClick={handleShareInternal}
                 >
                   <Share2 className="h-4 w-4 mr-2" />
-                  Compartir por WhatsApp
+                  Compartir en TodoCerca
                 </Button>
 
                 {sosContactCount === 0 && (

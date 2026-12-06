@@ -1,3 +1,4 @@
+import { openInternalComposer } from "@/lib/internalCompose";
 import { useCallback, useEffect, useState } from "react";
 import { GlobalHeader } from "@/components/GlobalHeader";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -140,14 +141,11 @@ export default function Eventos() {
     const link = `${window.location.origin}/validar-evento?t=${token}`;
     const texto = `Hola ${valNombre.trim()}, serás validador de accesos para ${eventoActivo.nombre}. Abre este enlace e inicia sesión: ${link}`;
     const tel = valTel.replace(/\D/g, "");
-    window.open(
-      tel ? `https://wa.me/${tel}?text=${encodeURIComponent(texto)}` : `https://wa.me/?text=${encodeURIComponent(texto)}`,
-      "_blank"
-    );
+    openInternalComposer(texto, tel);
     setOpenValidador(false);
     setValNombre("");
     setValTel("");
-    toast({ title: "Invitación lista", description: "Se abrió WhatsApp para enviar el enlace." });
+    toast({ title: "Invitación lista", description: "Se abrió la conversación para enviar el enlace." });
     cargarValidadores(eventoActivo.id);
   };
 
@@ -382,10 +380,7 @@ export default function Eventos() {
       p.codigo
     )}`;
     const tel = (p.telefono || "").replace(/\D/g, "");
-    const url = tel
-      ? `https://wa.me/${tel}?text=${encodeURIComponent(texto)}`
-      : `https://wa.me/?text=${encodeURIComponent(texto)}`;
-    window.open(url, "_blank");
+    openInternalComposer(texto, tel);
   };
 
   if (!user) {
@@ -560,7 +555,7 @@ export default function Eventos() {
             <CardContent className="space-y-2">
               {validadores.length === 0 && (
                 <p className="text-sm text-muted-foreground">
-                  Invita a quien estará en la puerta escaneando. Recibirá un enlace por WhatsApp y podrá trabajar sin internet.
+                  Invita a quien estará en la puerta escaneando. Recibirá un enlace en TodoCerca y podrá trabajar sin internet.
                 </p>
               )}
               {validadores.map((v) => (
@@ -663,7 +658,7 @@ export default function Eventos() {
               <Input autoFocus value={paseNombre} onChange={(e) => setPaseNombre(e.target.value)} />
             </div>
             <div>
-              <Label>WhatsApp</Label>
+              <Label>Mensajes</Label>
               <PhoneInput id="pase-telefono" value={paseTel} onChange={setPaseTel} />
             </div>
             <div>
@@ -737,11 +732,11 @@ export default function Eventos() {
               <Input autoFocus value={valNombre} onChange={(e) => setValNombre(e.target.value)} />
             </div>
             <div>
-              <Label>WhatsApp</Label>
+              <Label>Mensajes</Label>
               <PhoneInput id="validador-telefono" value={valTel} onChange={setValTel} />
             </div>
             <p className="text-xs text-muted-foreground">
-              Se abrirá WhatsApp con el enlace de acceso. La persona entra con su cuenta TodoCerca y queda ligada a este evento.
+              Se abrirá la conversación con el enlace de acceso. La persona entra con su cuenta TodoCerca y queda ligada a este evento.
             </p>
           </div>
           <DialogFooter>

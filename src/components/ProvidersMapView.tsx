@@ -1,3 +1,4 @@
+import { openInternalComposer } from "@/lib/internalCompose";
 import { bonoPorCat } from '@/lib/qardBonos';
 import React, { useEffect, useRef, useState } from 'react';
 import L from 'leaflet';
@@ -637,7 +638,7 @@ function ProvidersMap({ providers, onOpenChat, vehicleFilter = 'all', routeOverl
           <p style="font-size: 0.85rem; color: #6b7280; margin-bottom: 12px;">💰 Tarifa: $${tarifaKm.toFixed(2)} MXN/km</p>
           <div style="display: flex; gap: 8px; margin-bottom: 12px;">
             <button onclick='window.makeCall(${JSON.stringify(provider.business_phone || "")})' style="flex: 1; background-color: #3b82f6; color: white; padding: 8px; border-radius: 6px; border: none; cursor: pointer;">📞</button>
-            <button onclick='window.openWhatsApp(${JSON.stringify(provider.business_phone || "")})' style="flex: 1; background-color: #22c55e; color: white; padding: 8px; border-radius: 6px; border: none; cursor: pointer;">💬</button>
+            <button onclick='window.openInternal(${JSON.stringify(provider.business_phone || "")})' style="flex: 1; background-color: #22c55e; color: white; padding: 8px; border-radius: 6px; border: none; cursor: pointer;">💬</button>
             <button onclick='window.openInternalChat(${JSON.stringify(provider.user_id)}, ${JSON.stringify(provider.business_name)})' style="flex: 1; background-color: #f59e0b; color: white; padding: 8px; border-radius: 6px; border: none; cursor: pointer;">✉️</button>
           </div>
           <button id="hail-btn-${provider.user_id}" onclick='window.hailTaxi(${JSON.stringify(provider.user_id)}, ${JSON.stringify(provider.business_name)}, this)' style="width: 100%; background-color: #f59e0b; color: white; padding: 10px; border-radius: 8px; border: none; cursor: pointer; font-weight: 700; font-size: 0.95rem; margin-bottom: 8px;">🖐️ ¡Parada! — Hacerle la parada al taxi</button>
@@ -651,7 +652,7 @@ function ProvidersMap({ providers, onOpenChat, vehicleFilter = 'all', routeOverl
           <div data-sellos></div>
           <div style="display: flex; gap: 8px; margin-bottom: 12px;">
             <button onclick='window.makeCall(${JSON.stringify(provider.business_phone || "")})' style="flex: 1; background-color: hsl(215, 70%, 48%); color: white; padding: 8px; border-radius: 6px; border: none; cursor: pointer;">📞</button>
-            <button onclick='window.openWhatsApp(${JSON.stringify(provider.business_phone || "")})' style="flex: 1; background-color: #22c55e; color: white; padding: 8px; border-radius: 6px; border: none; cursor: pointer;">💬</button>
+            <button onclick='window.openInternal(${JSON.stringify(provider.business_phone || "")})' style="flex: 1; background-color: #22c55e; color: white; padding: 8px; border-radius: 6px; border: none; cursor: pointer;">💬</button>
             <button onclick='window.openInternalChat(${JSON.stringify(provider.user_id)}, ${JSON.stringify(provider.business_name)})' style="flex: 1; background-color: hsl(215, 65%, 50%); color: white; padding: 8px; border-radius: 6px; border: none; cursor: pointer;">✉️</button>
           </div>
           <button onclick='window.goToProviderProfile(${JSON.stringify(provider.id)})' style="width: 100%; background-color: hsl(215, 70%, 48%); color: white; padding: 10px; border-radius: 6px; border: none; cursor: pointer; font-weight: 600; margin-bottom: 8px;">🛒 Ver productos y hacer pedido</button>
@@ -675,9 +676,9 @@ function ProvidersMap({ providers, onOpenChat, vehicleFilter = 'all', routeOverl
     (window as any).makeCall = (phone: string) => {
       window.location.href = `tel:${phone}`;
     };
-    (window as any).openWhatsApp = (phone: string) => {
+    (window as any).openInternal = (phone: string) => {
       const formattedPhone = phone?.startsWith('+') ? phone : `+52${phone}`;
-      window.open(`https://wa.me/${formattedPhone}`, '_blank');
+      openInternalComposer("", formattedPhone);
     };
     (window as any).openInternalChat = (userId: string, providerName: string) => {
       if (onOpenChat) {

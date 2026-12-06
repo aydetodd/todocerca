@@ -1,3 +1,4 @@
+import { openInternalComposer } from "@/lib/internalCompose";
 import { useEffect, useState } from 'react';
 import { useParams, useNavigate, useSearchParams } from 'react-router-dom';
 import { supabase } from '@/integrations/supabase/client';
@@ -288,9 +289,9 @@ const ProviderProfile = () => {
     window.location.href = `tel:${phone}`;
   };
 
-  const handleWhatsApp = (phone: string) => {
+  const handleInternal = (phone: string) => {
     const cleanPhone = phone.replace(/\D/g, '');
-    window.open(`https://wa.me/${cleanPhone}`, '_blank');
+    openInternalComposer("", cleanPhone);
   };
 
   const handleCheckout = () => {
@@ -358,53 +359,7 @@ const ProviderProfile = () => {
 
       if (itemsError) throw itemsError;
 
-      // Formatear mensaje del pedido para WhatsApp
-      const message = formatOrderMessage(pedido.numero_orden);
-
-      // Enviar por WhatsApp al proveedor
-      const phoneNumber = provider.business_phone || provider.telefono;
-      
-      // DEBUG: Log para diagnosticar problema de WhatsApp
-      console.log('📱 WhatsApp Debug:', {
-        business_phone: provider.business_phone,
-        telefono: provider.telefono,
-        phoneNumber_selected: phoneNumber,
-      });
-      
-      if (!phoneNumber) {
-        console.error('❌ No hay número de teléfono del proveedor');
-        toast({
-          title: 'Error',
-          description: 'El proveedor no tiene número de teléfono configurado',
-          variant: 'destructive',
-        });
-        return;
-      }
-      
-      // Limpiar número y asegurar prefijo 52 para México (misma lógica que citas)
-      let cleanPhone = phoneNumber.replace(/\D/g, '');
-      if (cleanPhone.length === 10) {
-        cleanPhone = '52' + cleanPhone;
-      } else if (cleanPhone.startsWith('1') && cleanPhone.length === 11) {
-        // Algunos números vienen como 1XXXXXXXXXX
-        cleanPhone = '52' + cleanPhone.slice(1);
-      } else if (!cleanPhone.startsWith('52') && cleanPhone.length === 12) {
-        // Si tiene 12 dígitos pero no empieza con 52, asumimos que falta
-        cleanPhone = '52' + cleanPhone.slice(2);
-      }
-      
-      const whatsappMessage = encodeURIComponent(message);
-      const whatsappUrl = `https://wa.me/${cleanPhone}?text=${whatsappMessage}`;
-      
-      console.log('📱 WhatsApp URL:', {
-        originalPhone: phoneNumber,
-        cleanPhone,
-        whatsappUrl: whatsappUrl.substring(0, 100) + '...',
-      });
-      
-      // Intentar abrir WhatsApp
-      const whatsappWindow = window.open(whatsappUrl, '_blank');
-      console.log('📱 window.open result:', whatsappWindow ? 'opened' : 'blocked/failed');
+      // El pedido guardado genera su aviso interno desde el servidor.
 
       // Guardar número de orden y mantener diálogo abierto
       setOrderNumber(pedido.numero_orden);
@@ -753,7 +708,7 @@ const ProviderProfile = () => {
               </DialogTitle>
               <DialogDescription>
                 {orderNumber 
-                  ? 'Tu pedido ha sido enviado exitosamente por WhatsApp'
+                  ? 'Tu pedido ha sido enviado exitosamente en TodoCerca'
                   : 'Ingresa tu nombre para enviar el pedido'
                 }
               </DialogDescription>

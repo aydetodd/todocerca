@@ -1,3 +1,4 @@
+import { openInternalComposer } from "@/lib/internalCompose";
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { supabase } from '@/integrations/supabase/client';
@@ -685,13 +686,13 @@ export default function PrivateRouteManagement({ proveedorId, businessName, tran
     }
   };
 
-  const sendWhatsAppInviteLink = (vehicle: PrivateVehicle) => {
+  const sendInternalInviteLink = (vehicle: PrivateVehicle) => {
     const link = `${window.location.origin}/mapa?type=ruta&token=${vehicle.invite_token}`;
     const mensaje = encodeURIComponent(
       `🚌 *${businessName}*\n\nSigue en tiempo real la ruta *"${vehicle.nombre}"*:\n\n${link}\n\n⚠️ Este enlace es personal e intransferible.\n\n📱 Descarga la app: https://todocerca.mx`
     );
-    window.open(`https://wa.me/?text=${mensaje}`, '_blank');
-    toast({ title: "Compartir por WhatsApp", description: "Envía el enlace personalizado al pasajero" });
+    openInternalComposer(decodeURIComponent(mensaje));
+    toast({ title: "Compartir en TodoCerca", description: "Envía el enlace personalizado al pasajero" });
   };
 
   if (loading || checkingSubscription) {
@@ -1165,8 +1166,8 @@ export default function PrivateRouteManagement({ proveedorId, businessName, tran
                             <Button
                               variant="outline"
                               size="sm"
-                              onClick={() => sendWhatsAppInviteLink(vehicle)}
-                              title="Enviar enlace de pasajero por WhatsApp"
+                              onClick={() => sendInternalInviteLink(vehicle)}
+                              title="Enviar enlace de pasajero en TodoCerca"
                               className="w-full"
                             >
                               <Link className="h-3 w-3 mr-1" />

@@ -1,3 +1,4 @@
+import { openInternalComposer } from "@/lib/internalCompose";
 import React, { useState, useEffect } from 'react';
 import { Capacitor } from '@capacitor/core';
 import { supabase } from '@/integrations/supabase/client';
@@ -758,7 +759,7 @@ export default function ProductManagement({ proveedorId }: ProductManagementProp
                     <p className="text-xs text-muted-foreground mt-1">
                       {selectedRouteType === 'urbana' && 'Rutas urbanas numeradas del 1 al 30'}
                       {selectedRouteType === 'foranea' && 'Rutas foráneas con nombre libre'}
-                      {selectedRouteType === 'privada' && 'Solo visible para personal invitado por WhatsApp'}
+                      {selectedRouteType === 'privada' && 'Solo visible para personal invitado en TodoCerca'}
                     </p>
                     {getRouteTypeHint() && (
                       <Alert className="mt-2">
@@ -854,13 +855,13 @@ export default function ProductManagement({ proveedorId }: ProductManagementProp
                         />
                       </div>
                       
-                      {/* Lista de invitados por WhatsApp */}
+                      {/* Lista de invitados en TodoCerca */}
                       <div className="bg-muted/30 p-4 rounded-lg space-y-3">
                         <Label className="flex items-center gap-2">
                           🔒 Invitados (solo ellos verán esta ruta)
                         </Label>
                         <p className="text-xs text-muted-foreground">
-                          Agrega los números de WhatsApp. Al agregar, se abrirá WhatsApp para invitarlos.
+                          Agrega los teléfonos registrados en TodoCerca. Al agregar, se abrirá una conversación para invitarlos.
                         </p>
                         
                         <div className="flex gap-2 items-end">
@@ -868,7 +869,7 @@ export default function ProductManagement({ proveedorId }: ProductManagementProp
                             <PhoneInput
                               value={newInvitePhone}
                               onChange={(value) => setNewInvitePhone(value || '')}
-                              placeholder="Número de WhatsApp"
+                              placeholder="Número de teléfono"
                               label=""
                             />
                           </div>
@@ -882,7 +883,7 @@ export default function ProductManagement({ proveedorId }: ProductManagementProp
                                 // Agregar a la lista
                                 setInvitedPhones([...invitedPhones, newInvitePhone]);
                                 
-                               // Abrir WhatsApp con mensaje de invitación (link se agregará al guardar)
+                               // Abrir Internal con mensaje de invitación (link se agregará al guardar)
                                 const cleanPhone = newInvitePhone.replace(/[^0-9]/g, '');
                                 const rutaNombre = formData.nombre || 'una ruta privada';
                                 const mensaje = encodeURIComponent(
@@ -890,8 +891,7 @@ export default function ProductManagement({ proveedorId }: ProductManagementProp
                                  `Cuando guardes la ruta, copia el enlace de invitación y compártelo aquí. ` +
                                  `Descarga la app: https://todocerca.mx`
                                 );
-                                const waUrl = `https://wa.me/${cleanPhone}?text=${mensaje}`;
-                                window.open(waUrl, '_blank');
+                                openInternalComposer(decodeURIComponent(mensaje), cleanPhone);
                                 
                                 setNewInvitePhone('');
                               }
@@ -1427,7 +1427,7 @@ export default function ProductManagement({ proveedorId }: ProductManagementProp
                           await navigator.clipboard.writeText(inviteLink);
                           toast({
                             title: "Enlace copiado",
-                            description: "Compártelo por WhatsApp para invitar pasajeros",
+                            description: "Compártelo en TodoCerca para invitar pasajeros",
                           });
                         } catch (err) {
                           // Fallback for older browsers
@@ -1439,7 +1439,7 @@ export default function ProductManagement({ proveedorId }: ProductManagementProp
                           document.body.removeChild(input);
                           toast({
                             title: "Enlace copiado",
-                            description: "Compártelo por WhatsApp para invitar pasajeros",
+                            description: "Compártelo en TodoCerca para invitar pasajeros",
                           });
                         }
                       }}

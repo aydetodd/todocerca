@@ -265,7 +265,7 @@ export default function AdminVerificaciones() {
                 <p className="text-xs text-muted-foreground truncate">{v.proveedor_email}</p>
                 <p className="text-xs text-muted-foreground">
                   {new Date(v.created_at).toLocaleDateString("es-MX")} · {v.unidades?.length || 0} unidades · {docKeys.length}/6 docs
-                  {v.metodo_envio === "whatsapp" && " · 📱 WhatsApp"}
+
                 </p>
               </div>
               <div className="flex items-center gap-2">
@@ -276,14 +276,14 @@ export default function AdminVerificaciones() {
 
             {isExpanded && (
               <CardContent className="pt-0 space-y-3 border-t">
-                {/* Aviso flujo WhatsApp */}
-                {(v.metodo_envio === "whatsapp" || docKeys.length === 0) && isPending && (
+                {/* Aviso flujo Internal */}
+                {(docKeys.length === 0) && isPending && (
                   <div className="mt-3 p-3 rounded-lg bg-blue-50 dark:bg-blue-950/30 border border-blue-200 dark:border-blue-800">
                     <p className="text-xs font-semibold text-blue-900 dark:text-blue-100 mb-1">
-                      📱 Flujo de aprobación por WhatsApp
+                      Documentos de verificación
                     </p>
                     <ol className="text-xs text-blue-900 dark:text-blue-100 space-y-1 list-decimal list-inside">
-                      <li>Revisa los documentos que el concesionario te envió a tu WhatsApp ({adminPhone}).</li>
+                      <li>Revisa los documentos que el concesionario te envió a la bandeja de TodoCerca.</li>
                       <li>Verifica que estén completos: INE, Concesión, RFC, Domicilio, Tarjeta circulación, Fotos.</li>
                       <li>Si todo está bien, presiona <strong>Aprobar</strong> abajo (puedes anotar referencia del chat).</li>
                       <li>Si falta algo, presiona <strong>Rechazar</strong> indicando qué documento solicitar.</li>
@@ -301,7 +301,7 @@ export default function AdminVerificaciones() {
                   </p>
                   {docKeys.length === 0 ? (
                     <p className="text-xs text-muted-foreground italic">
-                      Sin documentos en la app. {v.metodo_envio === "whatsapp" ? "Revisa tu WhatsApp para ver los documentos." : "El concesionario aún no ha subido nada."}
+                      Sin documentos en la app. El concesionario aún no ha subido documentos.
                     </p>
                   ) : (
                     docKeys.map((k) => (

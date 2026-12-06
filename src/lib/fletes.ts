@@ -54,12 +54,8 @@ export interface FleteAnuncio {
   disponible: boolean; editado_at: string;
 }
 
-/** Enlace de WhatsApp con mensaje listo. `yoSoy` es el papel de quien escribe. */
-export function enlaceWhatsAppFlete(a: FleteAnuncio, yoSoy: FleteTipo): string | null {
-  const tel = String(a.telefono ?? "").replace(/\D/g, "");
-  if (tel.length < 10) return null;
-  const numero = tel.length === 10 ? `52${tel}` : tel;
+/** Mensaje de contacto interno, sin depender del teléfono del anuncio. */
+export function mensajeContactoFlete(a: FleteAnuncio, yoSoy: FleteTipo): string {
   const papel = yoSoy === "transportista" ? "Transportista" : "Remitente de Carga";
-  const msg = `Hola, soy ${papel} y vi tu anuncio "${a.titulo}" en TodoCerca Fletes. ¿Coordinamos los detalles?`;
-  return `https://wa.me/${numero}?text=${encodeURIComponent(msg)}`;
+  return `Hola, soy ${papel} y vi tu anuncio "${a.titulo}" en TodoCerca Fletes. ¿Coordinamos los detalles?`;
 }

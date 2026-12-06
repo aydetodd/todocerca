@@ -67,7 +67,7 @@ export const GpsTrackerDetailCard = ({
   };
 
   const handleEngineKill = () => {
-    // TODO: Implementar comando SMS/GPRS al tracker
+    // TODO: Implementar comando GPRS al tracker
     setEngineKillEnabled(!engineKillEnabled);
   };
 

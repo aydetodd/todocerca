@@ -1,3 +1,4 @@
+import { openInternalComposer } from "@/lib/internalCompose";
 import { useState, useEffect, useMemo } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { Button } from '@/components/ui/button';
@@ -331,30 +332,6 @@ export function AppointmentBooking({
         throw error;
       }
 
-      // Enviar por WhatsApp (al proveedor) - abre WhatsApp en el teléfono del cliente
-      if (proveedorTelefono) {
-        const mensaje =
-          `🗓️ *Nueva Cita Agendada*\n\n` +
-          `📅 Fecha: ${format(selectedDate, "EEEE d 'de' MMMM", { locale: es })}\n` +
-          `🕐 Hora: ${selectedTime} - ${slot.hora_fin}\n` +
-          `👤 Cliente: ${clienteNombre}\n` +
-          `📱 Teléfono: ${clienteTelefono}\n` +
-          (servicio ? `💼 Servicio: ${servicio}\n` : '') +
-          (notas ? `📝 Notas: ${notas}` : '');
-
-        // Limpiar número y asegurar prefijo 52 para México
-        let phoneClean = proveedorTelefono.replace(/\D/g, '');
-        if (phoneClean.length === 10) {
-          phoneClean = '52' + phoneClean;
-        } else if (phoneClean.startsWith('1') && phoneClean.length === 11) {
-          // Algunos números vienen como 1XXXXXXXXXX
-          phoneClean = '52' + phoneClean.slice(1);
-        }
-
-        const whatsappUrl = `https://wa.me/${phoneClean}?text=${encodeURIComponent(mensaje)}`;
-        window.open(whatsappUrl, '_blank');
-      }
-
       toast({
         title: '¡Cita agendada!',
         description: `Tu cita para el ${format(selectedDate, "d 'de' MMMM", { locale: es })} a las ${selectedTime} ha sido registrada.`,
@@ -492,7 +469,7 @@ export function AppointmentBooking({
 
             <Button onClick={handleSubmit} disabled={submitting} className="w-full">
               <MessageCircle className="h-4 w-4 mr-2" />
-              {submitting ? 'Agendando...' : 'Agendar y Enviar por WhatsApp'}
+              {submitting ? 'Agendando...' : 'Agendar y Enviar en TodoCerca'}
             </Button>
           </div>
         )}

@@ -1,3 +1,4 @@
+import { openInternalComposer } from "@/lib/internalCompose";
 import { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { ArrowLeft, Edit2, Trash2, UserPlus, Download, Users, Vote, Clock, CheckCircle, XCircle, AlertCircle, Share2, Link, Copy } from 'lucide-react';
@@ -431,14 +432,14 @@ export default function VotacionDetalle() {
     return statePrefixes[normalizedName] || [];
   };
 
-  // Compartir link por WhatsApp
-  const shareViaWhatsApp = () => {
+  // Compartir link en TodoCerca
+  const shareViaInternal = () => {
     const message = encodeURIComponent(
       `🗳️ Te invito a votar en: "${votacion?.titulo}"\n\n` +
       `📅 Cierra: ${votacion ? new Date(votacion.fecha_fin).toLocaleString() : ''}\n\n` +
       `🔗 Vota aquí: ${inviteLink}`
     );
-    window.open(`https://wa.me/?text=${message}`, '_blank');
+    openInternalComposer(decodeURIComponent(message));
   };
 
   // Copiar link al portapapeles
@@ -799,10 +800,10 @@ export default function VotacionDetalle() {
                   Miembros ({miembros.length})
                 </CardTitle>
                 <div className="flex gap-1">
-                  {/* Botón compartir por WhatsApp */}
-                  <Button size="sm" variant="outline" onClick={shareViaWhatsApp} className="text-green-600">
+                  {/* Botón compartir en TodoCerca */}
+                  <Button size="sm" variant="outline" onClick={shareViaInternal} className="text-green-600">
                     <Share2 className="h-4 w-4 mr-1" />
-                    WhatsApp
+                    Mensajes
                   </Button>
                   <Dialog>
                     <DialogTrigger asChild>
@@ -830,9 +831,9 @@ export default function VotacionDetalle() {
                           </p>
                         </div>
 
-                        <Button className="w-full bg-green-600 hover:bg-green-700" onClick={shareViaWhatsApp}>
+                        <Button className="w-full bg-green-600 hover:bg-green-700" onClick={shareViaInternal}>
                           <Share2 className="h-4 w-4 mr-2" />
-                          Enviar por WhatsApp
+                          Enviar en TodoCerca
                         </Button>
                       </div>
                       <DialogFooter>
@@ -848,7 +849,7 @@ export default function VotacionDetalle() {
             <CardContent>
               {miembros.length === 0 ? (
                 <p className="text-sm text-muted-foreground text-center py-4">
-                  No hay miembros aún. Comparte el link por WhatsApp o usa "Invitar".
+                  No hay miembros aún. Comparte el link en TodoCerca o usa "Invitar".
                 </p>
               ) : (
                 <div className="space-y-2">

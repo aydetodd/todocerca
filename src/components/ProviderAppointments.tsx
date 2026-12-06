@@ -1,3 +1,4 @@
+import { openInternalComposer } from "@/lib/internalCompose";
 import { useEffect, useRef, useState } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { Button } from '@/components/ui/button';
@@ -102,32 +103,6 @@ export function ProviderAppointments({ proveedorId }: ProviderAppointmentsProps)
 
       if (error) throw error;
 
-      // Si se confirma, abrir WhatsApp con mensaje de ticket de confirmación
-      if (estado === 'confirmada') {
-        const apt = appointments.find(a => a.id === id);
-        if (apt) {
-          // Formatear fecha bonita
-          const fechaCita = parseISO(apt.fecha);
-          const diaNum = format(fechaCita, 'd');
-          const mes = format(fechaCita, 'MMMM', { locale: es });
-          const anio = format(fechaCita, 'yyyy');
-          const hora = apt.hora_inicio.slice(0, 5);
-          
-          const mensaje = `Hola ${apt.cliente_nombre}, te envío ticket de confirmación de cita para el día ${diaNum} de ${mes} ${anio} a las ${hora} hrs. ¡Agradecemos tu puntualidad y tu preferencia! 🎟️`;
-          
-          // Limpiar número y asegurar prefijo 52 para México
-          let phoneClean = apt.cliente_telefono.replace(/\D/g, '');
-          if (phoneClean.length === 10) {
-            phoneClean = '52' + phoneClean;
-          } else if (phoneClean.startsWith('1') && phoneClean.length === 11) {
-            phoneClean = '52' + phoneClean.slice(1);
-          }
-          
-          const url = `https://wa.me/${phoneClean}?text=${encodeURIComponent(mensaje)}`;
-          window.open(url, '_blank');
-        }
-      }
-
       toast({
         title: 'Estado actualizado',
         description: `La cita ha sido marcada como ${estado}`,
@@ -166,7 +141,7 @@ export function ProviderAppointments({ proveedorId }: ProviderAppointmentsProps)
     return format(date, "EEEE d 'de' MMMM", { locale: es });
   };
 
-  const contactWhatsApp = (telefono: string, nombre: string) => {
+  const contactInternal = (telefono: string, nombre: string) => {
     const mensaje = `Hola ${nombre}, te contactamos respecto a tu cita.`;
     
     // Limpiar número y asegurar prefijo 52 para México
@@ -177,8 +152,7 @@ export function ProviderAppointments({ proveedorId }: ProviderAppointmentsProps)
       phoneClean = '52' + phoneClean.slice(1);
     }
     
-    const url = `https://wa.me/${phoneClean}?text=${encodeURIComponent(mensaje)}`;
-    window.open(url, '_blank');
+    openInternalComposer(mensaje, phoneClean);
   };
 
   const filterAppointments = (filter: 'upcoming' | 'past' | 'cancelled') => {

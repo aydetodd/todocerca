@@ -1,3 +1,4 @@
+import { openInternalComposer } from "@/lib/internalCompose";
 import { useEffect, useRef, useState } from 'react';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
@@ -1127,8 +1128,8 @@ export const RealtimeMap = ({ onOpenChat, filterType, privateRouteUserId, privat
       window.location.href = `tel:${phone}`;
     };
 
-    (window as any).openWhatsApp = (phone: string) => {
-      window.open(`https://wa.me/${phone}`, '_blank');
+    (window as any).openInternal = (phone: string) => {
+      openInternalComposer("", phone);
     };
 
     (window as any).openInternalChat = (userId: string, apodo: string) => {

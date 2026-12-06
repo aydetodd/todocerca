@@ -1,3 +1,4 @@
+import { NotificationBell } from '@/components/NotificationBell';
 import { formatQardNumber } from "@/lib/qardFormat";
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
@@ -539,7 +540,7 @@ export default function Panel() {
           </div>
           
           {/* Semáforo en header */}
-          {isProvider && <StatusControl />}
+          <div className="flex items-center gap-2"><NotificationBell />{isProvider && <StatusControl />}</div>
         </div>
       </header>
 

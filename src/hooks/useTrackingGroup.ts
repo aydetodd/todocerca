@@ -426,7 +426,7 @@ export const useTrackingGroup = () => {
 
       toast({
         title: 'Invitación enviada',
-        description: 'Se ha enviado la invitación por SMS'
+        description: 'Se ha enviado la invitación por mensaje interno'
       });
 
       await fetchInvitations(group.id);

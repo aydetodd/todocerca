@@ -1,6 +1,7 @@
 // Verifica la clave de 6 dígitos enviada al correo electrónico durante el registro
 import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
 import { createClient } from "npm:@supabase/supabase-js@2";
+import { sendFormalEmail } from '../_shared/formalEmail.ts';
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -109,7 +110,12 @@ serve(async (req) => {
       );
     }
 
-    return json({ success: true, message: "Correo verificado" });
+    let welcomeAccepted = false;
+    try {
+      await sendFormalEmail(email, 'Bienvenido a TodoCerca', '<h1>Bienvenido a TodoCerca</h1><p>Tu correo quedó verificado. Los avisos operativos estarán en tu bandeja de TodoCerca.</p><p><a href="https://todocerca.mx/home">Abrir TodoCerca</a></p>', `welcome-${userId}`);
+      welcomeAccepted = true;
+    } catch (error) { console.error('Welcome email was not accepted:', error instanceof Error ? error.message : 'Unknown error'); }
+    return json({ success: true, message: "Correo verificado", welcomeAccepted });
   } catch (err) {
     const msg = err instanceof Error ? err.message : "Error inesperado";
     console.error("[VERIFY-EMAIL-CODE] err:", msg);

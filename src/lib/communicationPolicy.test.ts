@@ -1,0 +1,11 @@
+import { test } from 'node:test';
+import { strict as assert } from 'node:assert';
+import { communicationChannel } from './communicationPolicy';
+test('las marcas de asistencia se comunican solo internamente', () => assert.equal(communicationChannel('attendance'), 'internal'));
+test('los descansos se comunican solo internamente', () => assert.equal(communicationChannel('break'), 'internal'));
+test('el cierre operativo se comunica internamente', () => assert.equal(communicationChannel('shift_report'), 'internal'));
+test('las alertas de seguridad se comunican internamente', () => assert.equal(communicationChannel('security'), 'internal'));
+test('la bienvenida formal usa correo', () => assert.equal(communicationChannel('welcome'), 'email'));
+test('la recuperación de contraseña usa correo', () => assert.equal(communicationChannel('password_recovery'), 'email'));
+test('el reporte ejecutivo externo usa correo', () => assert.equal(communicationChannel('executive_report'), 'email'));
+test('las comunicaciones legales externas usan correo', () => assert.equal(communicationChannel('legal'), 'email'));

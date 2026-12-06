@@ -1,3 +1,4 @@
+import { openInternalComposer } from "@/lib/internalCompose";
 import { useState } from 'react';
 import { useToast } from '@/hooks/use-toast';
 import { QRCodeSVG } from 'qrcode.react';
@@ -185,11 +186,11 @@ const QRCodeGenerator = ({ proveedorId, businessName }: QRCodeGeneratorProps) =>
                 className="w-full bg-green-600 hover:bg-green-700 text-white"
                 onClick={() => {
                   const text = encodeURIComponent(`¡Visita mi negocio "${businessName}" en TodoCerca! ${profileUrl}`);
-                  window.open(`https://wa.me/?text=${text}`, '_blank');
+                  openInternalComposer(decodeURIComponent(text));
                 }}
               >
                 <Share2 className="h-4 w-4 mr-2" />
-                Compartir por WhatsApp
+                Compartir en TodoCerca
               </Button>
               <div className="grid grid-cols-2 gap-2">
                 <Button variant="outline" onClick={handleDownload}>

@@ -1,3 +1,4 @@
+import { openInternalComposer } from "@/lib/internalCompose";
 import { useState, useEffect, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { supabase } from '@/integrations/supabase/client';
@@ -467,7 +468,7 @@ function SingleDriverPanel({
     }
   };
 
-  const handleInviteWhatsApp = async () => {
+  const handleInviteInternal = async () => {
     if (!data.todayAssignment) return;
     const vehicle = data.vehicles.find(v => v.id === data.todayAssignment!.producto_id);
     let token = vehicle?.invite_token;
@@ -492,7 +493,7 @@ function SingleDriverPanel({
       `📍 Haz clic aquí para ver dónde voy:\n${inviteLink}\n\n` +
       `Descarga TodoCerca para más servicios.`
     );
-    window.open(`https://wa.me/?text=${mensaje}`, '_blank');
+    openInternalComposer(decodeURIComponent(mensaje));
   };
 
   const handleSelectRoute = async (vehicleId: string) => {
@@ -652,7 +653,7 @@ function SingleDriverPanel({
                 <Button
                   variant="outline"
                   size="sm"
-                  onClick={handleInviteWhatsApp}
+                  onClick={handleInviteInternal}
                   className="h-8 px-2 text-xs"
                 >
                   <Share2 className="h-3 w-3 mr-1" />

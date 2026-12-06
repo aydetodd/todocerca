@@ -1,178 +1,54 @@
-import { useEffect, useState } from 'react';
+import { createContext, createElement, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import { supabase } from '@/integrations/supabase/client';
-
-interface Conversation {
-  id: string;
-  sender_id: string;
-  sender_apodo: string;
-  last_message: string;
-  last_message_time: string;
-  unread_count: number;
-}
-
-export const useUnreadMessages = () => {
-  const [unreadCount, setUnreadCount] = useState(0);
+import { ENCRYPTED_MESSAGE_PREFIX } from '@/lib/messagingCrypto';
+interface Conversation { id: string; sender_id: string; sender_apodo: string; last_message: string; last_message_time: string; unread_count: number }
+interface Inbox { unreadCount: number; conversations: Conversation[]; loading: boolean; currentUserId: string | null; refresh: () => Promise<void>; markAsRead: (senderId: string) => Promise<void> }
+const Context = createContext<Inbox | null>(null);
+export function UnreadMessagesProvider({ children }: { children: ReactNode }) {
   const [conversations, setConversations] = useState<Conversation[]>([]);
   const [loading, setLoading] = useState(true);
   const [currentUserId, setCurrentUserId] = useState<string | null>(null);
-
-  const fetchConversations = async () => {
+  const revision = useRef(0);
+  const alive = useRef(true);
+  const refresh = async () => {
+    const version = ++revision.current;
     const { data: { user } } = await supabase.auth.getUser();
-    if (!user) {
-      setLoading(false);
-      return;
-    }
-
-    setCurrentUserId(user.id);
-
-    // Get all messages where I'm the receiver
-    const { data: messagesData, error } = await supabase
-      .from('messages')
-      .select('*')
-      .eq('receiver_id', user.id)
-      .order('created_at', { ascending: false });
-
-    if (error) {
-      console.error('Error fetching messages:', error);
-      setLoading(false);
-      return;
-    }
-
-    // Group by sender
-    const conversationMap = new Map<string, {
-      messages: typeof messagesData;
-      lastMessage: typeof messagesData[0];
-    }>();
-
-    messagesData?.forEach(msg => {
-      if (!conversationMap.has(msg.sender_id)) {
-        conversationMap.set(msg.sender_id, {
-          messages: [msg],
-          lastMessage: msg
-        });
-      } else {
-        conversationMap.get(msg.sender_id)!.messages.push(msg);
-      }
-    });
-
-    // Fetch sender profiles
-    const senderIds = Array.from(conversationMap.keys());
-    const { data: profilesData } = await supabase
-      .from('profiles')
-      .select('user_id, apodo')
-      .in('user_id', senderIds);
-
-    // Build conversations list
-    const conversationsList: Conversation[] = [];
-    let totalUnread = 0;
-
-    conversationMap.forEach((data, senderId) => {
-      const profile = profilesData?.find(p => p.user_id === senderId);
-      // Only count messages where is_read is false
-      const unreadMessages = data.messages.filter((msg: any) => msg.is_read === false);
-      const unreadCountForConversation = unreadMessages.length;
-      totalUnread += unreadCountForConversation;
-
-      conversationsList.push({
-        id: senderId,
-        sender_id: senderId,
-        sender_apodo: profile?.apodo || 'Usuario',
-        last_message: data.lastMessage.message,
-        last_message_time: data.lastMessage.created_at || '',
-        unread_count: unreadCountForConversation
-      });
-    });
-
-    // Sort by last message time
-    conversationsList.sort((a, b) => 
-      new Date(b.last_message_time).getTime() - new Date(a.last_message_time).getTime()
-    );
-
-    setConversations(conversationsList);
-    setUnreadCount(totalUnread);
+    if (!alive.current || version !== revision.current) return;
+    setCurrentUserId(user?.id ?? null);
+    if (!user) { setConversations([]); setLoading(false); return; }
+    const { data, error } = await supabase.rpc('messaging_inbox');
+    if (!alive.current || version !== revision.current) return;
+    if (!error) setConversations((data ?? []).map(row => ({ ...row, id: row.sender_id, unread_count: Number(row.unread_count), last_message: row.last_message.startsWith(ENCRYPTED_MESSAGE_PREFIX) ? 'Mensaje cifrado' : row.last_message })));
     setLoading(false);
   };
-
-  // Mark messages as read for a specific sender
   const markAsRead = async (senderId: string) => {
-    const { data: { user } } = await supabase.auth.getUser();
-    if (!user) return;
-
-    await supabase
-      .from('messages')
-      .update({ is_read: true })
-      .eq('receiver_id', user.id)
-      .eq('sender_id', senderId)
-      .eq('is_read', false);
-
-    // Refresh conversations
-    fetchConversations();
+    if (!currentUserId) return;
+    const { error } = await supabase.from('messages').update({ is_read: true }).eq('receiver_id', currentUserId).eq('sender_id', senderId).eq('is_read', false);
+    if (!error) await refresh();
   };
-
   useEffect(() => {
-    let channel: ReturnType<typeof supabase.channel> | null = null;
-
+    alive.current = true;
+    let channel: ReturnType<typeof supabase.channel> | undefined;
+    let stopped = false;
     const setup = async () => {
       const { data: { user } } = await supabase.auth.getUser();
-      if (!user) {
-        setLoading(false);
-        return;
-      }
-
-      await fetchConversations();
-
-      // Channel unique per user to ensure clean subscription
-      channel = supabase
-        .channel(`unread_messages_${user.id}`)
-        .on(
-          'postgres_changes',
-          {
-            event: 'INSERT',
-            schema: 'public',
-            table: 'messages',
-            filter: `receiver_id=eq.${user.id}`,
-          },
-          () => {
-            fetchConversations();
-          }
-        )
-        .on(
-          'postgres_changes',
-          {
-            event: 'UPDATE',
-            schema: 'public',
-            table: 'messages',
-          },
-          () => {
-            fetchConversations();
-          }
-        )
-        .subscribe();
+      if (stopped) return;
+      if (channel) { void supabase.removeChannel(channel); channel = undefined; }
+      if (user) channel = supabase.channel(`inbox-${crypto.randomUUID()}`).on('postgres_changes', { event: '*', schema: 'public', table: 'messages' }, () => void refresh()).on('postgres_changes', { event: '*', schema: 'public', table: 'attendance_members', filter: `user_id=eq.${user.id}` }, () => void refresh()).subscribe(status => { if (status === 'SUBSCRIBED') void refresh(); });
+      await refresh();
     };
-
-    setup();
-
-    // Re-setup when auth changes (login/logout)
-    const { data: authListener } = supabase.auth.onAuthStateChange(() => {
-      if (channel) {
-        supabase.removeChannel(channel);
-        channel = null;
-      }
-      setup();
-    });
-
-    return () => {
-      if (channel) supabase.removeChannel(channel);
-      authListener.subscription.unsubscribe();
-    };
+    void setup();
+    const { data: listener } = supabase.auth.onAuthStateChange(() => { window.setTimeout(() => { if (!stopped) void setup(); }, 0); });
+    const visible = () => { if (document.visibilityState === 'visible') void refresh(); };
+    window.addEventListener('online', visible); document.addEventListener('visibilitychange', visible);
+    return () => { stopped = true; alive.current = false; if (channel) void supabase.removeChannel(channel); listener.subscription.unsubscribe(); window.removeEventListener('online', visible); document.removeEventListener('visibilitychange', visible); };
   }, []);
+  return createElement(Context.Provider, { value: { unreadCount: conversations.reduce((sum, c) => sum + c.unread_count, 0), conversations, loading, currentUserId, refresh, markAsRead } }, children);
+}
+export function useUnreadMessages() {
+  const inbox = useContext(Context);
+  if (!inbox) throw new Error('La bandeja requiere UnreadMessagesProvider.');
+  return inbox;
+}
 
-  return { 
-    unreadCount, 
-    conversations, 
-    loading, 
-    currentUserId,
-    refresh: fetchConversations,
-    markAsRead
-  };
-};
+export function useOptionalUnreadMessages() { return useContext(Context); }

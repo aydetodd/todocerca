@@ -1,11 +1,10 @@
+import { openInternalComposer } from "@/lib/internalCompose";
 import { useState, useEffect } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Loader2, Upload, CheckCircle2, FileText, MessageCircle, Trash2, Eye } from "lucide-react";
 import { toast } from "sonner";
-
-const ADMIN_WHATSAPP_FALLBACK = "526624124381";
 
 const DOC_TYPES: { key: string; label: string; multi?: boolean }[] = [
   { key: "ine", label: "INE / Identificación Oficial" },
@@ -32,7 +31,6 @@ export default function VerificationDocsUploader({
   const [docs, setDocs] = useState<Record<string, string[]>>({});
   const [uploading, setUploading] = useState<string | null>(null);
   const [creating, setCreating] = useState(false);
-  const [adminPhone, setAdminPhone] = useState<string>(ADMIN_WHATSAPP_FALLBACK);
 
   useEffect(() => {
     if (verificacion?.documentos) {
@@ -42,19 +40,7 @@ export default function VerificationDocsUploader({
     }
   }, [verificacion]);
 
-  useEffect(() => {
-    // Carga teléfono del super-admin (consecutive_number = 1) dinámicamente
-    (async () => {
-      const { data } = await supabase
-        .from("profiles")
-        .select("telefono")
-        .eq("consecutive_number", 1)
-        .maybeSingle();
-      if (data?.telefono) {
-        setAdminPhone(data.telefono.replace(/[^0-9]/g, ""));
-      }
-    })();
-  }, []);
+
 
   const ensureVerification = async (): Promise<string | null> => {
     if (verificacion?.id) return verificacion.id;
@@ -180,11 +166,11 @@ export default function VerificationDocsUploader({
     if (data?.signedUrl) window.open(data.signedUrl, "_blank");
   };
 
-  const handleWhatsApp = () => {
+  const handleInternal = () => {
     const message = encodeURIComponent(
       `Hola, soy ${proveedorNombre} (concesionario en TodoCerca, ID: ${proveedorId}). Te envío mis documentos de verificación: INE, Concesión IMTES, RFC, Comprobante de Domicilio, Tarjeta de Circulación y fotos de unidades.`,
     );
-    window.open(`https://wa.me/${adminPhone}?text=${message}`, "_blank");
+    openInternalComposer(decodeURIComponent(message), undefined, "00000000-0000-0000-0000-000000000001");
   };
 
   const isReadOnly = verificacion?.estado === "approved";
@@ -196,7 +182,7 @@ export default function VerificationDocsUploader({
           <FileText className="h-4 w-4" /> Documentos de Verificación
         </CardTitle>
         <CardDescription className="text-xs">
-          Sube tus documentos desde la app o envíalos por WhatsApp al administrador.
+          Sube tus documentos desde la app o envíalos en TodoCerca al administrador.
         </CardDescription>
       </CardHeader>
       <CardContent className="space-y-3">
@@ -304,12 +290,12 @@ export default function VerificationDocsUploader({
 
         {!isReadOnly && (
           <Button
-            onClick={handleWhatsApp}
+            onClick={handleInternal}
             className="w-full bg-green-600 hover:bg-green-700 text-white"
             size="sm"
           >
             <MessageCircle className="h-4 w-4 mr-2" />
-            O enviar por WhatsApp al admin
+            O enviar en TodoCerca al admin
           </Button>
         )}
       </CardContent>

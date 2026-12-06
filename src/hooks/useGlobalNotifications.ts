@@ -177,7 +177,7 @@ export const useGlobalNotifications = () => {
               isHail: isHailMessage,
               isPanic,
               isFromSystem,
-              messagePreview: msg.message?.substring(0, 50)
+              messageId: msg.id
             });
 
             if (isHailMessage) {
@@ -198,7 +198,7 @@ export const useGlobalNotifications = () => {
                   requireInteraction: true
                 });
               }
-            } else if (!isPanic && !isFromSystem) {
+            } else if (!isPanic) {
               // Mensaje normal de chat interno — alerta con voz TTS
               console.log('💬 [GlobalNotifications] Mensaje normal recibido, reproduciendo alerta con voz');
               playMessageSound();
@@ -213,12 +213,12 @@ export const useGlobalNotifications = () => {
                   navigator.serviceWorker.controller.postMessage({
                     type: 'SHOW_NOTIFICATION',
                     title: '💬 Nuevo mensaje en TodoCerca',
-                    body: msg.message?.substring(0, 100) || 'Tienes un nuevo mensaje',
+                    body: 'Hay un mensaje guardado en tu bandeja.',
                     tag: 'new-message-global'
                   });
                 } else {
                   new Notification('💬 Nuevo mensaje en TodoCerca', {
-                    body: msg.message?.substring(0, 100) || 'Tienes un nuevo mensaje',
+                    body: 'Hay un mensaje guardado en tu bandeja.',
                     icon: '/icon-192.png',
                     tag: 'new-message-global',
                     requireInteraction: true

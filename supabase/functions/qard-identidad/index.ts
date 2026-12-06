@@ -109,10 +109,6 @@ serve(async (req) => {
       .eq("user_id", user.id)
       .maybeSingle();
 
-    // La verificación por SMS está desactivada: todo se verifica exclusivamente por correo
-    if (accion === "enviar_sms" || accion === "verificar_sms") {
-      return json({ error: "La verificación por SMS está desactivada. Verifica tu correo electrónico." }, 410);
-    }
 
     // ---------- CORREO ----------
     if (accion === "enviar_correo") {

@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { Button } from './ui/button';
 import { Input } from './ui/input';
-import { X, Send, ShieldCheck } from 'lucide-react';
+import { X, Send, ShieldCheck, Lock } from 'lucide-react';
 import { useRealtimeMessages } from '@/hooks/useRealtimeMessages';
 import { ScrollArea } from './ui/scroll-area';
 import { supabase } from '@/integrations/supabase/client';
@@ -15,12 +15,14 @@ interface MessagingPanelProps {
   onClose: () => void;
   receiverId?: string;
   receiverName?: string;
+  initialMessage?: string;
 }
 
-export const MessagingPanel = ({ isOpen, onClose, receiverId, receiverName }: MessagingPanelProps) => {
-  const [message, setMessage] = useState('');
+export const MessagingPanel = ({ isOpen, onClose, receiverId, receiverName, initialMessage = '' }: MessagingPanelProps) => {
+  const [message, setMessage] = useState(initialMessage);
+  const [sending, setSending] = useState(false);
   const [currentUserId, setCurrentUserId] = useState<string | null>(null);
-  const { messages, loading, sendMessage } = useRealtimeMessages(receiverId);
+  const { messages, loading, sendMessage, hasOlder, loadOlder } = useRealtimeMessages(receiverId);
   const scrollRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -41,7 +43,7 @@ export const MessagingPanel = ({ isOpen, onClose, receiverId, receiverName }: Me
 
     // Find unread messages from the other user currently in the list
     const unreadIds = messages
-      .filter(m => m.sender_id === receiverId && m.receiver_id === currentUserId && !m.is_read)
+      .filter(m => m.sender_id === receiverId && m.receiver_id === currentUserId && !m.is_read && m.readable !== false)
       .map(m => m.id);
 
     if (unreadIds.length === 0) return;
@@ -72,8 +74,10 @@ export const MessagingPanel = ({ isOpen, onClose, receiverId, receiverName }: Me
     
     trackMessaging('sent');
     
-    await sendMessage(message, receiverId);
-    setMessage('');
+    if (sending) return;
+    setSending(true);
+    try { if (await sendMessage(message, receiverId)) setMessage(''); }
+    finally { setSending(false); }
   };
 
 
@@ -122,6 +126,7 @@ export const MessagingPanel = ({ isOpen, onClose, receiverId, receiverName }: Me
       {/* Messages */}
       <ScrollArea className="w-full max-w-[640px] flex-1 px-4 py-4" ref={scrollRef}>
         <div className="pb-4">
+          {hasOlder && <Button variant="outline" className="w-full mb-4" disabled={loading} onClick={loadOlder}>Mensajes anteriores</Button>}
           {loading ? (
             <p className="text-sm text-muted-foreground text-center mt-8">
               Cargando mensajes…
@@ -207,7 +212,9 @@ export const MessagingPanel = ({ isOpen, onClose, receiverId, receiverName }: Me
                       ? (msg.is_read ? 'text-green-500' : 'text-red-500')
                       : 'text-muted-foreground'
                   }`}>
-                    {msgDate.toLocaleTimeString('es-MX', { hour: '2-digit', minute: '2-digit' })}
+                    {msgDate.toLocaleTimeString('es-MX', { hour: '2-digit', minute: '2-digit', timeZone: 'America/Hermosillo' })}
+                    {isOwn && <span className="ml-2">{msg.is_read ? 'Leído' : 'Enviado'}</span>}
+                    {msg.encrypted && <Lock className="inline ml-2 h-3 w-3" aria-label="Mensaje cifrado" />}
                   </p>
                   </div>
                 </div>
@@ -232,7 +239,7 @@ export const MessagingPanel = ({ isOpen, onClose, receiverId, receiverName }: Me
             onKeyPress={(e) => e.key === 'Enter' && handleSend()}
             className="flex-1 min-w-0"
           />
-          <Button onClick={handleSend} size="icon" className="bg-primary hover:bg-primary/90 shrink-0 w-10 h-10">
+          <Button disabled={sending || !message.trim()} aria-label="Enviar mensaje" onClick={handleSend} size="icon" className="bg-primary hover:bg-primary/90 shrink-0 w-10 h-10">
             <Send className="h-4 w-4" />
           </Button>
         </div>

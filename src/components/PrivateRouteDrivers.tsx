@@ -1,3 +1,4 @@
+import { openInternalComposer } from "@/lib/internalCompose";
 import React, { useState, useEffect } from 'react';
 import { formatUnitOption, formatUnitLabel } from '@/lib/unitDisplay';
 import { supabase } from '@/integrations/supabase/client';
@@ -360,7 +361,7 @@ export default function PrivateRouteDrivers({
     }
   };
 
-  const handleAddDriverWhatsApp = async () => {
+  const handleAddDriverInternal = async () => {
     const driver = await addDriverRecord();
     if (!driver) {
       setAdding(false);
@@ -376,11 +377,11 @@ export default function PrivateRouteDrivers({
       `⚠️ Este enlace es personal e intransferible.\n\n` +
       `Al aceptar, podrás seleccionar la ruta que cubrirás cada día y compartir tu ubicación en tiempo real.`
     );
-    window.open(`https://wa.me/${cleanPhone}?text=${mensaje}`, '_blank');
+    openInternalComposer(decodeURIComponent(mensaje), cleanPhone);
 
     toast({
       title: "Chofer agregado",
-      description: `${driverName} ha sido registrado e invitado por WhatsApp`,
+      description: `${driverName} ha sido registrado e invitado en TodoCerca`,
     });
 
     setNewPhone('');
@@ -497,7 +498,7 @@ export default function PrivateRouteDrivers({
     }
   };
 
-  const sendGroupWhatsApp = () => {
+  const sendGroupInternal = () => {
     if (drivers.length === 0) return;
     const mensaje = encodeURIComponent(
       `¡Equipo de ${businessName}! 👋\n\n` +
@@ -505,7 +506,7 @@ export default function PrivateRouteDrivers({
       `📱 App: https://todocerca.mx\n\n` +
       `¡Gracias por su trabajo! 🚌`
     );
-    window.open(`https://wa.me/?text=${mensaje}`, '_blank');
+    openInternalComposer(decodeURIComponent(mensaje));
   };
 
   if (loading) {
@@ -546,13 +547,13 @@ export default function PrivateRouteDrivers({
               <PhoneInput
                 value={newPhone}
                 onChange={(value) => setNewPhone(value || '')}
-                placeholder="WhatsApp del chofer"
+                placeholder="Teléfono del chofer"
                 label=""
               />
             </div>
             <div className="grid grid-cols-2 gap-2">
               <Button 
-                onClick={handleAddDriverWhatsApp} 
+                onClick={handleAddDriverInApp} 
                 disabled={adding || !newPhone}
                 size="sm"
                 variant="outline"
@@ -560,7 +561,7 @@ export default function PrivateRouteDrivers({
                 {adding ? (
                   <><Loader2 className="h-4 w-4 mr-1 animate-spin" /> Agregando...</>
                 ) : (
-                  <><Send className="h-4 w-4 mr-1" /> WhatsApp</>
+                  <><Send className="h-4 w-4 mr-1" /> Mensajes</>
                 )}
               </Button>
               <Button 
@@ -585,7 +586,7 @@ export default function PrivateRouteDrivers({
                 <Button 
                   variant="outline" 
                   size="sm"
-                  onClick={sendGroupWhatsApp}
+                  onClick={sendGroupInternal}
                 >
                   <Send className="h-3 w-3 mr-1" />
                   Mensaje grupal

@@ -4,3 +4,4 @@
 - Automatic break is timestamp-derived, never a cron-persisted presence claim; remote points require fresh GPS and never imply continuous background tracking.
 - Capture employee identity and assigned shift in immutable event context; reports use that context instead of current employee edits to preserve historical calculations.
 - Attendance boots separately with document navigation across AppWrapper; auth-return routes perform a full navigation so guard terminals never mount passenger navigation.
+- Attendance mounts its own lazy messaging boundary and crosses back to the main inbox with document links, preserving isolated guard and driver screens.

@@ -95,65 +95,9 @@ Esta guía te ayudará a configurar tus rastreadores GPS (KS199A y KS300) con Fl
 4. Cierra la tapa
 5. Enciende el tracker
 
-### Paso 2: Comandos SMS de configuración
+### Paso 2: Configuración del dispositivo
 
-Envía estos SMS **desde tu teléfono al número de la SIM del tracker**:
-
-#### A) Configurar APN (Red de datos)
-
-El comando varía según el operador. Envía UNO de estos:
-
-**Para Telcel:**
-```
-APN,internet.itelcel.com#
-```
-
-**Para AT&T México:**
-```
-APN,internet.itelcel.com#
-```
-
-**Para Movistar:**
-```
-APN,internet.movistar.mx#
-```
-
-> Algunos modelos usan formato diferente: `APN,nombre_apn,usuario,contraseña#`
-> Si no funciona, consulta el manual de tu modelo específico.
-
-#### B) Configurar IP y Puerto de Flespi
-
-Este es el comando más importante. Apunta el tracker a Flespi:
-
-```
-SERVER,1,gw.flespi.io,PUERTO,0#
-```
-
-**Reemplaza `PUERTO` con el puerto de tu channel de Flespi** (el que anotaste en el Paso 3).
-
-Ejemplo si tu puerto es 10200:
-```
-SERVER,1,gw.flespi.io,10200,0#
-```
-
-#### C) Configurar intervalo de actualización
-
-Para actualizar ubicación cada 30 segundos:
-```
-TIMER,30#
-```
-
-Para actualizar cada 60 segundos (ahorra batería):
-```
-TIMER,60#
-```
-
-#### D) Verificar configuración
-
-Para recibir un SMS con la configuración actual:
-```
-PARAM#
-```
+Configura APN, servidor y puerto de Flespi desde la herramienta local del fabricante o mediante GPRS cuando el dispositivo lo permita. TodoCerca no envía comandos por telefonía. Consulta el manual específico del equipo.
 
 ### Paso 3: Verificar que está transmitiendo
 
@@ -171,7 +115,7 @@ PARAM#
 El IMEI está en:
 - Etiqueta adhesiva en el dispositivo
 - Caja del producto
-- Respuesta al comando SMS: `IMEI#`
+- Respuesta al comando configuración local: `IMEI#`
 
 ### Paso 2: Agregar en la app
 
@@ -208,7 +152,7 @@ El IMEI está en:
 
 ---
 
-## Comandos SMS Útiles (Referencia Rápida)
+## Comandos configuración local Útiles (Referencia Rápida)
 
 | Comando | Descripción |
 |---------|-------------|
@@ -216,7 +160,7 @@ El IMEI está en:
 | `IMEI#` | Obtener IMEI del dispositivo |
 | `STATUS#` | Ver estado (batería, señal, GPS) |
 | `RESET#` | Reiniciar el dispositivo |
-| `WHERE#` | Recibir ubicación actual por SMS |
+| `WHERE#` | Recibir ubicación actual por configuración local |
 | `TIMER,30#` | Actualizar cada 30 segundos |
 | `TIMER,60#` | Actualizar cada 60 segundos |
 

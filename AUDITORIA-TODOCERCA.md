@@ -15,7 +15,7 @@ _Generado: 2026-08-08. Fuente: código del repositorio, esquema Supabase (`kijwx
 | Conteo de pasajeros (ESP32) | **Testing** (hardware piloto) | `esp32-conteo-pasajeros`, `conteo_pasajeros_eventos` |
 | Rastreo GPS (Flespi/IMEI) | **Producción** | `/tracking-gps`, `/gps-reports`, `flespi-webhook` |
 | Reportes y analytics | **Producción** | `ReporteViajes.tsx`, `ConcesionarioReportes.tsx`, `user-registry-report` |
-| Mensajería interna + WhatsApp | **Producción** | `/mensajes`, `send-whatsapp-*`, `send-internal-bulk` |
+| Mensajería interna | **Activa; entrega real de nuevos flujos pendiente de prueba con sesión** | `/mensajes`, `send-internal-bulk` |
 | Marketplace / productos / pedidos | **Producción pero oculto** (Protocolo 1: foco movilidad) | `/search`, `/mis-productos`, `/gestion-pedidos` |
 | Taxi | **Oculto** (Protocolo 2), código vivo | `TaxiLiveMap`, `taxi_requests` |
 | Domótica, Reportes ciudadanos, TodoCerca TV, Votaciones, SOS, Donar/Extraviados | **Ocultos en UI**, código y tablas activos | `/domotica`, `/reportes-ciudadanos`, `/tv`, `/votaciones`, `/sos/:token` |
@@ -43,7 +43,7 @@ _Generado: 2026-08-08. Fuente: código del repositorio, esquema Supabase (`kijwx
 ### 2.2 Concesionarios y unidades
 - **`proveedores`**: el concesionario (ligado a `profiles.id`), con suscripción.
 - **`unidades_empresa`** (35 columnas): placas, número económico, tipo, capacidad, ruta asignada, chofer activo, estado de suscripción ($400 MXN/unidad).
-- **`choferes_empresa`**: chofer con `invite_token`, `telefono`, `transport_type`; se invita por WhatsApp o inbox interno.
+- **`choferes_empresa`**: chofer con `invite_token`, `telefono`, `transport_type`; se invita por inbox interno.
 - **`asignaciones_chofer`**: `producto_id + chofer_id + unidad_id + fecha` → **una asignación por chofer por día** (política estricta).
 - **`contratos_transporte`** + **`empresas_transporte`** + **`empleados_empresa`**: transporte de personal (maquiladora/shelter), con `turnos` jsonb y `modelo_cobro`.
 - Validación documental de concesionarios: existe (`verificaciones_concesionario`, `documentos_concesionario`, `audit_log_verificacion`) pero **retirada del flujo activo**; solo aplicaría a taxis (ocultos).
@@ -164,11 +164,11 @@ Además: limpieza de códigos expirados (`cleanup_expired_verification_codes`, `
 ### 4.3 Webhooks
 - **Entrantes**: `stripe-webhook-tickets` (`checkout.session.completed` → acredita recarga QaRd / boletos), `stripe-webhook-connect` (`account.updated` → estado de onboarding y CLABE), `flespi-webhook` (posiciones GPS por IMEI), `esp32-conteo-pasajeros` (sensor de puertas).
 - Verificación de firma con `constructEventAsync` (obligatorio en Deno) y secretos `STRIPE_WEBHOOK_SECRET_TICKETS` / `STRIPE_WEBHOOK_SECRET_CONNECT`.
-- **Salientes**: WhatsApp Cloud API (plantillas UTILITY) y SMS Twilio.
+- **Salientes**: correo formal por Resend/Supabase Auth; avisos operativos exclusivamente en mensajes internos.
 
 ### 4.4 Seguridad
 - **Sesión única por usuario**: `active_sessions` + `SingleSessionGate` — la cuenta solo abre en un dispositivo a la vez.
-- **Verificación de dispositivo**: SMS al teléfono del perfil para autorizar móviles/tablets nuevos (`trusted_devices`, `device_verification_codes`, huella en `src/lib/deviceFingerprint.ts`). Escritorio exento.
+- **Verificación de dispositivo**: Correo al email verificado del perfil para autorizar móviles/tablets nuevos (`trusted_devices`, `device_verification_codes`, huella en `src/lib/deviceFingerprint.ts`). Escritorio exento.
 - **CVV dinámico de 4 dígitos** validado en servidor y rotado tras cada transferencia; CVV de 3 dígitos para cobro en comercio validado contra BD (no se acepta otro).
 - **Antifraude**: `intentos_fraude` (27 columnas, con color de severidad), `logs_validacion_qr`, cooldown de 3 min para QR duplicado, alertas solo con chime.
 - **JWT**: Supabase Auth; varias edge functions con `verify_jwt = false` (webhooks e invitaciones públicas) — el resto valida el bearer manualmente.
@@ -176,7 +176,7 @@ Además: limpieza de códigos expirados (`cleanup_expired_verification_codes`, `
 - **Encriptación en reposo de campos sensibles**: **NO EXISTE** más allá del cifrado nativo de Postgres/Supabase. Los CVV están en claro en la BD.
 
 ### 4.5 Secretos configurados
-`STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET_TICKETS`, `STRIPE_WEBHOOK_SECRET_CONNECT`, `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN`, `TWILIO_PHONE_NUMBER`, `FLESPI_TOKEN`, `LOVABLE_API_KEY`, `SUPABASE_*`. Públicas en código: `VITE_SUPABASE_URL`, `VITE_SUPABASE_PUBLISHABLE_KEY`.
+`STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET_TICKETS`, `STRIPE_WEBHOOK_SECRET_CONNECT`, `FLESPI_TOKEN`, `LOVABLE_API_KEY`, `SUPABASE_*`. Públicas en código: `VITE_SUPABASE_URL`, `VITE_SUPABASE_PUBLISHABLE_KEY`.
 
 ### 4.6 Manejo de errores
 - Fallos de pago: Stripe reintenta el webhook; los movimientos se registran solo tras confirmación.
@@ -192,9 +192,9 @@ Además: limpieza de códigos expirados (`cleanup_expired_verification_codes`, `
 1. `/auth` → teléfono con **`<PhoneInput>`** (bandera + prefijo, obligatorio), contraseña, nombre, país/estado/municipio (`GeographySelector`).
 2. Supabase Auth crea el usuario → trigger `handle_new_user` crea `public.profiles` (y lo recrea si falta).
 3. `trg_qard_on_profile_insert` → `qard_ensure_number` asigna el **QaRd de 16 dígitos**; `qard_ensure_wallet` crea la billetera (saldo 0) y el sub-QR **00** con sus CVV.
-4. `send-verification-sms` / `verify-phone-code` (Twilio) marcan `phone_verified`.
+4. `send-verification-email` / `verify-email-code` verifican el correo del registro.
 5. `send_system_welcome_message` manda el mensaje de bienvenida al inbox interno.
-6. Dispositivos móviles nuevos pasan por `DeviceVerificationGate` (SMS) y `SingleSessionGate`.
+6. Dispositivos móviles nuevos pasan por `DeviceVerificationGate` (correo) y `SingleSessionGate`.
 **Tablas tocadas**: `auth.users`, `profiles`, `qard_wallets`, `qard_sub_qr`, `qard_secuencia_municipio`, `phone_verification_codes`, `messages`.
 
 ### B. Recarga (pay-in)
@@ -221,7 +221,7 @@ Además: limpieza de códigos expirados (`cleanup_expired_verification_codes`, `
 4. El pay-out bancario **real** existe solo por **Stripe Connect** en `process-daily-settlements` (transfer diaria/semanal/mensual a la CLABE, con `stripe_transfer_id` en `liquidaciones_diarias`).
 
 ### E. Dispersión corporativa empresa → empleados
-**NO EXISTE.** Lo implementado es distinto: la empresa (`empresas_transporte`) firma un `contrato_transporte` con tarifa por persona; los empleados (`empleados_empresa`) reciben QR revolvente de 7 días por inbox/WhatsApp (`send-employee-invite`, importación masiva CSV: Nombre, Nómina, Depto, Turno, Teléfono) y cada validación se registra en `validaciones_transporte_personal` con deduplicación de 4 h. La empresa paga por corte, no dispersa saldo.
+**NO EXISTE.** Lo implementado es distinto: la empresa (`empresas_transporte`) firma un `contrato_transporte` con tarifa por persona; los empleados (`empleados_empresa`) reciben QR revolvente de 7 días por inbox (`send-employee-invite`, importación masiva CSV: Nombre, Nómina, Depto, Turno, Teléfono) y cada validación se registra en `validaciones_transporte_personal` con deduplicación de 4 h. La empresa paga por corte, no dispersa saldo.
 
 ### F. Alta de concesionario / ruta
 1. Registro como proveedor → `proveedores` + suscripción Stripe ($400/unidad).
@@ -229,7 +229,7 @@ Además: limpieza de códigos expirados (`cleanup_expired_verification_codes`, `
 3. Unidad: `add-private-vehicle` o alta en `unidades_empresa` (placas, económico, capacidad).
 4. Ruta: alta en `productos` con `route_type`; trazado por **KML/KMZ/GPX/GeoJSON** (`save-route-trace`) o **editor manual** (`RouteTraceEditor`: primero waypoints A-B-C ordenados, luego vértices para pegarse a las calles). Las foráneas pueden vincularse al catálogo maestro (`rutas_foraneas_maestras`) con aprobación de admin.
 5. Geocercas de cobro por unidad/ruta con centro, radio y precio (`rpc_unidad_set_geocercas_cobro`, `rpc_producto_set_geocercas_cobro`).
-6. Choferes: invitación por token (WhatsApp o inbox), asignación diaria única.
+6. Choferes: invitación por token (inbox), asignación diaria única.
 
 ---
 
@@ -265,10 +265,8 @@ Además: limpieza de códigos expirados (`cleanup_expired_verification_codes`, `
 | Geocodificación / búsqueda | **Nominatim (OSM)** | gratuito, sin API key |
 | Ruteo por calles | **OSRM público** | usado en trazado y taxi |
 | Distancias / geocercas | **Haversine** propio (SQL + JS) | sin PostGIS |
-| SMS | **Twilio** | verificación de teléfono y de dispositivo |
-| WhatsApp | **Meta Cloud API** (plantillas UTILITY) | envío masivo con delay 0.5 s; en México se omite el "1" |
-| Email | **NO EXISTE** proveedor propio | solo los correos de Supabase Auth |
-| Push | **Service Worker propio** (`public/sw.js`) | sin Firebase/OneSignal |
+| Email | **Resend y Supabase Auth** | verificación, bienvenida y recuperación; reporte ejecutivo por solicitud del dueño |
+| Push | **Aplazado a producción de enero de 2027** | sin Firebase conectado; los avisos quedan en la bandeja interna |
 | GPS trackers | **Flespi.com** por IMEI | `flespi-webhook`, `FLESPI_TOKEN` |
 | Hardware conteo | **ESP32** propio | endpoint dedicado |
 | Almacenamiento | **Supabase Storage** | fotos de productos, documentos |

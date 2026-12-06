@@ -1,0 +1,2 @@
+- Internal messages use one shared inbox provider and database-scoped operational notices; server-stamped message content, participants, scope and read receipts are immutable to prevent cross-thread leaks and edits.
+- Peer chat encryption uses non-extractable per-device Web Crypto keys in IndexedDB and AES-GCM envelopes for registered endpoints; system notices and historical plaintext are explicitly separate, and missing keys never trigger plaintext fallback.

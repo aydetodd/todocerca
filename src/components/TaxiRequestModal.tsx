@@ -350,16 +350,6 @@ export default function TaxiRequestModal({ isOpen, onClose, driver }: TaxiReques
       if (insertedRequest) {
         setPendingRequestId(insertedRequest.id);
         setRequestStatus('pending');
-        
-        // Enviar WhatsApp al conductor
-        try {
-          await supabase.functions.invoke('send-taxi-request-whatsapp', {
-            body: { requestId: insertedRequest.id }
-          });
-          console.log('WhatsApp enviado al conductor');
-        } catch (whatsappError) {
-          console.error('Error enviando WhatsApp al conductor:', whatsappError);
-        }
       }
       
       toast({

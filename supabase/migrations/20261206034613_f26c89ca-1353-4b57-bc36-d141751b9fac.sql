@@ -1,0 +1,2 @@
+ALTER POLICY "Authenticated users read public messaging keys" ON public.messaging_device_keys USING (auth.uid() IS NOT NULL AND coalesce((auth.jwt()->>'is_anonymous')::boolean,false)=false);
+ALTER POLICY "Users register their own public keys" ON public.messaging_device_keys WITH CHECK (user_id=auth.uid() AND coalesce((auth.jwt()->>'is_anonymous')::boolean,false)=false AND public_key->>'kty'='RSA' AND NOT public_key ? 'd');

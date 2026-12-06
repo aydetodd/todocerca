@@ -32,20 +32,6 @@ export const useRegistrationNotifications = () => {
             playClientRegistrationSound();
           }
 
-          // Send WhatsApp welcome message to new user
-          if (newProfile.telefono) {
-            supabase.functions.invoke('send-whatsapp-welcome', {
-              body: {
-                phoneNumber: newProfile.telefono,
-                userName: newProfile.nombre || 'Usuario',
-                userType: newProfile.role || 'cliente',
-                apodo: newProfile.apodo || newProfile.nombre || 'Usuario',
-              }
-            }).then(({ error }) => {
-              if (error) console.error('❌ WhatsApp welcome error:', error);
-              else console.log('✅ WhatsApp welcome sent to', newProfile.telefono);
-            });
-          }
         }
       )
       .subscribe((status) => {

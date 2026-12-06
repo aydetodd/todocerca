@@ -1,3 +1,4 @@
+import { openInternalComposer } from "@/lib/internalCompose";
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
@@ -12,7 +13,7 @@ import { PhoneInput } from "@/components/ui/phone-input";
 import { ArrowLeft, Truck, Package, MessageCircle, ToggleRight, Loader2, ShieldCheck } from "lucide-react";
 import {
   MARCAS_UNIDAD, CONDICIONES, REMOLQUES, DIMENSIONES, LUGARES_CARGA, TEMPERATURAS, TAMANOS,
-  type FleteAnuncio, type FleteTipo, enlaceWhatsAppFlete, tipoContraparteFlete, buscarFletesCompatibles,
+  type FleteAnuncio, type FleteTipo, mensajeContactoFlete, tipoContraparteFlete, buscarFletesCompatibles,
 } from "@/lib/fletes";
 
 import FletesDisponibles from "./FletesDisponibles";
@@ -247,7 +248,7 @@ export default function Fletes({ embedded = false }: { embedded?: boolean }) {
 }
 
 function TarjetaFlete({ a, yoSoy }: { a: FleteAnuncio; yoSoy: FleteTipo }) {
-  const wa = enlaceWhatsAppFlete(a, yoSoy);
+  const contactMessage = mensajeContactoFlete(a, yoSoy);
   const datos = a.tipo === "transportista"
     ? [a.marca && `${a.marca}${a.modelo ? ` ${a.modelo}` : ""}`, a.remolque, a.dimensiones, a.condiciones && `Condiciones ${a.condiciones}`,
        a.ciudad_municipio && `Disponible en ${a.ciudad_municipio}, ${a.ciudad_estado}`,
@@ -260,8 +261,8 @@ function TarjetaFlete({ a, yoSoy }: { a: FleteAnuncio; yoSoy: FleteTipo }) {
         <p className="font-semibold">{a.titulo}</p>
         {a.nombre_contacto && <p className="text-xs text-muted-foreground">{a.nombre_contacto}</p>}
         <ul className="text-sm space-y-0.5">{datos.filter(Boolean).map((d, i) => <li key={i}>• {d}</li>)}</ul>
-        <Button className="w-full" disabled={!wa} onClick={() => wa && window.open(wa, "_blank")}>
-          <MessageCircle className="h-4 w-4 mr-2" /> {wa ? "Contactar por WhatsApp" : "Sin teléfono registrado"}
+        <Button className="w-full" onClick={() => openInternalComposer(contactMessage, undefined, a.user_id)}>
+          <MessageCircle className="h-4 w-4 mr-2" /> Contactar en TodoCerca
         </Button>
       </div>
     </article>
@@ -280,7 +281,7 @@ function FormularioFlete({ tipo, geo, userId, onGuardado }: { tipo: FleteTipo; g
   const guardar = async () => {
     const telDigits = (f.telefono ?? "").replace(/\D/g, "");
     if (telDigits.length < 10) {
-      toast({ title: "Falta tu teléfono", description: "Agrega tu teléfono de contacto para que te escriban por WhatsApp.", variant: "destructive" }); return;
+      toast({ title: "Falta tu teléfono", description: "Agrega tu teléfono de contacto para que te escriban en TodoCerca.", variant: "destructive" }); return;
     }
     let fila: Record<string, unknown>;
     if (tipo === "transportista") {
@@ -339,9 +340,9 @@ function FormularioFlete({ tipo, geo, userId, onGuardado }: { tipo: FleteTipo; g
               onChange={(e, m) => setF((p) => ({ ...p, destino_estado: e, destino_municipio: m }))} />
           </>
         )}
-        <Label>Teléfono de contacto (WhatsApp)</Label>
+        <Label>Teléfono de contacto</Label>
         <PhoneInput value={f.telefono ?? ""} onChange={set("telefono")} placeholder="Ej. 644 123 4567" />
-        <p className="text-xs text-muted-foreground">Por este teléfono te contactan por WhatsApp para acordar el flete.</p>
+        <p className="text-xs text-muted-foreground">Por este teléfono te contactan en TodoCerca para acordar el flete.</p>
         <Label>Nombre de la persona de contacto (opcional)</Label>
         <Input maxLength={80} value={f.nombre_contacto ?? ""} onChange={(e) => set("nombre_contacto")(e.target.value)} placeholder="Ej. Juan Pérez" />
         <Button className="w-full" disabled={guardando} onClick={guardar}>{guardando ? <Loader2 className="h-4 w-4 animate-spin" /> : "Publicar"}</Button>

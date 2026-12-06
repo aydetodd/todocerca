@@ -1,3 +1,4 @@
+import { openInternalComposer } from "@/lib/internalCompose";
 import { useCallback, useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Award, Download, Edit3, Loader2, MessageCircle, Printer, Save, Share2, X } from 'lucide-react';
@@ -239,7 +240,7 @@ export function AddressCertificateControl({ number }: { number: string }) {
     }
   };
 
-  const shareWhatsApp = async () => {
+  const shareInternal = async () => {
     if (!issued) return;
     const file = new File([issued.blob], 'TodoCerca-Certificado-Domicilio.pdf', { type: 'application/pdf' });
     const verifyUrl = `https://todocerca.mx/verificar/domicilio/${issued.token}`;
@@ -252,7 +253,7 @@ export function AddressCertificateControl({ number }: { number: string }) {
       }
     }
     const text = encodeURIComponent(`Certificado de Domicilio TodoCerca · Verificación pública: ${verifyUrl}`);
-    window.open(`https://wa.me/?text=${text}`, '_blank', 'noopener,noreferrer');
+    openInternalComposer(decodeURIComponent(text));
   };
 
   const printPdf = () => {
@@ -321,8 +322,8 @@ export function AddressCertificateControl({ number }: { number: string }) {
                   <Button size="sm" disabled={!issued || loadingPdf} onClick={() => void shareNative()}>
                     <Share2 className="h-4 w-4 mr-1.5" />Compartir
                   </Button>
-                  <Button size="sm" variant="outline" disabled={!issued || loadingPdf} onClick={() => void shareWhatsApp()}>
-                    <MessageCircle className="h-4 w-4 mr-1.5" />WhatsApp
+                  <Button size="sm" variant="outline" disabled={!issued || loadingPdf} onClick={() => void shareInternal()}>
+                    <MessageCircle className="h-4 w-4 mr-1.5" />Mensajes
                   </Button>
                   <Button size="sm" variant="outline" disabled={!issued || loadingPdf} onClick={savePdf}>
                     <Download className="h-4 w-4 mr-1.5" />Guardar

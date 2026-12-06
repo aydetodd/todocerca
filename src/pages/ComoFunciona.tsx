@@ -86,7 +86,7 @@ export default function ComoFunciona() {
             <FeatureCard
               icon={<Phone className="h-5 w-5" />}
               title="Chat por número de teléfono"
-              text="Como WhatsApp: si te doy mi número, me escribes. Con opción de bloquear si es equivocado."
+              text="Si mi teléfono está registrado en TodoCerca, puedes escribirme aquí. Con opción de bloquear si es equivocado."
             />
           </div>
         </section>

@@ -1,3 +1,4 @@
+import { openInternalComposer } from "@/lib/internalCompose";
 import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { QrCode, Share2, Copy, Download, Send, Clock } from "lucide-react";
@@ -83,8 +84,7 @@ export default function GenerarQr() {
           await navigator.share({ title: "QR Boleto Digital", text: shareText });
           shared = true;
         } else {
-          const whatsappUrl = `https://wa.me/?text=${encodeURIComponent(shareText)}`;
-          window.open(whatsappUrl, "_blank");
+          openInternalComposer(shareText);
           shared = true;
         }
       } catch {

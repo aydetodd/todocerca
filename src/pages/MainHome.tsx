@@ -10,6 +10,7 @@ import { BrandIcon } from '@/components/BrandIcon';
 import HomeTerminalPanel from '@/components/qard/HomeTerminalPanel';
 import RefundRequests from '@/components/qard/RefundRequests';
 import RefundClaim from '@/components/qard/RefundClaim';
+import { NotificationBell } from '@/components/NotificationBell';
 
 export default function MainHome() {
   const navigate = useNavigate();
@@ -47,9 +48,10 @@ export default function MainHome() {
     <div className="min-h-screen bg-background pb-40">
       {/* Header simple */}
       <header className="bg-primary/5 border-b border-border">
-        <div className="container mx-auto px-4 py-4 flex items-center justify-center gap-2">
-          <BrandIcon className="h-8 w-8" />
-          <h1 className="text-2xl font-bold text-foreground text-center">TodoCerca</h1>
+        <div className="container mx-auto px-4 py-4 flex items-center justify-between gap-2">
+          <div className="flex items-center gap-2 min-w-0"><BrandIcon className="h-8 w-8" />
+          <h1 className="text-2xl font-bold text-foreground text-center">TodoCerca</h1></div>
+          <NotificationBell />
         </div>
       </header>
 

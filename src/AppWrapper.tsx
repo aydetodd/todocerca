@@ -88,6 +88,8 @@ import Rescate from "./pages/Rescate";
 import { useDeviceVerification } from "@/hooks/useDeviceVerification";
 import { useSingleSession } from "@/hooks/useSingleSession";
 import AttendanceRedirect from "@/components/attendance/AttendanceRedirect";
+import { InternalComposeHost } from '@/components/InternalComposeHost';
+import { UnreadMessagesProvider } from '@/hooks/useUnreadMessages';
 
 // Component to activate global notifications
 const GlobalNotificationsProvider = () => {
@@ -152,9 +154,11 @@ export default function AppWrapper() {
 
   return (
     <QueryClientProvider client={queryClient}>
+      <UnreadMessagesProvider>
       <BrowserRouter>
         {/* Notificaciones globales (pedidos, citas, taxi, registros) */}
         <GlobalNotificationsProvider />
+        <InternalComposeHost />
         {/* Tracking global de ubicación para proveedores */}
         <GlobalProviderTracking />
         {/* Tracking global para grupos (tracking_member_locations) */}
@@ -269,6 +273,7 @@ export default function AppWrapper() {
         <Toaster />
         <Sonner />
       </BrowserRouter>
+      </UnreadMessagesProvider>
     </QueryClientProvider>
   );
 }

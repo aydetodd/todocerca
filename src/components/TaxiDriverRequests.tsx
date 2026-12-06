@@ -273,16 +273,6 @@ export default function TaxiDriverRequests() {
         }
       }
 
-      // Enviar WhatsApp al pasajero
-      try {
-        await supabase.functions.invoke('send-taxi-accepted-whatsapp', {
-          body: { requestId }
-        });
-        console.log('WhatsApp enviado al pasajero');
-      } catch (whatsappError) {
-        console.error('Error enviando WhatsApp al pasajero:', whatsappError);
-      }
-
       toast({
         title: "¡Solicitud aceptada!",
         description: "Tu semáforo cambió a AMARILLO (ocupado). El pasajero ha sido notificado.",

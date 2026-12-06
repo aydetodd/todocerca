@@ -653,7 +653,7 @@ export default function PanelMaquiladora() {
                       {emp.user_id ? (
                         <Badge variant="outline" className="text-[9px] text-green-600 border-green-300">✓</Badge>
                       ) : (
-                        <Button size="sm" variant="ghost" className="h-7 w-7 p-0" title="Enviar invitación WhatsApp"
+                        <Button size="sm" variant="ghost" className="h-7 w-7 p-0" title="Enviar invitación interna"
                           onClick={() => { setInviteEmpleado(emp); setInvitePhone(""); setShowInviteDialog(true); }}>
                           <MessageSquare className="h-3.5 w-3.5 text-green-600" />
                         </Button>
@@ -883,7 +883,7 @@ export default function PanelMaquiladora() {
         </AlertDialogContent>
       </AlertDialog>
 
-      {/* Dialog: WhatsApp Invite */}
+      {/* Dialog: Internal Invite */}
       <Dialog open={showInviteDialog} onOpenChange={setShowInviteDialog}>
         <DialogContent className="max-w-sm">
           <DialogHeader>
@@ -893,7 +893,7 @@ export default function PanelMaquiladora() {
           </DialogHeader>
           <div className="space-y-3">
             <p className="text-sm text-muted-foreground">
-              Enviar invitación por SMS a <strong>{inviteEmpleado?.nombre}</strong> para que descargue la app y vincule su cuenta.
+              Enviar invitación por mensaje interno a <strong>{inviteEmpleado?.nombre}</strong> para que descargue la app y vincule su cuenta.
             </p>
             <div>
               <Label>Número de teléfono</Label>
@@ -922,7 +922,7 @@ export default function PanelMaquiladora() {
                   });
                   if (error) throw error;
                   if (data?.error) throw new Error(data.error);
-                  toast({ title: '✅ Invitación enviada', description: `SMS enviado a +52 ${invitePhone}` });
+                  toast({ title: '✅ Invitación enviada', description: `mensaje interno enviado a +52 ${invitePhone}` });
                   setShowInviteDialog(false);
                 } catch (err: any) {
                   toast({ title: 'Error', description: err.message, variant: 'destructive' });
@@ -931,7 +931,7 @@ export default function PanelMaquiladora() {
                 }
               }}
             >
-              {sendingInvite ? "Enviando..." : "Enviar invitación por SMS"}
+              {sendingInvite ? "Enviando..." : "Enviar invitación por mensaje interno"}
             </Button>
           </div>
         </DialogContent>

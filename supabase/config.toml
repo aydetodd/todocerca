@@ -18,12 +18,6 @@ verify_jwt = false
 [functions.sync-tracking-devices]
 verify_jwt = false
 
-[functions.send-recovery-code]
-verify_jwt = false
-
-[functions.verify-recovery-code]
-verify_jwt = false
-
 [functions.upgrade-to-provider]
 verify_jwt = false
 
@@ -36,12 +30,6 @@ verify_jwt = false
 [functions.send-tracking-invite]
 verify_jwt = false
 
-[functions.send-whatsapp-welcome]
-verify_jwt = false
-
-[functions.send-whatsapp-appointment-update]
-verify_jwt = false
-
 [functions.flespi-webhook]
 verify_jwt = false
 
@@ -51,22 +39,10 @@ verify_jwt = true
 [functions.delete-account]
 verify_jwt = false
 
-[functions.send-taxi-request-whatsapp]
-verify_jwt = false
-
-[functions.send-taxi-accepted-whatsapp]
-verify_jwt = false
-
 [functions.accept-tracking-invitation]
 verify_jwt = false
 
 [functions.accept-link-invitation]
-verify_jwt = false
-
-[functions.send-verification-sms]
-verify_jwt = false
-
-[functions.verify-phone-code]
 verify_jwt = false
 
 [functions.cleanup-ghost-user]
@@ -79,9 +55,6 @@ verify_jwt = false
 verify_jwt = false
 
 [functions.admin-reset-password]
-verify_jwt = false
-
-[functions.send-whatsapp-bulk]
 verify_jwt = false
 
 [functions.send-internal-bulk]

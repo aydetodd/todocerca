@@ -1,3 +1,4 @@
+import { openInternalComposer } from "@/lib/internalCompose";
 import { useState } from 'react';
 import { QRCodeSVG } from 'qrcode.react';
 import { Button } from '@/components/ui/button';
@@ -115,11 +116,11 @@ export default function RouteQRModal({ routeName, inviteToken, triggerLabel = 'Q
               className="w-full bg-green-600 hover:bg-green-700 text-white"
               onClick={() => {
                 const text = encodeURIComponent(`🚌 Sigue mi ruta "${routeName}" en tiempo real: ${url}`);
-                window.open(`https://wa.me/?text=${text}`, '_blank');
+                openInternalComposer(decodeURIComponent(text));
               }}
             >
               <Share2 className="h-4 w-4 mr-2" />
-              Compartir por WhatsApp
+              Compartir en TodoCerca
             </Button>
             <div className="grid grid-cols-2 gap-2">
               <Button variant="outline" onClick={handleDownload}>

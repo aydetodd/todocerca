@@ -1,3 +1,4 @@
+import { openInternalComposer } from "@/lib/internalCompose";
 import React, { useEffect, useRef, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import {
@@ -872,17 +873,7 @@ export default function PanelConcesionario() {
     }
   };
 
-  const handleWhatsAppDocuments = async () => {
-    // Obtener teléfono del super-admin dinámicamente
-    let phone = "526624124381";
-    const { data: adminProfile } = await supabase
-      .from("profiles")
-      .select("telefono")
-      .eq("consecutive_number", 1)
-      .maybeSingle();
-    if (adminProfile?.telefono) {
-      phone = adminProfile.telefono.replace(/[^0-9]/g, "");
-    }
+  const handleInternalDocuments = async () => {
     const message = encodeURIComponent(
       `Hola, soy ${proveedor?.nombre_negocio || proveedor?.nombre || "concesionario"} y quiero enviar mis documentos para verificación:\n\n` +
       `- INE / Identificación Oficial\n` +
@@ -893,7 +884,7 @@ export default function PanelConcesionario() {
       `- Fotografías de unidades\n\n` +
       `ID Proveedor: ${proveedor?.id}`
     );
-    window.open(`https://wa.me/${phone}?text=${message}`, "_blank");
+    openInternalComposer(decodeURIComponent(message), undefined, "00000000-0000-0000-0000-000000000001");
   };
 
   if (authLoading || loading) {

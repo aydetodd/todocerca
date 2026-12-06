@@ -1,3 +1,4 @@
+import { openInternalComposer } from "@/lib/internalCompose";
 import { useEffect, useState } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -194,7 +195,7 @@ export const OrdersManagement = ({ proveedorId, proveedorNombre }: OrdersManagem
     }
   };
 
-  const sendWhatsAppConfirmation = (order: Order) => {
+  const sendInternalConfirmation = (order: Order) => {
     if (!order.cliente_telefono) {
       toast({
         title: 'Sin teléfono',
@@ -223,8 +224,7 @@ export const OrdersManagement = ({ proveedorId, proveedorNombre }: OrdersManagem
       `¡Gracias por tu preferencia! 🙏\n\n` +
       `- ${proveedorNombre}`;
 
-    const whatsappUrl = `https://wa.me/${cleanPhone}?text=${encodeURIComponent(message)}`;
-    window.open(whatsappUrl, '_blank');
+    openInternalComposer(message, cleanPhone);
   };
 
   const updateOrderStep = async (orderId: string, step: 'recibido' | 'impreso' | 'pagado' | 'preparado' | 'entregado', value: boolean) => {
@@ -272,9 +272,9 @@ export const OrdersManagement = ({ proveedorId, proveedorNombre }: OrdersManagem
         description: `El apartado ha sido marcado como ${stepLabels[step]}`,
       });
 
-      // Si es "recibido", enviar confirmación por WhatsApp
+      // Si es "recibido", enviar confirmación en TodoCerca
       if (step === 'recibido' && value) {
-        sendWhatsAppConfirmation(order);
+        sendInternalConfirmation(order);
       }
     } catch (error: any) {
       console.error('Error actualizando paso:', error);

@@ -11,9 +11,7 @@
 - [x] /terminal-chofer aislada con acceso autenticado, controles de dispositivo/sesión, identidad asignada, encendido/apagado directo y recorrido bloqueado mientras opera.
 - [x] Panel diario con conteos QaRd reales, mapa siguiendo GPS y lector continuo sin dinero; reutilizar cobros existentes y aislar familias y motor anterior de viajes. Un apagado con bajadas pendientes se rechaza para no dejar cobros incompletos.
 - [x] Sesiones operativas y reporte del día completo en cada apagado, sin alterar saldos ni documentos QaRd; permisos de escritura heredados cerrados.
-- [x] Preparada plantilla UTILITY de reporte por petición de Martín.
 - [x] 11 pruebas locales y 3 pruebas del motor anterior correctas; prueba SQL reversible de sesiones, dirección, reportes acumulados, reintentos, dueño y privacidad; entrada 375/1280px sin errores ni desbordamiento.
-- [ ] Enviar WhatsApp automático: conexión Twilio rechazada, sin plantilla aprobada ni Content SID. No se enviaron mensajes.
 - [ ] Registrar categorías aplicadas cuando se implementen usuarios con descuentos: hoy solo cobros directos en rutas de cobro directo y cuatro espacios en cero; cobros por tramos no se reclasifican.
 - [ ] Probar encendido/mapa/cámara/cobro desde cuenta de chofer real: Supabase externo no permite sesión administrada; no hay verificación autenticada de extremo a extremo ni bloqueo del navegador Fully Kiosk en dispositivo físico.
 ## Documento QaRd y domicilio
@@ -61,7 +59,6 @@
 - [x] Avisos de buzón existentes y numeración de parciales con restante en pantalla, CSV y PDF.
 - [x] 25 pruebas locales y comprobación SQL sobre cobros reales con reversión completa: cancelación, timeout, disputa, retención, admin, límites, fondos, idempotencia y cobro intacto.
 - [ ] Push con app cerrada: falta conectar/configurar Firebase web; el sistema actual solo avisa mientras la app permanece abierta.
-- [ ] WhatsApp automático: falta plantilla UTILITY aprobada y su identificación; eventos guardados, envío aún no habilitado.
 - [ ] Prueba completa en pantalla con cuenta real: Supabase externo no permite sesión de prueba administrada; publicación y avisos anteriores siguen pendientes.
 ## Devoluciones autorizadas por el negocio
 - [x] Solicitud desde el pago original con motivo; autorización completa/parcial o rechazo del dueño; inicio directo desde el cobro y revisión en Gestionar mi empresa.
@@ -93,7 +90,7 @@
 - [x] Separar saldo empresarial y personal en terminales, pagos y estados de cuenta; instantánea de terminal solo devuelve fondos empresariales, espejo tarjeta 01 y libros coherentes.
 - [x] CVV-3 para ambos pagos con QR; CVV-4 obligatorio y rotativo para transferencias recibidas, sin revelar el nuevo código al remitente.
 - [x] Carpetas expandibles en QaRd y confirmación e.firma persistente antes de regresar; actualizar identidad y tarjeta sin desmontar el mensaje.
-- [x] Terminales con activación exclusiva por teléfono, eliminación confirmada e invitación WhatsApp/app; aceptación no reemplaza una terminal activa.
+- [x] Terminales con activación exclusiva por teléfono, eliminación confirmada e invitación interna; aceptación no reemplaza una terminal activa.
 - [x] Apagar Empresarial de Martín para revalidación sin borrar saldos; consulta confirmó Empresarial $0.00, Personal $2,687.06 y estado revalidation. 44 pruebas correctas y compilación correcta.
 - [ ] Probar pagos, terminales, coincidencia RFC y presentación móvil con sesión/documentos reales: Supabase externo sin sesión disponible; la visita local no mostró la pantalla privada. No se ejecutaron pagos reales ni se provocó un error artificial.
 - [ ] Revisar avisos de seguridad anteriores a esta petición (354 hallazgos): fuera del alcance de estos cambios.
@@ -158,11 +155,11 @@
 - [ ] Probar selección y activación con la cuenta de Martin: Supabase externo sin sesión autenticada disponible.
 - [x] Quitar foto de creación y edición estándar, conservando flujos especiales.
 - [x] Mostrar tarjetas de gestión con nombre, precio, descripción, stock, estado y acciones.
-- [x] Quitar imágenes estándar del catálogo público y búsqueda; conservar carrito y WhatsApp.
+- [x] Quitar imágenes estándar del catálogo público y búsqueda; conservar carrito y contacto interno.
 - [x] Verificar apertura de búsqueda sin errores y compilación correcta.
 - [ ] Probar creación/edición con una cuenta real: sesión autenticada no disponible en este proyecto externo.
 - [ ] Publicar: la configuración impide publicar desde el asistente; requiere Publicar → Actualizar del usuario.# Fletes
-- [x] Etapa 1: registro con RFC (Verificamex SAT), categoría, formularios, Mis Disponibles, circuito cerrado, WhatsApp, apagado a 30 días.
+- [x] Etapa 1: registro con RFC (Verificamex SAT), categoría, formularios, Mis Disponibles, circuito cerrado, contacto interno, apagado a 30 días.
 - [ ] Etapa 2: Rastreo Efímero $100 y calificaciones bidireccionales — espera confirmación de Martín.
 - [ ] Probar Fletes con cuenta real: Supabase externo sin sesión autenticada disponible.
 
@@ -172,7 +169,6 @@
 - [x] `/terminal-asistencia` independiente: seis acciones, cámara continua, marco único, aviso fijo, sonidos, sugerencia anulable, reintento idempotente, GPS real y QR de lotes.
 - [x] `/asistencia` desde Gestionar mi empresa: turnos/días laborables, descanso/regreso automático derivado de horarios sin cron, marcas en vivo, campo, faltas solo en días programados, reportes por fechas, Excel/CSV, puntualidad y tiempo posterior al turno; historial captura nombre/puesto/turno al marcar.
 - [ ] Activación $50 y CFDI Detecno: bloqueada hasta contratar y conectar el servicio; no se descontó dinero ni se emitieron facturas simuladas.
-- [ ] WhatsApp de cierre 19:00 y alertas: conexión y plantilla aprobada necesarias.
 - [x] 45 pruebas locales (26 asistencia y 19 chofer), prueba SQL reversible de reglas/permisos/historial sin datos retenidos; revisión aislada móvil/escritorio con cámara QR, Excel y PDF. Compilación correcta; linter sigue con los 367 avisos anteriores, ninguno nuevo de asistencia.
 - [ ] Flujo de extremo a extremo con cuenta real y revocación entre teléfonos: no disponible sesión administrada para Supabase externo; las pruebas visuales aisladas no equivalen a esta comprobación.
 - [ ] GPS continuo con pantalla apagada: no posible garantizarlo en navegador; requiere aplicación nativa y permisos/servicio de ubicación. Registros remotos actuales son puntos al escanear, no seguimiento continuo.
@@ -180,9 +176,11 @@
 - [x] Detecno no contratado (confirmado por Martín): primera activación pendiente sin descontar $50; vínculos personales operativos sin costo.
 
 ## Comunicaciones exclusivas (solicitud actual)
-- [ ] Eliminar envíos, enlaces, funciones desplegadas y secretos de canales retirados.
-- [ ] Redirigir avisos operativos a mensajes internos y conservar correo formal.
-- [ ] Proteger mensajes, lectura e historia; implementar cifrado entre usuarios.
+- [x] Retirar canales del código activo, enlaces, nueve servicios desplegados y tres secretos; migraciones históricas conservadas sin reescribir.
+- [x] Avisos internos de asistencia/descanso/reportes, citas, apartados e invitaciones; bienvenida y reporte ejecutivo formal por correo, recuperación existente conservada.
+- [x] Proteger contenido/fechas/lectura, hilos y ámbito empresarial; nuevos chats privados cifrados sin alternativa en texto plano.
+- [ ] Cifrado integral de avisos automáticos y recuperación de claves: requiere definir emisión y recuperación compatibles antes de producción; no se afirma completado.
 - [ ] Firebase/push web y Capacitor aplazados por Martín a producción en enero; no solicitar JSON.
-- [ ] Campana superior con contador real y bandeja persistente para avisos de asistencia, descanso y reportes.
-- [ ] Auditoría, documentación y pruebas; registrar bloqueos externos.
+- [x] Campana superior y bandeja persistente con pestaña Avisos; contador agregado y sincronización compartida.
+- [ ] Prueba real de dos cuentas, contador/lectura/revocación y entrega de correo: bloqueada por sesión externa no disponible y acceso a las bandejas reales.
+- [x] Auditoría activa sin residuos, documentación, 49 pruebas locales, SQL reversible, tres rechazos 401 y revisión 390/1280px sin sesión; límites detallados en COMMUNICATIONS.md.

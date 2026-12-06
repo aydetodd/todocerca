@@ -1,3 +1,4 @@
+import { NotificationBell } from '@/components/NotificationBell';
 import { ThemeToggle } from '@/components/ThemeToggle';
 import { formatQardNumber } from "@/lib/qardFormat";
 import { useEffect, useMemo, useState } from "react";
@@ -445,6 +446,7 @@ const Dashboard = () => {
             </div>
 
             <div className="flex items-center gap-2 flex-wrap">
+              <NotificationBell />
               <ThemeToggle />
               {/* Semáforo arriba */}
               <StatusControl />

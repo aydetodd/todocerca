@@ -3866,8 +3866,12 @@ export type Database = {
           is_panic: boolean | null
           is_read: boolean | null
           message: string
+          notice_key: string | null
+          read_at: string | null
           receiver_id: string | null
           sender_id: string
+          source_company_id: string | null
+          thread_key: string | null
         }
         ComputedFields: never
         Insert: {
@@ -3876,8 +3880,12 @@ export type Database = {
           is_panic?: boolean | null
           is_read?: boolean | null
           message: string
+          notice_key?: string | null
+          read_at?: string | null
           receiver_id?: string | null
           sender_id: string
+          source_company_id?: string | null
+          thread_key?: string | null
         }
         Update: {
           created_at?: string | null
@@ -3885,8 +3893,34 @@ export type Database = {
           is_panic?: boolean | null
           is_read?: boolean | null
           message?: string
+          notice_key?: string | null
+          read_at?: string | null
           receiver_id?: string | null
           sender_id?: string
+          source_company_id?: string | null
+          thread_key?: string | null
+        }
+        Relationships: []
+      }
+      messaging_device_keys: {
+        Row: {
+          created_at: string
+          id: string
+          public_key: NonNullable<Json>
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          id?: string
+          public_key: NonNullable<Json>
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          public_key?: NonNullable<Json>
+          user_id?: string
         }
         Relationships: []
       }
@@ -5459,11 +5493,11 @@ export type Database = {
           id: string
           last_error: string | null
           message: string
+          notification_status: string
           provider_id: string | null
           recipient_id: string
           request_id: string
           updated_at: string
-          whatsapp_status: string
         }
         ComputedFields: never
         Insert: {
@@ -5473,11 +5507,11 @@ export type Database = {
           id?: string
           last_error?: string | null
           message: string
+          notification_status?: string
           provider_id?: string | null
           recipient_id: string
           request_id: string
           updated_at?: string
-          whatsapp_status?: string
         }
         Update: {
           attempts?: number
@@ -5486,11 +5520,11 @@ export type Database = {
           id?: string
           last_error?: string | null
           message?: string
+          notification_status?: string
           provider_id?: string | null
           recipient_id?: string
           request_id?: string
           updated_at?: string
-          whatsapp_status?: string
         }
         Relationships: [
           {
@@ -7232,32 +7266,32 @@ export type Database = {
           created_at: string
           id: string
           jornada_date: string
+          notification_status: string
           owner_id: string
           report: NonNullable<Json>
           session_id: string
           updated_at: string
-          whatsapp_status: string
         }
         ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
           jornada_date: string
+          notification_status?: string
           owner_id: string
           report: NonNullable<Json>
           session_id: string
           updated_at?: string
-          whatsapp_status?: string
         }
         Update: {
           created_at?: string
           id?: string
           jornada_date?: string
+          notification_status?: string
           owner_id?: string
           report?: NonNullable<Json>
           session_id?: string
           updated_at?: string
-          whatsapp_status?: string
         }
         Relationships: [
           {
@@ -9216,6 +9250,10 @@ export type Database = {
         Args: { _code: string; _company: string }
         Returns: Json
       }
+      attendance_refresh_notices: {
+        Args: Record<PropertyKey, never>
+        Returns: undefined
+      }
       attendance_report_page: {
         Args: { _company: string; _from: string; _page?: number; _to: string }
         Returns: Json
@@ -9232,6 +9270,10 @@ export type Database = {
       auth_user_id_by_email: { Args: { _email: string }; Returns: string }
       canjear_codigo_proveedor: {
         Args: { _codigo: string; _tipo: string }
+        Returns: Json
+      }
+      create_internal_tracking_invite: {
+        Args: { _group: string; _nickname: string; _phone: string }
         Returns: Json
       }
       cuenta_esta_bloqueada: { Args: { _user_id: string }; Returns: boolean }
@@ -9582,6 +9624,16 @@ export type Database = {
       link_producto_to_ruta_maestra: {
         Args: { _maestra_id: string; _producto_id: string }
         Returns: string
+      }
+      messaging_inbox: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          last_message: string
+          last_message_time: string
+          sender_apodo: string
+          sender_id: string
+          unread_count: number
+        }[]
       }
       normalize_phone: { Args: { phone: string }; Returns: string }
       normalize_route_name: { Args: { _nombre: string }; Returns: string }

@@ -1,0 +1,1 @@
+- Formal mail is server-authenticated and provider-idempotent; executive reports resolve the company owner and verified recipient on the server instead of accepting a caller-selected address.

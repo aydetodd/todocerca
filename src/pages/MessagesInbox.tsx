@@ -1,4 +1,5 @@
-import { useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
+import { useEffect, useState } from 'react';
 import { GlobalHeader } from '@/components/GlobalHeader';
 
 import { useUnreadMessages } from '@/hooks/useUnreadMessages';
@@ -22,12 +23,15 @@ const MessagesInbox = () => {
     id: string;
     name: string;
   } | null>(null);
+  const [searchParams] = useSearchParams();
+  const [tab, setTab] = useState(searchParams.get('tab') === 'notices' ? 'notices' : 'chats');
+  useEffect(() => { if (searchParams.get('tab') === 'notices') setTab('notices'); }, [searchParams]);
   const [phoneSearch, setPhoneSearch] = useState('');
   const [searching, setSearching] = useState(false);
 
   const handleOpenChat = (senderId: string, senderName: string) => {
     // Mark messages as read when opening the chat
-    markAsRead(senderId);
+
     setSelectedChat({ id: senderId, name: senderName });
   };
 
@@ -59,16 +63,17 @@ const MessagesInbox = () => {
   };
 
   return (
-    <div className="min-h-screen bg-background pb-20">
+    <div className="min-h-screen bg-background pb-40">
       <GlobalHeader title="Mensajes" />
 
       <div className="container mx-auto px-4 py-4">
-        <Tabs defaultValue="chats" className="w-full">
-          <TabsList className="grid w-full grid-cols-2 mb-4">
+        <Tabs value={tab} onValueChange={setTab} className="w-full">
+          <TabsList className="grid w-full grid-cols-3 mb-4">
             <TabsTrigger value="chats" className="flex items-center gap-2">
               <MessageCircle className="h-4 w-4" />
               Chats
             </TabsTrigger>
+            <TabsTrigger value="notices">Avisos</TabsTrigger>
             <TabsTrigger value="contacts" className="flex items-center gap-2">
               <Users className="h-4 w-4" />
               Contactos
@@ -155,6 +160,10 @@ const MessagesInbox = () => {
                 </div>
               </ScrollArea>
             )}
+          </TabsContent>
+
+          <TabsContent value="notices">
+            {loadingConversations ? <p className="text-muted-foreground">Cargando avisos…</p> : conversations.filter(c => c.sender_id === SYSTEM_USER_ID).length === 0 ? <p className="text-muted-foreground py-8">No hay avisos guardados.</p> : conversations.filter(c => c.sender_id === SYSTEM_USER_ID).map(c => <Button key={c.id} variant="outline" className="w-full h-auto min-h-20 items-start justify-start text-left whitespace-normal p-4" onClick={() => handleOpenChat(SYSTEM_USER_ID, 'TodoCerca')}><ShieldCheck className="h-5 w-5 mr-3 shrink-0"/><span className="min-w-0 flex-1"><strong className="block">Avisos de TodoCerca {c.unread_count > 0 && `· ${c.unread_count} sin leer`}</strong><span className="block font-normal text-muted-foreground break-words">{c.last_message}</span></span></Button>)}
           </TabsContent>
 
           <TabsContent value="contacts">

@@ -1,3 +1,4 @@
+import { openInternalComposer } from "@/lib/internalCompose";
 import { useEffect, useRef, useState } from 'react';
 import { Capacitor } from '@capacitor/core';
 import { useNavigate, useSearchParams } from 'react-router-dom';
@@ -67,7 +68,7 @@ const TrackingGPS = () => {
   const [inviteLink, setInviteLink] = useState<string | null>(null);
   const [linkCopied, setLinkCopied] = useState(false);
   const [generatingLink, setGeneratingLink] = useState(false);
-  const [showSmsOption, setShowSmsOption] = useState(false);
+  const [showInternalOption, setShowInternalOption] = useState(false);
 
   // Hook para background tracking - se activa automáticamente cuando isSharing es true
   const { showPermissionGuide, closePermissionGuide } = useBackgroundTracking(isSharing, group?.id || null);
@@ -458,7 +459,7 @@ const TrackingGPS = () => {
 
       toast({
         title: 'Link generado',
-        description: 'Comparte el link por WhatsApp u otro medio',
+        description: 'Comparte el link en TodoCerca u otro medio',
       });
     } catch (error: any) {
       console.error('Error generating link:', error);
@@ -484,10 +485,10 @@ const TrackingGPS = () => {
     }
   };
 
-  const handleShareWhatsApp = () => {
+  const handleShareInternal = () => {
     if (!inviteLink) return;
     const message = `¡Únete a mi grupo de rastreo familiar! Haz clic aquí: ${inviteLink}`;
-    window.open(`https://wa.me/?text=${encodeURIComponent(message)}`, '_blank');
+    openInternalComposer(message);
   };
 
   const handleSubscribe = async () => {
@@ -1129,11 +1130,11 @@ const TrackingGPS = () => {
                   )}
                 </div>
 
-                {/* Opción principal: WhatsApp */}
+                {/* Opción principal: Internal */}
                 <div className="border border-green-500/30 bg-green-500/5 rounded-lg p-4 space-y-3">
                   <div className="flex items-center gap-2">
                     <Link className="h-5 w-5 text-green-600" />
-                    <span className="font-medium">Invitar por WhatsApp</span>
+                    <span className="font-medium">Invitar en TodoCerca</span>
                   </div>
                   
                   <div>
@@ -1169,10 +1170,10 @@ const TrackingGPS = () => {
                         </Button>
                       </div>
                       <Button 
-                        onClick={handleShareWhatsApp} 
+                        onClick={handleShareInternal} 
                         className="w-full bg-green-600 hover:bg-green-700"
                       >
-                        Compartir por WhatsApp
+                        Compartir en TodoCerca
                       </Button>
                     </div>
                   )}
@@ -1181,19 +1182,19 @@ const TrackingGPS = () => {
                 {/* Toggle para mostrar opción alternativa */}
                 <button
                   type="button"
-                  onClick={() => setShowSmsOption(!showSmsOption)}
+                  onClick={() => setShowInternalOption(!showInternalOption)}
                   className="w-full text-sm text-muted-foreground hover:text-foreground flex items-center justify-center gap-2 py-2"
                 >
-                  <ChevronDown className={`h-4 w-4 transition-transform ${showSmsOption ? 'rotate-180' : ''}`} />
-                  {showSmsOption ? 'Ocultar otra opción' : 'Enviar invitación por otro método'}
+                  <ChevronDown className={`h-4 w-4 transition-transform ${showInternalOption ? 'rotate-180' : ''}`} />
+                  {showInternalOption ? 'Ocultar otra opción' : 'Enviar invitación por otro método'}
                 </button>
 
-                {/* Opción 2: SMS (oculta por defecto) */}
-                {showSmsOption && (
+                {/* Opción 2: mensaje interno (oculta por defecto) */}
+                {showInternalOption && (
                   <div className="border rounded-lg p-4 space-y-3">
                     <div className="flex items-center gap-2">
                       <UserPlus className="h-5 w-5 text-blue-600" />
-                      <span className="font-medium">Invitación por SMS</span>
+                      <span className="font-medium">Invitación por mensaje interno</span>
                     </div>
 
                     <PhoneInput
@@ -1211,10 +1212,10 @@ const TrackingGPS = () => {
                       disabled={!newMemberName.trim() || !newMemberPhone.trim()}
                     >
                       <UserPlus className="mr-2 h-4 w-4" />
-                      Enviar por SMS
+                      Enviar por mensaje interno
                     </Button>
                     <p className="text-xs text-muted-foreground text-center">
-                      Se enviará un SMS automático con instrucciones
+                      Se enviará un mensaje interno automático con instrucciones
                     </p>
                   </div>
                 )}

@@ -482,7 +482,7 @@ export default function ValidarEvento() {
           <CardContent className="space-y-2">
             {misEventos.length === 0 && (
               <p className="text-sm text-muted-foreground">
-                Aún no tienes invitaciones. Pide al anfitrión que te envíe tu enlace de validador por WhatsApp.
+                Aún no tienes invitaciones. Pide al anfitrión que te envíe tu enlace de validador en TodoCerca.
               </p>
             )}
             {misEventos.map((ev) => (
