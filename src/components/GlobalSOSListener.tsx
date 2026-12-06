@@ -6,6 +6,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Phone, VolumeX, AlertTriangle, X, Navigation, MapPin } from 'lucide-react';
 import { useAuth } from '@/hooks/useAuth';
 import { ErrorBoundary } from '@/components/ErrorBoundary';
+import { showLocalNotification } from '@/lib/webPush';
 
 // Lazy load del mapa para evitar bloqueos
 const SOSMapView = lazy(() => import('./SOSMapView'));
@@ -209,14 +210,13 @@ export const GlobalSOSListener = () => {
           setActiveSOSAlert(alertData);
           alertRef.current = alertData;
 
-          if ('Notification' in window && Notification.permission === 'granted') {
-            new Notification(`🆘 ¡EMERGENCIA! ${senderName}`, {
-              body: 'Necesita ayuda urgente. Toca para ver ubicación.',
-              icon: '/icon-192.png',
-              tag: 'sos-emergency',
-              requireInteraction: true,
-            });
-          }
+          void showLocalNotification({
+            title: `🆘 ¡EMERGENCIA! ${senderName}`,
+            body: 'Necesita ayuda urgente. Toca para ver ubicación.',
+            tag: 'sos-emergency',
+            url: '/mensajes',
+            requireInteraction: true,
+          });
         }
       )
       .subscribe();

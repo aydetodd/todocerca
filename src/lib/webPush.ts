@@ -2,6 +2,7 @@ import { supabase } from '@/integrations/supabase/client';
 import {
   arrayBufferToBase64Url,
   detectPushEnvironment,
+  isAndroidDevice,
   urlBase64ToUint8Array,
   type PushEnvironment,
 } from './webPushHelpers';
@@ -33,6 +34,11 @@ async function getReadyRegistration(): Promise<ServiceWorkerRegistration> {
   let reg = await navigator.serviceWorker.getRegistration('/');
   if (!reg) {
     reg = await navigator.serviceWorker.register('/sw.js', { updateViaCache: 'none' });
+  } else {
+    await reg.update().catch(() => {});
+    if (reg.waiting) {
+      reg.waiting.postMessage({ type: 'SKIP_WAITING' });
+    }
   }
   await navigator.serviceWorker.ready;
   return reg;
@@ -123,6 +129,140 @@ export async function enablePushNotifications(): Promise<{ ok: boolean; reason?:
     return { ok: true };
   } catch (err) {
     return { ok: false, reason: err instanceof Error ? err.message : 'No se pudieron activar los avisos.' };
+  }
+}
+
+export async function resetPushSubscription(): Promise<{ ok: boolean; reason?: string }> {
+  const env = detectPushEnvironment();
+  if (env !== 'supported') {
+    return { ok: false, reason: 'Este navegador no soporta avisos con la app cerrada.' };
+  }
+  if (Notification.permission !== 'granted') {
+    return enablePushNotifications();
+  }
+  try {
+    const reg = await getReadyRegistration();
+    const oldSub = await reg.pushManager.getSubscription();
+    if (oldSub) {
+      const oldEndpoint = oldSub.endpoint;
+      await oldSub.unsubscribe().catch(() => {});
+      await supabase.functions.invoke('web-push', {
+        body: { action: 'unsubscribe', endpoint: oldEndpoint },
+      }).catch(() => {});
+    }
+    await registerBrowserSubscription();
+    return { ok: true };
+  } catch (err) {
+    return { ok: false, reason: err instanceof Error ? err.message : 'No se pudo reconectar este celular.' };
+  }
+}
+
+export interface PushTestResult {
+  status: 'delivered_to_sw' | 'sent_not_received' | 'error';
+  message: string;
+}
+
+export async function sendTestPush(): Promise<PushTestResult> {
+  if (detectPushEnvironment() !== 'supported' || Notification.permission !== 'granted') {
+    return { status: 'error', message: 'Primero activa los avisos en este celular.' };
+  }
+  try {
+    await registerBrowserSubscription();
+    const reg = await getReadyRegistration();
+    const sub = await reg.pushManager.getSubscription();
+    if (!sub?.endpoint) {
+      return { status: 'error', message: 'No se encontró la conexión de avisos de este celular. Toca Reconectar.' };
+    }
+
+    let receivedOnDevice = false;
+    const waitForSw = new Promise<boolean>((resolve) => {
+      const timer = window.setTimeout(() => {
+        navigator.serviceWorker.removeEventListener('message', onMsg);
+        resolve(false);
+      }, 6000);
+      const onMsg = (ev: MessageEvent) => {
+        if (ev.data?.type === 'PUSH_RECEIVED') {
+          receivedOnDevice = true;
+          window.clearTimeout(timer);
+          navigator.serviceWorker.removeEventListener('message', onMsg);
+          resolve(true);
+        }
+      };
+      navigator.serviceWorker.addEventListener('message', onMsg);
+    });
+
+    const { data, error } = await supabase.functions.invoke('web-push', {
+      body: { action: 'test_push', endpoint: sub.endpoint },
+    });
+    if (error || !data?.ok) {
+      return {
+        status: 'error',
+        message: 'No se pudo enviar el aviso de prueba. Toca Reconectar y vuelve a intentar.',
+      };
+    }
+
+    await waitForSw;
+    const android = isAndroidDevice();
+    if (receivedOnDevice) {
+      return {
+        status: 'delivered_to_sw',
+        message: android
+          ? 'El aviso sí llegó a este Android. Si no sonó ni salió arriba, abre Ajustes de Android → Aplicaciones → TodoCerca (y Chrome) → Notificaciones y activa las notificaciones y el sonido.'
+          : 'El aviso de prueba llegó a este celular. Si no lo viste arriba, revisa que No molestar esté apagado y las notificaciones de TodoCerca activas.',
+      };
+    }
+
+    await reg.showNotification('Prueba local en TodoCerca', {
+      body: 'El aviso directo funcionó; si no llegó el de internet, toca Reconectar.',
+      icon: '/icon-192.png',
+      tag: `todocerca-local-test-${Date.now()}`,
+      silent: false,
+    }).catch(() => {});
+
+    return {
+      status: 'sent_not_received',
+      message: android
+        ? 'El servidor envió el aviso pero este Android no lo recibió todavía. Toca Reconectar y revisa en Ajustes → Aplicaciones → Chrome y TodoCerca que Notificaciones y Batería sin restricciones estén activas.'
+        : 'El servidor envió el aviso pero no confirmó llegada. Toca Reconectar y vuelve a probar.',
+    };
+  } catch (err) {
+    return {
+      status: 'error',
+      message: err instanceof Error ? err.message : 'No se pudo probar el aviso.',
+    };
+  }
+}
+
+export async function showLocalNotification(opts: {
+  title: string;
+  body: string;
+  tag: string;
+  url?: string;
+  requireInteraction?: boolean;
+}): Promise<void> {
+  if (typeof window === 'undefined' || !('Notification' in window) || Notification.permission !== 'granted') return;
+  const notificationOptions: NotificationOptions = {
+    body: opts.body,
+    icon: '/icon-192.png',
+    tag: opts.tag,
+    requireInteraction: opts.requireInteraction ?? false,
+    data: { url: opts.url ?? '/mensajes' },
+  };
+  try {
+    if ('serviceWorker' in navigator) {
+      const reg = (await navigator.serviceWorker.getRegistration('/')) ?? (await navigator.serviceWorker.ready.catch(() => undefined));
+      if (reg?.showNotification) {
+        await reg.showNotification(opts.title, notificationOptions);
+        return;
+      }
+    }
+  } catch {
+    // Fall back below for browsers without active SW
+  }
+  try {
+    new Notification(opts.title, notificationOptions);
+  } catch {
+    // Android Chrome forbids direct Notification constructor; SW path above handles it
   }
 }
 

@@ -7,13 +7,12 @@ import { useContacts } from '@/hooks/useContacts';
 import { MessagingPanel } from '@/components/MessagingPanel';
 import ShareContactButton from '@/components/ShareContactButton';
 import { Card, CardContent } from '@/components/ui/card';
-import { ScrollArea } from '@/components/ui/scroll-area';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Button } from '@/components/ui/button';
 import { PhoneInput } from '@/components/ui/phone-input';
 import { MessageCircle, Clock, User, Users, UserPlus, ShieldCheck, Ban, Search, BellRing, CheckCircle2 } from 'lucide-react';
 import { Skeleton } from '@/components/ui/skeleton';
-import { enablePushNotifications, getPushStatus, type PushStatus } from '@/lib/webPush';
+import { enablePushNotifications, getPushStatus, resetPushSubscription, sendTestPush, type PushStatus, type PushTestResult } from '@/lib/webPush';
 import { useToast } from '@/hooks/use-toast';
 
 const SYSTEM_USER_ID = '00000000-0000-0000-0000-000000000001';
@@ -33,6 +32,9 @@ const MessagesInbox = () => {
   const [searching, setSearching] = useState(false);
   const [pushStatus, setPushStatus] = useState<PushStatus | null>(null);
   const [enablingPush, setEnablingPush] = useState(false);
+  const [testingPush, setTestingPush] = useState(false);
+  const [resettingPush, setResettingPush] = useState(false);
+  const [pushFeedback, setPushFeedback] = useState<PushTestResult | null>(null);
 
   useEffect(() => {
     void getPushStatus().then(setPushStatus);
@@ -40,6 +42,7 @@ const MessagesInbox = () => {
 
   const handleEnablePush = async () => {
     setEnablingPush(true);
+    setPushFeedback(null);
     const res = await enablePushNotifications();
     const updated = await getPushStatus();
     setPushStatus(updated);
@@ -48,6 +51,28 @@ const MessagesInbox = () => {
       res.ok
         ? { title: 'Avisos activados', description: 'Este celular avisará cuando llegue un mensaje nuevo.' }
         : { title: 'No se pudieron activar los avisos', description: res.reason, variant: 'destructive' }
+    );
+  };
+
+  const handleTestPush = async () => {
+    setTestingPush(true);
+    setPushFeedback(null);
+    const res = await sendTestPush();
+    setPushFeedback(res);
+    setTestingPush(false);
+  };
+
+  const handleResetPush = async () => {
+    setResettingPush(true);
+    setPushFeedback(null);
+    const res = await resetPushSubscription();
+    const updated = await getPushStatus();
+    setPushStatus(updated);
+    setResettingPush(false);
+    toast(
+      res.ok
+        ? { title: 'Avisos reconectados', description: 'Toca Probar aviso para confirmar que timbra en este celular.' }
+        : { title: 'No se pudo reconectar', description: res.reason, variant: 'destructive' }
     );
   };
 
@@ -85,10 +110,10 @@ const MessagesInbox = () => {
   };
 
   return (
-    <div className="min-h-screen bg-background pb-40">
+    <div className="min-h-screen bg-background pb-40 overflow-x-hidden">
       <GlobalHeader title="Mensajes" />
 
-      <div className="container mx-auto px-4 py-4">
+      <div className="container mx-auto px-3 sm:px-4 py-4 max-w-full overflow-x-hidden">
         {pushStatus && (
           <div className="mb-4">
             {pushStatus.env === 'ios-browser-tab' ? (
@@ -96,9 +121,30 @@ const MessagesInbox = () => {
                 En iPhone, abre <strong className="text-foreground">todocerca.mx</strong> en <strong className="text-foreground">Safari</strong>, toca <strong className="text-foreground">Compartir</strong> y elige <strong className="text-foreground">Agregar a pantalla de inicio</strong> para recibir avisos con la app cerrada.
               </div>
             ) : pushStatus.env === 'supported' && pushStatus.subscribed ? (
-              <div className="flex items-center gap-2 text-xs text-muted-foreground px-1">
-                <CheckCircle2 className="h-4 w-4 text-emerald-600 shrink-0" />
-                <span>Avisos con app cerrada activos en este celular.</span>
+              <div className="space-y-2">
+                <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground px-1">
+                  <div className="flex items-center gap-2 min-w-0">
+                    <CheckCircle2 className="h-4 w-4 text-emerald-600 shrink-0" />
+                    <span>Avisos con app cerrada activos en este celular.</span>
+                  </div>
+                  <div className="flex items-center gap-1.5 shrink-0">
+                    <Button size="sm" variant="outline" className="h-7 px-2.5 text-xs" onClick={handleTestPush} disabled={testingPush || resettingPush}>
+                      {testingPush ? 'Probando…' : 'Probar aviso'}
+                    </Button>
+                    <Button size="sm" variant="ghost" className="h-7 px-2 text-xs" onClick={handleResetPush} disabled={testingPush || resettingPush}>
+                      {resettingPush ? 'Reconectando…' : 'Reconectar'}
+                    </Button>
+                  </div>
+                </div>
+                {pushFeedback && (
+                  <p role="status" className={`rounded-lg border p-2.5 text-xs leading-relaxed ${
+                    pushFeedback.status === 'delivered_to_sw'
+                      ? 'border-emerald-500/40 bg-emerald-500/10 text-foreground'
+                      : 'border-amber-500/40 bg-amber-500/10 text-foreground'
+                  }`}>
+                    {pushFeedback.message}
+                  </p>
+                )}
               </div>
             ) : pushStatus.env === 'supported' && pushStatus.permission === 'denied' ? (
               <div className="rounded-lg border border-destructive/40 bg-destructive/5 p-3 text-sm text-destructive">
@@ -152,21 +198,20 @@ const MessagesInbox = () => {
                 </CardContent>
               </Card>
             ) : (
-              <ScrollArea className="h-[calc(100vh-240px)]">
-                <div className="space-y-2">
+              <div className="space-y-2 w-full max-w-full">
                   {conversations.map((conversation) => {
                     const isSystem = conversation.sender_id === SYSTEM_USER_ID;
                     return (
                       <Card
                         key={conversation.id}
-                        className={`cursor-pointer hover:bg-muted/50 transition-colors ${isSystem ? 'border-green-500/30 bg-green-50/5' : ''}`}
+                        className={`w-full max-w-full overflow-hidden cursor-pointer hover:bg-muted/50 transition-colors ${isSystem ? 'border-green-500/30 bg-green-50/5' : ''}`}
                         onClick={() => handleOpenChat(
                           conversation.sender_id,
                           isSystem ? 'TodoCerca' : conversation.sender_apodo
                         )}
                       >
-                        <CardContent className="p-4">
-                          <div className="flex items-start gap-3">
+                        <CardContent className="p-3.5 sm:p-4">
+                          <div className="flex items-start gap-3 min-w-0">
                             <div className={`w-12 h-12 rounded-full flex items-center justify-center flex-shrink-0 ${
                               isSystem ? 'bg-green-500/20' : 'bg-primary/10'
                             }`}>
@@ -188,12 +233,12 @@ const MessagesInbox = () => {
                                     </span>
                                   )}
                                 </div>
-                                <div className="flex items-center gap-1 text-xs text-muted-foreground shrink-0 ml-2">
+                                <div className="flex items-center gap-1 text-xs text-muted-foreground shrink-0">
                                   <Clock className="h-3 w-3" />
                                   {formatTime(conversation.last_message_time)}
                                 </div>
                               </div>
-                              <p className="text-sm text-muted-foreground line-clamp-2">
+                              <p className="text-sm text-muted-foreground line-clamp-2 break-words">
                                 {conversation.last_message}
                               </p>
                             </div>
@@ -209,8 +254,7 @@ const MessagesInbox = () => {
                       </Card>
                     );
                   })}
-                </div>
-              </ScrollArea>
+              </div>
             )}
           </TabsContent>
 
@@ -270,17 +314,16 @@ const MessagesInbox = () => {
                 </CardContent>
               </Card>
             ) : (
-              <ScrollArea className="h-[calc(100vh-360px)]">
-                <div className="space-y-2">
+              <div className="space-y-2 w-full max-w-full">
                   {contacts.map((contact) => {
                     const displayName = contact.nickname || contact.profile?.apodo || contact.profile?.nombre || 'Usuario';
                     return (
                       <Card
                         key={contact.id}
-                        className={`transition-colors ${contact.blocked ? 'opacity-50' : 'hover:bg-muted/50'}`}
+                        className={`w-full max-w-full overflow-hidden transition-colors ${contact.blocked ? 'opacity-50' : 'hover:bg-muted/50'}`}
                       >
-                        <CardContent className="p-4">
-                          <div className="flex items-center gap-3">
+                        <CardContent className="p-3.5 sm:p-4">
+                          <div className="flex items-center gap-3 min-w-0">
                             <div
                               className="flex items-center gap-3 flex-1 min-w-0 cursor-pointer"
                               onClick={() => {
@@ -324,8 +367,7 @@ const MessagesInbox = () => {
                       </Card>
                     );
                   })}
-                </div>
-              </ScrollArea>
+              </div>
             )}
           </TabsContent>
 

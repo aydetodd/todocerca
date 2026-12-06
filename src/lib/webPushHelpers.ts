@@ -33,3 +33,12 @@ export function detectPushEnvironment(
   if (hasApis) return 'supported';
   return 'unsupported';
 }
+
+export function isAndroidDevice(ua = typeof navigator !== 'undefined' ? navigator.userAgent : ''): boolean {
+  return /Android/i.test(ua);
+}
+
+export function buildMessageNotificationTag(messageId?: string | null, isPanic = false): string {
+  if (isPanic) return 'todocerca-sos';
+  return messageId ? `todocerca-msg-${messageId}` : 'todocerca-msg';
+}

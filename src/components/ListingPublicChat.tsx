@@ -8,6 +8,7 @@ import { formatDistanceToNow } from 'date-fns';
 import { es } from 'date-fns/locale';
 import { toast } from 'sonner';
 import { playMessageSound } from '@/lib/sounds';
+import { showLocalNotification } from '@/lib/webPush';
 
 interface Comment {
   id: string;
@@ -163,10 +164,10 @@ export function ListingPublicChat({
             playNotificationSound();
 
             // Show system notification if owner
-            if (isOwner && 'Notification' in window && Notification.permission === 'granted') {
-              new Notification(`Nuevo comentario en: ${listingTitle}`, {
+            if (isOwner) {
+              void showLocalNotification({
+                title: `Nuevo comentario en: ${listingTitle}`,
                 body: newComment.message,
-                icon: '/icon-192.png',
                 tag: 'listing-comment',
               });
             }

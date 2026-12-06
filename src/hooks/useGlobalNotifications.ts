@@ -2,7 +2,8 @@ import { useEffect, useRef } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { playOrderSound, playAppointmentSound, playHailSound, playMessageSound, startTaxiAlertLoop, stopAlertLoop, unlockNotificationAudio } from '@/lib/sounds';
 import { useToast } from '@/hooks/use-toast';
-import { syncExistingPushSubscription } from '@/lib/webPush';
+import { showLocalNotification, syncExistingPushSubscription } from '@/lib/webPush';
+import { buildMessageNotificationTag } from '@/lib/webPushHelpers';
 
 /**
  * Hook global para notificaciones de:
@@ -198,7 +199,7 @@ export const useGlobalNotifications = () => {
             const isHailMessage = msg.message?.includes('¡PARADA DE TAXI!');
             const isPanic = msg.is_panic === true;
             const isFromSystem = msg.sender_id === '00000000-0000-0000-0000-000000000001';
-            const tag = `todocerca-msg-${msg.sender_id || 'system'}`;
+            const tag = buildMessageNotificationTag(msg.id, isPanic);
             
             console.log('🔔 [GlobalNotifications] Mensaje recibido:', {
               isHail: isHailMessage,
@@ -217,14 +218,13 @@ export const useGlobalNotifications = () => {
                 duration: 15000,
               });
 
-              if ('Notification' in window && Notification.permission === 'granted') {
-                new Notification('🖐️ ¡PARADA VIRTUAL!', {
-                  body: 'Un usuario te está haciendo la parada. Detente para atender la solicitud.',
-                  icon: '/icon-192.png',
-                  tag: 'taxi-hail',
-                  requireInteraction: true
-                });
-              }
+              void showLocalNotification({
+                title: '🖐️ ¡PARADA VIRTUAL!',
+                body: 'Un usuario te está haciendo la parada. Detente para atender la solicitud.',
+                tag: 'taxi-hail',
+                url: '/mensajes',
+                requireInteraction: true,
+              });
             } else if (!isPanic) {
               // Mensaje normal de chat interno — alerta con voz TTS
               console.log('💬 [GlobalNotifications] Mensaje normal recibido, reproduciendo alerta con voz');
@@ -235,23 +235,13 @@ export const useGlobalNotifications = () => {
                 duration: 8000,
               });
 
-              if (document.visibilityState === 'hidden' && 'Notification' in window && Notification.permission === 'granted') {
-                if ('serviceWorker' in navigator && navigator.serviceWorker.controller) {
-                  navigator.serviceWorker.controller.postMessage({
-                    type: 'SHOW_NOTIFICATION',
-                    title: '💬 Nuevo mensaje en TodoCerca',
-                    body: 'Toca para abrir tus mensajes en TodoCerca.',
-                    tag,
-                    url: '/mensajes',
-                  });
-                } else {
-                  new Notification('💬 Nuevo mensaje en TodoCerca', {
-                    body: 'Toca para abrir tus mensajes en TodoCerca.',
-                    icon: '/icon-192.png',
-                    tag,
-                    requireInteraction: true
-                  });
-                }
+              if (document.visibilityState === 'hidden') {
+                void showLocalNotification({
+                  title: '💬 Nuevo mensaje en TodoCerca',
+                  body: 'Toca para abrir tus mensajes en TodoCerca.',
+                  tag,
+                  url: '/mensajes',
+                });
               }
             }
           }

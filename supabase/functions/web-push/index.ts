@@ -92,6 +92,11 @@ const NotifyMessageSchema = z.object({
   receiver_id: z.string().uuid(),
 });
 
+const TestPushSchema = z.object({
+  action: z.literal('test_push'),
+  endpoint: z.string().url().max(2048).optional(),
+});
+
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: corsHeaders });
 
@@ -275,7 +280,7 @@ Deno.serve(async (req) => {
           ? 'Abre TodoCerca de inmediato.'
           : 'Toca para abrir tus mensajes en TodoCerca.',
         url: '/mensajes',
-        tag: msg.is_panic ? 'todocerca-sos' : `todocerca-msg-${msg.sender_id ?? 'system'}`,
+        tag: msg.is_panic ? 'todocerca-sos' : `todocerca-msg-${msg.id}`,
       });
 
       let sent = 0;
@@ -308,6 +313,66 @@ Deno.serve(async (req) => {
       }
 
       return json({ ok: true, sent, failed, pruned: staleIds.length });
+    }
+
+    if (action === 'test_push') {
+      const user = await getAuthUser();
+      if (!user) return json({ error: 'No autenticado' }, 401);
+      const parsed = TestPushSchema.safeParse(body);
+      if (!parsed.success) return json({ error: 'Solicitud inválida' }, 400);
+
+      let query = admin
+        .from('push_subscriptions')
+        .select('id,endpoint,p256dh,auth')
+        .eq('user_id', user.id);
+      if (parsed.data.endpoint) {
+        query = query.eq('endpoint', parsed.data.endpoint);
+      }
+      const { data: subs } = await query;
+      if (!subs || subs.length === 0) {
+        return json({ ok: false, sent: 0, failed: 0, pruned: 0, reason: 'no_subscription' });
+      }
+
+      const payload = JSON.stringify({
+        title: 'Prueba de aviso en TodoCerca',
+        body: 'Si ves esto, este celular ya puede avisarte aunque la app esté cerrada.',
+        url: '/mensajes',
+        tag: `todocerca-test-${Date.now()}`,
+      });
+
+      let sent = 0;
+      let failed = 0;
+      let lastStatusCode: number | null = null;
+      const staleIds: string[] = [];
+
+      await Promise.all(
+        subs.map(async (sub) => {
+          try {
+            const res = await webpush.sendNotification(
+              { endpoint: sub.endpoint, keys: { p256dh: sub.p256dh, auth: sub.auth } },
+              payload,
+              { TTL: 300, urgency: 'high' },
+            );
+            lastStatusCode = res.statusCode;
+            sent++;
+          } catch (err: unknown) {
+            const statusCode = (err as { statusCode?: number })?.statusCode ?? null;
+            lastStatusCode = statusCode;
+            if (statusCode === 404 || statusCode === 410) {
+              staleIds.push(sub.id);
+            } else {
+              failed++;
+              console.error('[web-push] test_push failed:', statusCode ?? err);
+            }
+          }
+        }),
+      );
+
+      if (staleIds.length > 0) {
+        await admin.from('push_subscriptions').delete().in('id', staleIds);
+      }
+
+      return json({ ok: sent > 0, sent, failed, pruned: staleIds.length, statusCode: lastStatusCode });
     }
 
     return json({ error: 'Acción no reconocida' }, 400);

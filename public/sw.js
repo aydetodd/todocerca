@@ -1,7 +1,7 @@
 // Service Worker (PWA)
 // NOTE: Avoid caching Vite /src modules or JS chunks to prevent mixed-version React runtime (black screen).
 
-const CACHE_NAME = 'todocerca-v41-web-push';
+const CACHE_NAME = 'todocerca-v42-web-push';
 
 const PRECACHE_URLS = [
   '/',
@@ -110,16 +110,26 @@ self.addEventListener('message', (event) => {
     self.skipWaiting();
   }
 
+  if (event.data && event.data.type === 'GET_SW_VERSION') {
+    const reply = { type: 'SW_VERSION', version: CACHE_NAME, pushReady: true };
+    if (event.ports && event.ports[0]) {
+      event.ports[0].postMessage(reply);
+    } else if (event.source && 'postMessage' in event.source) {
+      event.source.postMessage(reply);
+    }
+    return;
+  }
+
   if (event.data && event.data.type === 'SHOW_NOTIFICATION') {
     const { title, body, tag, url } = event.data;
     self.registration.showNotification(title, {
       body,
       icon: '/icon-192.png',
-      badge: '/icon-192.png',
       tag: tag || 'message',
       renotify: true,
-      vibrate: [200, 100, 200],
-      requireInteraction: true,
+      silent: false,
+      timestamp: Date.now(),
+      vibrate: [300, 100, 300, 100, 300],
       data: { url: url || '/mensajes' },
       actions: [{ action: 'open', title: 'Abrir' }],
     });
@@ -150,15 +160,29 @@ self.addEventListener('push', (event) => {
   }
 
   event.waitUntil(
-    self.registration.showNotification(payload.title, {
-      body: payload.body,
-      icon: '/icon-192.png',
-      badge: '/icon-192.png',
-      tag: payload.tag,
-      renotify: true,
-      vibrate: [250, 100, 250],
-      data: { url: payload.url },
-    })
+    Promise.all([
+      self.registration.showNotification(payload.title, {
+        body: payload.body,
+        icon: '/icon-192.png',
+        tag: payload.tag,
+        renotify: true,
+        silent: false,
+        timestamp: Date.now(),
+        vibrate: [300, 100, 300, 100, 300],
+        data: { url: payload.url },
+        actions: [{ action: 'open', title: 'Abrir' }],
+      }),
+      clients.matchAll({ type: 'window', includeUncontrolled: true }).then((windowClients) => {
+        for (const client of windowClients) {
+          client.postMessage({
+            type: 'PUSH_RECEIVED',
+            title: payload.title,
+            tag: payload.tag,
+            at: Date.now(),
+          });
+        }
+      }),
+    ])
   );
 });
 

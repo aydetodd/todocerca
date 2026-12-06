@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import { strict as assert } from 'node:assert';
-import { detectPushEnvironment, urlBase64ToUint8Array } from './webPushHelpers';
+import { buildMessageNotificationTag, detectPushEnvironment, isAndroidDevice, urlBase64ToUint8Array } from './webPushHelpers';
 
 test('detecta navegador iPhone fuera de pantalla de inicio para mostrar guía de Safari', () => {
   const iphoneChrome = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) CriOS/129.0 Mobile/15E148 Safari/604.1';
@@ -24,4 +24,16 @@ test('convierte llave VAPID base64url de 65 bytes sin alterar el encabezado 0x04
   const bytes = urlBase64ToUint8Array(key);
   assert.equal(bytes.length, 65);
   assert.equal(bytes[0], 0x04);
+});
+
+test('genera una etiqueta única por mensaje para que Android no suprima avisos seguidos', () => {
+  assert.equal(buildMessageNotificationTag('msg-1', false), 'todocerca-msg-msg-1');
+  assert.equal(buildMessageNotificationTag('msg-2', false), 'todocerca-msg-msg-2');
+  assert.notEqual(buildMessageNotificationTag('msg-1', false), buildMessageNotificationTag('msg-2', false));
+  assert.equal(buildMessageNotificationTag('msg-1', true), 'todocerca-sos');
+});
+
+test('distingue Android de iPhone para mostrar las instrucciones correctas de ajustes', () => {
+  assert.equal(isAndroidDevice('Mozilla/5.0 (Linux; Android 15; Z2473) Chrome/158.0.0.0 Mobile Safari/537.36'), true);
+  assert.equal(isAndroidDevice('Mozilla/5.0 (iPhone; CPU iPhone OS 18_7 like Mac OS X) Safari/604.1'), false);
 });
