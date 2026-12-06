@@ -17,7 +17,8 @@ export const useRealtimeMessages = (receiverId?: string) => {
   const [loading, setLoading] = useState(true);
   const [pages, setPages] = useState(1);
   const [hasOlder, setHasOlder] = useState(false);
-  useEffect(() => setPages(1), [receiverId]);
+  const [sendError, setSendError] = useState('');
+  useEffect(() => { setPages(1); setSendError(''); }, [receiverId]);
   const { toast } = useToast();
   useEffect(() => {
     setMessages([]);
@@ -56,14 +57,21 @@ export const useRealtimeMessages = (receiverId?: string) => {
     return () => { active = false; if (channel) void supabase.removeChannel(channel); };
   }, [receiverId, pages, toast]);
   const sendMessage = async (text: string, target?: string, isPanic = false): Promise<boolean> => {
+    setSendError('');
     try {
       const { data: { user } } = await supabase.auth.getUser();
       if (!user || !target) throw new Error('Selecciona un destinatario e inicia sesión.');
       const message = await secureOutgoingMessage(text, user.id, target);
-      const { error } = await supabase.from('messages').insert({ sender_id: user.id, receiver_id: target, message, is_panic: isPanic });
+      const { data, error } = await supabase.from('messages').insert({ sender_id: user.id, receiver_id: target, message, is_panic: isPanic }).select('*').single();
       if (error) throw error;
+      setMessages(current => current.some(item => item.id === data.id) ? current : [...current, { ...data, message: text, encrypted: message.startsWith(ENCRYPTED_MESSAGE_PREFIX), readable: true }]);
       return true;
-    } catch (error) { toast({ title: 'No se envió el mensaje', description: error instanceof Error ? error.message : 'Intenta de nuevo.', variant: 'destructive' }); return false; }
+    } catch (error) {
+      const description = error instanceof Error ? error.message : 'Intenta de nuevo.';
+      setSendError(description);
+      toast({ title: 'No se envió el mensaje', description, variant: 'destructive' });
+      return false;
+    }
   };
-  return { messages, loading, sendMessage, stopAlarm: stopAlertLoop, hasOlder, loadOlder: () => setPages(value => value + 1) };
+  return { messages, loading, sendMessage, sendError, stopAlarm: stopAlertLoop, hasOlder, loadOlder: () => setPages(value => value + 1) };
 };

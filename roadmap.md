@@ -200,3 +200,8 @@
 - [x] Jerarquía dueño/RH/supervisor/terminal, interruptores persistidos y revocación en cascada; oferta automática de nueva Cuenta Eje al agotarse 89 espacios (11–99) o pedir más capacidad.
 - [x] Lector oscuro /terminal-asistencia con seis acciones y marco blanco; 56 pruebas locales, SQL reversible de jerarquía/capacidad/interruptores y revisión visual aislada 390/1280 px. Sin cambios al chofer ni dinero; 299 avisos heredados, ninguno nuevo.
 - [ ] Comprobar nueva gestión, invitaciones y lectura entre teléfonos con cuenta real: sesión de Supabase externo no disponible; revisión aislada no equivale a verificación autenticada.
+
+## Mensajería con la aplicación cerrada
+- [x] Mostrar el motivo del rechazo dentro del chat y hacer visible de inmediato cada mensaje aceptado, sin esperar recarga o realtime.
+- [x] Martín eligió cifrado total: no se envía texto sin cifrar a cuentas antiguas sin clave. X men tiene cuenta pero cero claves; debe abrir TodoCerca una vez y luego podrá recibir con la aplicación cerrada. El chat ahora explica este requisito dentro de la conversación.
+- [ ] Comprobar envío y lectura entre las dos cuentas reales después de que X men registre su clave: la sesión externa no está disponible para el asistente.

@@ -45,7 +45,7 @@ export async function secureOutgoingMessage(text: string, senderId: string, rece
   await initializeMessagingKeys(senderId);
   const { data, error } = await supabase.from('messaging_device_keys').select('id,user_id,public_key').in('user_id', [senderId, receiverId]);
   if (error) throw error;
-  if (!data?.some(k => k.user_id === receiverId)) throw new Error('El destinatario debe abrir TodoCerca primero para habilitar su chat cifrado.');
+  if (!data?.some(k => k.user_id === receiverId)) throw new Error('Para proteger tu mensaje, el destinatario debe abrir TodoCerca una sola vez. Después podrás escribirle aunque tenga la aplicación cerrada.');
   return encryptMessage(text, data.map(k => ({ id: k.id, publicKey: k.public_key as JsonWebKey })), `${senderId}:${receiverId}`);
 }
 export async function readableMessage(value: string, senderId: string, receiverId: string | null, userId: string) {

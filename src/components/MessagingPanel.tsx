@@ -22,7 +22,7 @@ export const MessagingPanel = ({ isOpen, onClose, receiverId, receiverName, init
   const [message, setMessage] = useState(initialMessage);
   const [sending, setSending] = useState(false);
   const [currentUserId, setCurrentUserId] = useState<string | null>(null);
-  const { messages, loading, sendMessage, hasOlder, loadOlder } = useRealtimeMessages(receiverId);
+  const { messages, loading, sendMessage, sendError, hasOlder, loadOlder } = useRealtimeMessages(receiverId);
   const scrollRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -231,6 +231,7 @@ export const MessagingPanel = ({ isOpen, onClose, receiverId, receiverName, init
           paddingBottom: 'calc(1.5rem + env(safe-area-inset-bottom, 1rem))',
         }}
       >
+        {sendError && <p role="alert" className="mb-3 text-sm text-destructive">{sendError}</p>}
         <div className="flex gap-3 items-center">
           <Input
             value={message}
