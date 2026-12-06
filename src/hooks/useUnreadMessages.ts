@@ -1,6 +1,7 @@
 import { createContext, createElement, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { ENCRYPTED_MESSAGE_PREFIX } from '@/lib/messagingCrypto';
+import { fetchPeerNames } from '@/lib/webPush';
 interface Conversation { id: string; sender_id: string; sender_apodo: string; last_message: string; last_message_time: string; unread_count: number }
 interface Inbox { unreadCount: number; conversations: Conversation[]; loading: boolean; currentUserId: string | null; refresh: () => Promise<void>; markAsRead: (senderId: string) => Promise<void> }
 const Context = createContext<Inbox | null>(null);
@@ -18,7 +19,13 @@ export function UnreadMessagesProvider({ children }: { children: ReactNode }) {
     if (!user) { setConversations([]); setLoading(false); return; }
     const { data, error } = await supabase.rpc('messaging_inbox');
     if (!alive.current || version !== revision.current) return;
-    if (!error) setConversations((data ?? []).map(row => ({ ...row, id: row.sender_id, unread_count: Number(row.unread_count), last_message: row.last_message.startsWith(ENCRYPTED_MESSAGE_PREFIX) ? 'Mensaje cifrado' : row.last_message })));
+    if (!error) {
+      const rows = (data ?? []).map(row => ({ ...row, id: row.sender_id, unread_count: Number(row.unread_count), last_message: row.last_message.startsWith(ENCRYPTED_MESSAGE_PREFIX) ? 'Mensaje cifrado' : row.last_message }));
+      const unresolvedIds = rows.filter(r => !r.sender_apodo || r.sender_apodo === 'Usuario').map(r => r.sender_id);
+      const names = unresolvedIds.length ? await fetchPeerNames(unresolvedIds) : {};
+      if (!alive.current || version !== revision.current) return;
+      setConversations(rows.map(r => ({ ...r, sender_apodo: names[r.sender_id] || r.sender_apodo || 'Usuario' })));
+    }
     setLoading(false);
   };
   const markAsRead = async (senderId: string) => {

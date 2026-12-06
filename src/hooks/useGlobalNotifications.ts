@@ -1,40 +1,65 @@
 import { useEffect, useRef } from 'react';
 import { supabase } from '@/integrations/supabase/client';
-import { playOrderSound, playAppointmentSound, playTaxiAlertSound, playHailSound, playMessageSound, startTaxiAlertLoop, stopAlertLoop } from '@/lib/sounds';
+import { playOrderSound, playAppointmentSound, playHailSound, playMessageSound, startTaxiAlertLoop, stopAlertLoop, unlockNotificationAudio } from '@/lib/sounds';
 import { useToast } from '@/hooks/use-toast';
+import { syncExistingPushSubscription } from '@/lib/webPush';
 
 /**
  * Hook global para notificaciones de:
  * - Pedidos/Apartados nuevos
  * - Citas nuevas  
  * - Solicitudes de taxi
+ * - Mensajes internos
  * 
  * Suena en CUALQUIER página de la app, no solo en las páginas específicas
  */
 export const useGlobalNotifications = () => {
   const { toast } = useToast();
-  const isInitialized = useRef(false);
-  const userIdRef = useRef<string | null>(null);
-  const proveedorIdRef = useRef<string | null>(null);
+  const toastRef = useRef(toast);
+  toastRef.current = toast;
 
   useEffect(() => {
-    if (isInitialized.current) return;
-    isInitialized.current = true;
+    unlockNotificationAudio();
 
     let ordersChannel: ReturnType<typeof supabase.channel> | null = null;
     let appointmentsChannel: ReturnType<typeof supabase.channel> | null = null;
     let taxiChannel: ReturnType<typeof supabase.channel> | null = null;
     let messagesChannel: ReturnType<typeof supabase.channel> | null = null;
+    let activeUserId: string | null = null;
+    let stopped = false;
+    let revision = 0;
+
+    const cleanupChannels = () => {
+      if (ordersChannel) { void supabase.removeChannel(ordersChannel); ordersChannel = null; }
+      if (appointmentsChannel) { void supabase.removeChannel(appointmentsChannel); appointmentsChannel = null; }
+      if (taxiChannel) {
+        void supabase.removeChannel(taxiChannel);
+        taxiChannel = null;
+        stopAlertLoop();
+      }
+      if (messagesChannel) { void supabase.removeChannel(messagesChannel); messagesChannel = null; }
+    };
 
     const setupNotifications = async () => {
+      const currentRevision = ++revision;
       const { data: { user } } = await supabase.auth.getUser();
+      if (stopped || currentRevision !== revision) return;
+
       if (!user) {
-        console.log('🔔 [GlobalNotifications] No hay usuario logueado');
+        activeUserId = null;
+        cleanupChannels();
         return;
       }
 
-      userIdRef.current = user.id;
+      if (activeUserId === user.id && messagesChannel) {
+        void syncExistingPushSubscription();
+        return;
+      }
+
+      cleanupChannels();
+      activeUserId = user.id;
       console.log('🔔 [GlobalNotifications] Iniciando para usuario:', user.id);
+      void syncExistingPushSubscription();
 
       // Obtener proveedor_id si existe
       const { data: proveedor } = await supabase
@@ -42,16 +67,16 @@ export const useGlobalNotifications = () => {
         .select('id')
         .eq('user_id', user.id)
         .maybeSingle();
+      if (stopped || currentRevision !== revision) return;
 
       if (proveedor) {
-        proveedorIdRef.current = proveedor.id;
         console.log('🔔 [GlobalNotifications] Usuario es proveedor:', proveedor.id);
 
         // =====================
         // 🛒 PEDIDOS/APARTADOS
         // =====================
         ordersChannel = supabase
-          .channel('global-orders-notifications')
+          .channel(`global-orders-${crypto.randomUUID()}`)
           .on(
             'postgres_changes',
             {
@@ -63,7 +88,7 @@ export const useGlobalNotifications = () => {
             (payload) => {
               console.log('🛒 [GlobalNotifications] Nuevo pedido recibido:', payload);
               playOrderSound();
-              toast({
+              toastRef.current({
                 title: "🛒 ¡Nuevo Apartado!",
                 description: `Pedido de ${payload.new.cliente_nombre}`,
                 duration: 10000,
@@ -78,7 +103,7 @@ export const useGlobalNotifications = () => {
         // 📅 CITAS
         // =====================
         appointmentsChannel = supabase
-          .channel('global-appointments-notifications')
+          .channel(`global-appointments-${crypto.randomUUID()}`)
           .on(
             'postgres_changes',
             {
@@ -90,7 +115,7 @@ export const useGlobalNotifications = () => {
             (payload) => {
               console.log('📅 [GlobalNotifications] Nueva cita recibida:', payload);
               playAppointmentSound();
-              toast({
+              toastRef.current({
                 title: "📅 ¡Nueva Cita!",
                 description: `Cita de ${payload.new.cliente_nombre}`,
                 duration: 10000,
@@ -109,13 +134,14 @@ export const useGlobalNotifications = () => {
         .from('profiles')
         .select('provider_type')
         .eq('user_id', user.id)
-        .single();
+        .maybeSingle();
+      if (stopped || currentRevision !== revision) return;
 
       if (profile?.provider_type === 'taxi') {
         console.log('🚕 [GlobalNotifications] Usuario es conductor de taxi');
         
         taxiChannel = supabase
-          .channel('global-taxi-notifications')
+          .channel(`global-taxi-${crypto.randomUUID()}`)
           .on(
             'postgres_changes',
             {
@@ -127,7 +153,7 @@ export const useGlobalNotifications = () => {
             (payload) => {
               console.log('🚕 [GlobalNotifications] Nueva solicitud de taxi:', payload);
               startTaxiAlertLoop();
-              toast({
+              toastRef.current({
                 title: "🚕 ¡Solicitud de Viaje!",
                 description: "Tienes una nueva solicitud de taxi",
                 duration: 30000,
@@ -158,7 +184,7 @@ export const useGlobalNotifications = () => {
       // 🖐️ PARADA VIRTUAL (mensajes globales)
       // =====================
       messagesChannel = supabase
-        .channel('global-hail-notifications')
+        .channel(`global-messages-${crypto.randomUUID()}`)
         .on(
           'postgres_changes',
           {
@@ -172,6 +198,7 @@ export const useGlobalNotifications = () => {
             const isHailMessage = msg.message?.includes('¡PARADA DE TAXI!');
             const isPanic = msg.is_panic === true;
             const isFromSystem = msg.sender_id === '00000000-0000-0000-0000-000000000001';
+            const tag = `todocerca-msg-${msg.sender_id || 'system'}`;
             
             console.log('🔔 [GlobalNotifications] Mensaje recibido:', {
               isHail: isHailMessage,
@@ -183,7 +210,7 @@ export const useGlobalNotifications = () => {
             if (isHailMessage) {
               console.log('🔊 [GlobalNotifications] ¡PARADA VIRTUAL detectada! Reproduciendo audio...');
               playHailSound();
-              toast({
+              toastRef.current({
                 title: "🖐️ ¡Parada virtual!",
                 description: "Un usuario te está haciendo la parada. Detente para atender la solicitud.",
                 variant: "destructive",
@@ -202,25 +229,26 @@ export const useGlobalNotifications = () => {
               // Mensaje normal de chat interno — alerta con voz TTS
               console.log('💬 [GlobalNotifications] Mensaje normal recibido, reproduciendo alerta con voz');
               playMessageSound();
-              toast({
+              toastRef.current({
                 title: "💬 Nuevo mensaje",
                 description: "Tienes un nuevo mensaje en TodoCerca",
                 duration: 8000,
               });
 
-              if ('Notification' in window && Notification.permission === 'granted') {
+              if (document.visibilityState === 'hidden' && 'Notification' in window && Notification.permission === 'granted') {
                 if ('serviceWorker' in navigator && navigator.serviceWorker.controller) {
                   navigator.serviceWorker.controller.postMessage({
                     type: 'SHOW_NOTIFICATION',
                     title: '💬 Nuevo mensaje en TodoCerca',
-                    body: 'Hay un mensaje guardado en tu bandeja.',
-                    tag: 'new-message-global'
+                    body: 'Toca para abrir tus mensajes en TodoCerca.',
+                    tag,
+                    url: '/mensajes',
                   });
                 } else {
                   new Notification('💬 Nuevo mensaje en TodoCerca', {
-                    body: 'Hay un mensaje guardado en tu bandeja.',
+                    body: 'Toca para abrir tus mensajes en TodoCerca.',
                     icon: '/icon-192.png',
-                    tag: 'new-message-global',
+                    tag,
                     requireInteraction: true
                   });
                 }
@@ -233,17 +261,16 @@ export const useGlobalNotifications = () => {
         });
     };
 
-    setupNotifications();
+    void setupNotifications();
+    const { data: listener } = supabase.auth.onAuthStateChange(() => {
+      window.setTimeout(() => { if (!stopped) void setupNotifications(); }, 0);
+    });
 
     return () => {
       console.log('🔔 [GlobalNotifications] Limpiando listeners...');
-      if (ordersChannel) supabase.removeChannel(ordersChannel);
-      if (appointmentsChannel) supabase.removeChannel(appointmentsChannel);
-      if (taxiChannel) {
-        supabase.removeChannel(taxiChannel);
-        stopAlertLoop();
-      }
-      if (messagesChannel) supabase.removeChannel(messagesChannel);
+      stopped = true;
+      listener.subscription.unsubscribe();
+      cleanupChannels();
     };
-  }, [toast]);
+  }, []);
 };

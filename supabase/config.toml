@@ -126,3 +126,6 @@ verify_jwt = false
 
 [functions.verify-email-code]
 verify_jwt = false
+
+[functions.web-push]
+verify_jwt = false

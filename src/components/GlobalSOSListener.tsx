@@ -10,11 +10,6 @@ import { ErrorBoundary } from '@/components/ErrorBoundary';
 // Lazy load del mapa para evitar bloqueos
 const SOSMapView = lazy(() => import('./SOSMapView'));
 
-// Request notification permission on load
-if (typeof window !== 'undefined' && 'Notification' in window && Notification.permission === 'default') {
-  Notification.requestPermission();
-}
-
 interface SOSAlertData {
   senderName: string;
   senderPhone: string | null;

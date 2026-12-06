@@ -8,9 +8,29 @@ const getAudioContext = (): AudioContext => {
     audioContext = new (window.AudioContext || (window as any).webkitAudioContext)();
   }
   if (audioContext.state === 'suspended') {
-    audioContext.resume();
+    audioContext.resume().catch(() => {});
   }
   return audioContext;
+};
+
+let audioUnlockBound = false;
+export const unlockNotificationAudio = () => {
+  if (typeof window === 'undefined' || audioUnlockBound) return;
+  audioUnlockBound = true;
+  const unlock = () => {
+    try {
+      const ctx = getAudioContext();
+      if (ctx.state === 'suspended') void ctx.resume().catch(() => {});
+    } catch {
+      // Ignore audio unlock errors on restricted browsers
+    }
+    window.removeEventListener('pointerdown', unlock);
+    window.removeEventListener('touchstart', unlock);
+    window.removeEventListener('keydown', unlock);
+  };
+  window.addEventListener('pointerdown', unlock, { passive: true });
+  window.addEventListener('touchstart', unlock, { passive: true });
+  window.addEventListener('keydown', unlock, { passive: true });
 };
 
 // Helper para crear tonos

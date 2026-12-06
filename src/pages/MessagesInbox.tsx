@@ -11,14 +11,17 @@ import { ScrollArea } from '@/components/ui/scroll-area';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Button } from '@/components/ui/button';
 import { PhoneInput } from '@/components/ui/phone-input';
-import { MessageCircle, Clock, User, Users, UserPlus, ShieldCheck, Ban, Search } from 'lucide-react';
+import { MessageCircle, Clock, User, Users, UserPlus, ShieldCheck, Ban, Search, BellRing, CheckCircle2 } from 'lucide-react';
 import { Skeleton } from '@/components/ui/skeleton';
+import { enablePushNotifications, getPushStatus, type PushStatus } from '@/lib/webPush';
+import { useToast } from '@/hooks/use-toast';
 
 const SYSTEM_USER_ID = '00000000-0000-0000-0000-000000000001';
 
 const MessagesInbox = () => {
   const { conversations, loading: loadingConversations, markAsRead } = useUnreadMessages();
   const { contacts, loading: loadingContacts, toggleBlocked, addContactByPhone } = useContacts();
+  const { toast } = useToast();
   const [selectedChat, setSelectedChat] = useState<{
     id: string;
     name: string;
@@ -28,6 +31,25 @@ const MessagesInbox = () => {
   useEffect(() => { if (searchParams.get('tab') === 'notices') setTab('notices'); }, [searchParams]);
   const [phoneSearch, setPhoneSearch] = useState('');
   const [searching, setSearching] = useState(false);
+  const [pushStatus, setPushStatus] = useState<PushStatus | null>(null);
+  const [enablingPush, setEnablingPush] = useState(false);
+
+  useEffect(() => {
+    void getPushStatus().then(setPushStatus);
+  }, []);
+
+  const handleEnablePush = async () => {
+    setEnablingPush(true);
+    const res = await enablePushNotifications();
+    const updated = await getPushStatus();
+    setPushStatus(updated);
+    setEnablingPush(false);
+    toast(
+      res.ok
+        ? { title: 'Avisos activados', description: 'Este celular avisará cuando llegue un mensaje nuevo.' }
+        : { title: 'No se pudieron activar los avisos', description: res.reason, variant: 'destructive' }
+    );
+  };
 
   const handleOpenChat = (senderId: string, senderName: string) => {
     // Mark messages as read when opening the chat
@@ -67,6 +89,36 @@ const MessagesInbox = () => {
       <GlobalHeader title="Mensajes" />
 
       <div className="container mx-auto px-4 py-4">
+        {pushStatus && (
+          <div className="mb-4">
+            {pushStatus.env === 'ios-browser-tab' ? (
+              <div className="rounded-lg border border-border bg-muted/40 p-3 text-sm text-muted-foreground">
+                En iPhone, abre <strong className="text-foreground">todocerca.mx</strong> en <strong className="text-foreground">Safari</strong>, toca <strong className="text-foreground">Compartir</strong> y elige <strong className="text-foreground">Agregar a pantalla de inicio</strong> para recibir avisos con la app cerrada.
+              </div>
+            ) : pushStatus.env === 'supported' && pushStatus.subscribed ? (
+              <div className="flex items-center gap-2 text-xs text-muted-foreground px-1">
+                <CheckCircle2 className="h-4 w-4 text-emerald-600 shrink-0" />
+                <span>Avisos con app cerrada activos en este celular.</span>
+              </div>
+            ) : pushStatus.env === 'supported' && pushStatus.permission === 'denied' ? (
+              <div className="rounded-lg border border-destructive/40 bg-destructive/5 p-3 text-sm text-destructive">
+                Los avisos están bloqueados en este navegador. Actívalos en la configuración de permisos del sitio para que timbre con la app cerrada.
+              </div>
+            ) : pushStatus.env === 'supported' ? (
+              <div className="rounded-lg border border-primary/30 bg-primary/5 p-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                <div className="flex items-start gap-2.5 min-w-0">
+                  <BellRing className="h-5 w-5 text-primary shrink-0 mt-0.5" />
+                  <p className="text-sm text-foreground">
+                    Activa los avisos para que este celular timbre aunque TodoCerca esté cerrada o en otra app.
+                  </p>
+                </div>
+                <Button size="sm" onClick={handleEnablePush} disabled={enablingPush} className="shrink-0">
+                  {enablingPush ? 'Activando…' : 'Activar avisos'}
+                </Button>
+              </div>
+            ) : null}
+          </div>
+        )}
         <Tabs value={tab} onValueChange={setTab} className="w-full">
           <TabsList className="grid w-full grid-cols-3 mb-4">
             <TabsTrigger value="chats" className="flex items-center gap-2">

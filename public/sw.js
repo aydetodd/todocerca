@@ -1,7 +1,7 @@
 // Service Worker (PWA)
 // NOTE: Avoid caching Vite /src modules or JS chunks to prevent mixed-version React runtime (black screen).
 
-const CACHE_NAME = 'todocerca-v40-light-polish';
+const CACHE_NAME = 'todocerca-v41-web-push';
 
 const PRECACHE_URLS = [
   '/',
@@ -111,30 +111,72 @@ self.addEventListener('message', (event) => {
   }
 
   if (event.data && event.data.type === 'SHOW_NOTIFICATION') {
-    const { title, body, tag } = event.data;
+    const { title, body, tag, url } = event.data;
     self.registration.showNotification(title, {
       body,
       icon: '/icon-192.png',
       badge: '/icon-192.png',
       tag: tag || 'message',
+      renotify: true,
       vibrate: [200, 100, 200],
       requireInteraction: true,
+      data: { url: url || '/mensajes' },
       actions: [{ action: 'open', title: 'Abrir' }],
     });
   }
 });
 
+self.addEventListener('push', (event) => {
+  let payload = {
+    title: 'Nuevo mensaje en TodoCerca',
+    body: 'Toca para abrir tus mensajes en TodoCerca.',
+    url: '/mensajes',
+    tag: 'todocerca-msg',
+  };
+  try {
+    if (event.data) {
+      const parsed = event.data.json();
+      if (parsed && typeof parsed === 'object') {
+        payload = {
+          title: parsed.title || payload.title,
+          body: parsed.body || payload.body,
+          url: parsed.url || payload.url,
+          tag: parsed.tag || payload.tag,
+        };
+      }
+    }
+  } catch {
+    // Fallback to default notification payload
+  }
+
+  event.waitUntil(
+    self.registration.showNotification(payload.title, {
+      body: payload.body,
+      icon: '/icon-192.png',
+      badge: '/icon-192.png',
+      tag: payload.tag,
+      renotify: true,
+      vibrate: [250, 100, 250],
+      data: { url: payload.url },
+    })
+  );
+});
+
 self.addEventListener('notificationclick', (event) => {
   event.notification.close();
+  const targetUrl = (event.notification.data && event.notification.data.url) || '/mensajes';
 
   event.waitUntil(
     clients.matchAll({ type: 'window', includeUncontrolled: true }).then((clientList) => {
       for (const client of clientList) {
         if (client.url.includes(self.location.origin) && 'focus' in client) {
+          if ('navigate' in client && !client.url.includes(targetUrl)) {
+            return client.navigate(targetUrl).then((navigated) => (navigated ? navigated.focus() : client.focus()));
+          }
           return client.focus();
         }
       }
-      if (clients.openWindow) return clients.openWindow('/');
+      if (clients.openWindow) return clients.openWindow(targetUrl);
     })
   );
 });

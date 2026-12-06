@@ -4,6 +4,7 @@ import { useToast } from '@/hooks/use-toast';
 import { stopAlertLoop } from '@/lib/sounds';
 import { readableMessage, secureOutgoingMessage } from '@/lib/secureMessaging';
 import { ENCRYPTED_MESSAGE_PREFIX } from '@/lib/messagingCrypto';
+import { fetchPeerNames } from '@/lib/webPush';
 import type { Database } from '@/integrations/supabase/types';
 export interface Message {
   id: string; sender_id: string; receiver_id: string | null; message: string;
@@ -39,10 +40,10 @@ export const useRealtimeMessages = (receiverId?: string) => {
         if ((result.data?.length ?? 0) < 200) break;
       }
       const ids = [...new Set((data ?? []).map(m => m.sender_id))];
-      const profiles = ids.length ? (await supabase.from('profiles').select('user_id,apodo').in('user_id', ids)).data : [];
+      const names = ids.length ? await fetchPeerNames(ids) : {};
       const result = await Promise.all(data.reverse().map(async m => {
         const message = await readableMessage(m.message, m.sender_id, m.receiver_id, userId);
-        return { ...m, message, encrypted: m.message.startsWith(ENCRYPTED_MESSAGE_PREFIX), readable: message !== 'Mensaje cifrado no disponible en este dispositivo.', sender: profiles?.find(p => p.user_id === m.sender_id) };
+        return { ...m, message, encrypted: m.message.startsWith(ENCRYPTED_MESSAGE_PREFIX), readable: message !== 'Mensaje cifrado no disponible en este dispositivo.', sender: { apodo: names[m.sender_id] ?? null } };
       }));
       if (active && current === revision) { setMessages(result as Message[]); setHasOlder(data.length === pages * 200); setLoading(false); }
     }
