@@ -167,7 +167,7 @@
 - [x] Cuentas eje gratuitas (máximo 1000), espacios 11–99, páginas de 89 y permisos aislados dueño/RH/guardia; números RH y familiares del dueño separados.
 - [x] Alta pendiente sin cargo, vinculación gratuita QaRd 00, edición, PDF físico con QR/foto pegada, baja y reciclaje auditado; ninguna tarjeta de asistencia entra al libro financiero.
 - [x] `/terminal-asistencia` independiente: seis acciones, cámara continua, marco único, aviso fijo, sonidos, sugerencia anulable, reintento idempotente, GPS real y QR de lotes.
-- [x] `/asistencia` desde Gestionar mi empresa: turnos/días laborables, descanso/regreso automático derivado de horarios sin cron, marcas en vivo, campo, faltas solo en días programados, reportes por fechas, Excel/CSV, puntualidad y tiempo posterior al turno; historial captura nombre/puesto/turno al marcar.
+- [x] `/asistencia` desde Reloj checador digital: turnos/días laborables, descanso/regreso automático derivado de horarios sin cron, marcas en vivo, campo, faltas solo en días programados, reportes por fechas, Excel/CSV, puntualidad y tiempo posterior al turno; historial captura nombre/puesto/turno al marcar.
 - [ ] Activación $50 y CFDI Detecno: bloqueada hasta contratar y conectar el servicio; no se descontó dinero ni se emitieron facturas simuladas.
 - [x] 45 pruebas locales (26 asistencia y 19 chofer), prueba SQL reversible de reglas/permisos/historial sin datos retenidos; revisión aislada móvil/escritorio con cámara QR, Excel y PDF. Compilación correcta; linter sigue con los 367 avisos anteriores, ninguno nuevo de asistencia.
 - [ ] Flujo de extremo a extremo con cuenta real y revocación entre teléfonos: no disponible sesión administrada para Supabase externo; las pruebas visuales aisladas no equivalen a esta comprobación.
@@ -194,3 +194,9 @@
 - [x] Campana superior y bandeja persistente con pestaña Avisos; contador agregado y sincronización compartida.
 - [ ] Prueba real de dos cuentas, contador/lectura/revocación y entrega de correo: bloqueada por sesión externa no disponible y acceso a las bandejas reales.
 - [x] Auditoría activa sin residuos, documentación, 49 pruebas locales, SQL reversible, tres rechazos 401 y revisión 390/1280px sin sesión; límites detallados en COMMUNICATIONS.md.
+
+## Reloj checador digital
+- [x] Menú paralelo Reloj checador digital, entorno empresarial incrustado y tarjetas QaRd operativas con saldo cero, QR y controles reales.
+- [x] Jerarquía dueño/RH/supervisor/terminal, interruptores persistidos y revocación en cascada; oferta automática de nueva Cuenta Eje al agotarse 89 espacios (11–99) o pedir más capacidad.
+- [x] Lector oscuro /terminal-asistencia con seis acciones y marco blanco; 56 pruebas locales, SQL reversible de jerarquía/capacidad/interruptores y revisión visual aislada 390/1280 px. Sin cambios al chofer ni dinero; 299 avisos heredados, ninguno nuevo.
+- [ ] Comprobar nueva gestión, invitaciones y lectura entre teléfonos con cuenta real: sesión de Supabase externo no disponible; revisión aislada no equivale a verificación autenticada.

@@ -1,0 +1,48 @@
+-- Reversible checks; no companies, cards, messages, events or money changes remain.
+BEGIN;
+DO $$
+DECLARE owner_user uuid; rh_user uuid; supervisor_user uuid; guard_user uuid; company uuid; employee uuid; slot_id uuid; card text; result jsonb; denied boolean;
+BEGIN
+ SELECT q.titular_user_id INTO owner_user FROM qard_sub_qr q WHERE q.sub_index=0 AND NOT EXISTS(SELECT 1 FROM attendance_companies c WHERE c.owner_id=q.titular_user_id) LIMIT 1;
+ SELECT user_id INTO rh_user FROM profiles WHERE user_id<>owner_user LIMIT 1;
+ SELECT user_id INTO supervisor_user FROM profiles WHERE user_id NOT IN(owner_user,rh_user) LIMIT 1;
+ SELECT user_id INTO guard_user FROM profiles WHERE user_id NOT IN(owner_user,rh_user,supervisor_user) LIMIT 1;
+ IF guard_user IS NULL THEN RAISE EXCEPTION 'Four registered accounts required'; END IF;
+ PERFORM set_config('request.jwt.claim.sub',owner_user::text,true);
+ PERFORM set_config('request.jwt.claims',jsonb_build_object('sub',owner_user,'is_anonymous',false)::text,true);
+ result:=attendance_command(NULL,'create_company','{"name":"QA reversible hierarchy"}',gen_random_uuid()); company:=(result->>'id')::uuid;
+ PERFORM attendance_command(company,'generate_axes','{"employees":89}',gen_random_uuid());
+ result:=attendance_snapshot(company);
+ IF (result->>'capacity')::integer<>89 OR (result->>'available_slots')::integer<>89 THEN RAISE EXCEPTION 'Exactly 89 slots per axis'; END IF;
+ IF (SELECT min(sub_index) FROM attendance_slots WHERE company_id=company)<>11 OR (SELECT max(sub_index) FROM attendance_slots WHERE company_id=company)<>99 THEN RAISE EXCEPTION 'Employee suffixes must be 11 to 99'; END IF;
+ INSERT INTO attendance_members(company_id,user_id,role,invited_by,status) VALUES(company,rh_user,'executive_terminal',owner_user,'active'),(company,supervisor_user,'supervisor',rh_user,'active'),(company,guard_user,'guard_terminal',supervisor_user,'active');
+ SELECT id,card_number INTO slot_id,card FROM attendance_slots WHERE company_id=company ORDER BY position LIMIT 1;
+ UPDATE attendance_slots SET paid_at=now() WHERE id=slot_id;
+ result:=attendance_command(company,'save_employee',jsonb_build_object('slot_id',slot_id,'name','QA hierarchy employee','position','QA operator','department',''),gen_random_uuid()); employee:=(result->>'id')::uuid;
+ result:=attendance_snapshot(company);
+ IF (result->>'available_slots')::integer<>88 OR result->'employees'->0->>'card_number'<>card OR (result->'slots'->0->>'sub_index')::integer<>11 THEN RAISE EXCEPTION 'Real employee card and remaining capacity'; END IF;
+ PERFORM attendance_command(company,'set_employee_enabled',jsonb_build_object('id',employee,'enabled',false),gen_random_uuid());
+ PERFORM set_config('request.jwt.claim.sub',guard_user::text,true); PERFORM set_config('request.jwt.claims',jsonb_build_object('sub',guard_user,'is_anonymous',false)::text,true);
+ denied:=false; BEGIN PERFORM attendance_command(company,'scan',jsonb_build_object('qr',card,'action','entry'),gen_random_uuid()); EXCEPTION WHEN OTHERS THEN IF SQLERRM LIKE '%Tarjeta no activa%' THEN denied:=true; ELSE RAISE; END IF; END; IF NOT denied THEN RAISE EXCEPTION 'Disabled employee could scan'; END IF;
+ PERFORM set_config('request.jwt.claim.sub',supervisor_user::text,true); PERFORM set_config('request.jwt.claims',jsonb_build_object('sub',supervisor_user,'is_anonymous',false)::text,true);
+ result:=attendance_snapshot(company);
+ IF result ?| ARRAY['employees','slots','axes','lots','events','last_events'] OR jsonb_array_length(result->'members')<>1 THEN RAISE EXCEPTION 'Supervisor privacy failed'; END IF;
+ denied:=false; BEGIN PERFORM attendance_command(company,'invite','{"role":"supervisor","phone":"1234567890"}',gen_random_uuid()); EXCEPTION WHEN insufficient_privilege THEN denied:=true; END; IF NOT denied THEN RAISE EXCEPTION 'Supervisor invited supervisor'; END IF;
+ denied:=false; BEGIN PERFORM attendance_command(company,'set_member_enabled',jsonb_build_object('id',(SELECT id FROM attendance_members WHERE company_id=company AND user_id=rh_user),'enabled',false),gen_random_uuid()); EXCEPTION WHEN insufficient_privilege THEN denied:=true; END; IF NOT denied THEN RAISE EXCEPTION 'Supervisor disabled RH'; END IF;
+ PERFORM attendance_command(company,'set_member_enabled',jsonb_build_object('id',(SELECT id FROM attendance_members WHERE company_id=company AND user_id=guard_user),'enabled',false),gen_random_uuid());
+ PERFORM set_config('request.jwt.claim.sub',guard_user::text,true); PERFORM set_config('request.jwt.claims',jsonb_build_object('sub',guard_user,'is_anonymous',false)::text,true);
+ IF attendance_role(company) IS NOT NULL THEN RAISE EXCEPTION 'Disabled terminal retains access'; END IF;
+ PERFORM set_config('request.jwt.claim.sub',owner_user::text,true); PERFORM set_config('request.jwt.claims',jsonb_build_object('sub',owner_user,'is_anonymous',false)::text,true);
+ PERFORM attendance_command(company,'set_member_enabled',jsonb_build_object('id',(SELECT id FROM attendance_members WHERE company_id=company AND user_id=guard_user),'enabled',true),gen_random_uuid());
+ PERFORM attendance_command(company,'set_member_enabled',jsonb_build_object('id',(SELECT id FROM attendance_members WHERE company_id=company AND user_id=rh_user),'enabled',false),gen_random_uuid());
+ PERFORM set_config('request.jwt.claim.sub',guard_user::text,true); PERFORM set_config('request.jwt.claims',jsonb_build_object('sub',guard_user,'is_anonymous',false)::text,true);
+ IF attendance_role(company) IS NOT NULL THEN RAISE EXCEPTION 'Disabled ancestor retains terminal access'; END IF;
+ PERFORM set_config('request.jwt.claim.sub',owner_user::text,true); PERFORM set_config('request.jwt.claims',jsonb_build_object('sub',owner_user,'is_anonymous',false)::text,true);
+ PERFORM attendance_command(company,'set_member_enabled',jsonb_build_object('id',(SELECT id FROM attendance_members WHERE company_id=company AND user_id=rh_user),'enabled',true),gen_random_uuid());
+ PERFORM attendance_command(company,'generate_axes','{"employees":90}',gen_random_uuid());
+ IF (attendance_snapshot(company)->>'capacity')::integer<>178 THEN RAISE EXCEPTION '90 employees require two axes'; END IF;
+ PERFORM attendance_command(company,'revoke',jsonb_build_object('id',(SELECT id FROM attendance_members WHERE company_id=company AND user_id=rh_user),'reason','QA reversible cascade'),gen_random_uuid());
+ IF EXISTS(SELECT 1 FROM attendance_members WHERE company_id=company AND status<>'revoked') THEN RAISE EXCEPTION 'Cascade revocation failed'; END IF;
+ IF EXISTS(SELECT 1 FROM attendance_slots WHERE company_id=company AND (daily_spending_limit<>0 OR deposit_transfer_limit<>0)) THEN RAISE EXCEPTION 'Nonzero financial limits'; END IF;
+END $$;
+ROLLBACK;

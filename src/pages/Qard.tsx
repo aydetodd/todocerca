@@ -1,7 +1,7 @@
 import BonosUsuario from "@/components/qard/BonosUsuario";
 import Bolsillos from "@/components/qard/Bolsillos";
 import { siguienteFamiliar } from "@/lib/qardBonos";
-import { useEffect, useState } from "react";
+import { lazy, Suspense, useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -33,6 +33,8 @@ import EmpresarialPanel from "@/components/qard/EmpresarialPanel";
 import { QardDocumentProvider } from '@/components/qard/QardDocument';
 
 
+
+const Attendance = lazy(() => import("@/pages/Attendance"));
 
 type SubQR = {
   id: string;
@@ -564,7 +566,6 @@ export default function Qard() {
         {[7, 8, 9].map(index => <div key={index} className="py-3 text-sm text-muted-foreground">QaRd · {String(index).padStart(2, '0')} · Reservada</div>)}
       </div>
       <Bolsillos numeroEje={qardNumber} nombre={identidad?.nombre_completo ?? ''} onChanged={() => void cargar()} />
-      <EmpresarialPanel numero={subs.find(s => s.sub_index === 1)?.qard_number} onChanged={() => { void recargarDatos(); void cargar(); }} onLibro={() => setCobrosOpen(true)} onQr={() => { const emp = subs.find(s => s.sub_index === 1); if (emp) setQrFullscreen({ value: emp.qard_number, label: 'QaRd Empresarial · Cobro' }); }} />
 
       {/* Activación / identidad financiera */}
       {!activa ? (
@@ -701,6 +702,10 @@ export default function Qard() {
 
       <BusinessPayment accounts={subs.filter(s => s.estado === "activa" && !(s.sub_index >= 2 && s.sub_index <= 10)).map(s => ({ number: s.qard_number, name: s.sub_index === 0 ? "QaRd Personal" : s.alias }))} onPaid={() => void cargar()} />
       </AccordionContent></AccordionItem></Accordion>
+
+      <EmpresarialPanel numero={subs.find(s => s.sub_index === 1)?.qard_number} onChanged={() => { void recargarDatos(); void cargar(); }} onLibro={() => setCobrosOpen(true)} onQr={() => { const emp = subs.find(s => s.sub_index === 1); if (emp) setQrFullscreen({ value: emp.qard_number, label: 'QaRd Empresarial · Cobro' }); }} />
+
+      <Accordion type="single" collapsible><AccordionItem value="reloj"><AccordionTrigger>Reloj checador digital</AccordionTrigger><AccordionContent><Suspense fallback={<p role="status">Consultando reloj checador…</p>}><Attendance embedded /></Suspense></AccordionContent></AccordionItem></Accordion>
 
       <Accordion type="single" collapsible><AccordionItem value="familiares"><AccordionTrigger>👨‍👩‍👧 Sub-QR familiares</AccordionTrigger><AccordionContent>
       {/* Sub-QR familiares */}

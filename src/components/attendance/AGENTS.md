@@ -5,3 +5,5 @@
 - Capture employee identity and assigned shift in immutable event context; reports use that context instead of current employee edits to preserve historical calculations.
 - Attendance boots separately with document navigation across AppWrapper; auth-return routes perform a full navigation so guard terminals never mount passenger navigation.
 - Attendance mounts its own lazy messaging boundary and crosses back to the main inbox with document links, preserving isolated guard and driver screens.
+- Attendance cards reuse QardTarjeta through an operational presentation with zero balance, no financial controls and server-owned access switches; hierarchy QR links are navigation, never payment credentials.
+- Attendance management also mounts lazily in its peer QaRd menu while the guard URL boots separately; supervisor snapshots expose only invited operational terminals, preserving company and wallet isolation.

@@ -1,7 +1,7 @@
 import { describe, test } from 'node:test';
 import { strict as assert } from 'node:assert';
 const expect = (actual: unknown) => ({toBe: (expected: unknown) => assert.equal(actual, expected),toBeNull: () => assert.equal(actual, null),toThrow: () => { if (typeof actual !== 'function') throw new Error('Expected a function'); assert.throws(actual as () => unknown); }});
-import { ATTENDANCE_MAX_AXES, axesRequired, attendanceSuffixAllowed, canInvite, issuanceCost, effectiveStatus, lateMinutes, payrollRows, csvCell, employeeSchema, missingAttendance, overtimeMinutes, type AttendanceEvent, type AttendanceShift, type AttendanceEmployee } from './attendance';
+import { ATTENDANCE_MAX_AXES, ATTENDANCE_CAPACITY, attendanceLevel, needsAttendanceAxis, axesRequired, attendanceSuffixAllowed, canInvite, issuanceCost, effectiveStatus, lateMinutes, payrollRows, csvCell, employeeSchema, missingAttendance, overtimeMinutes, type AttendanceEvent, type AttendanceShift, type AttendanceEmployee } from './attendance';
 const shift:AttendanceShift={id:'s',name:'Matutino',start_time:'08:00:00',end_time:'18:00:00',break_start:'13:00:00',break_end:'14:00:00',automatic_break:true};
 const event=(action:AttendanceEvent['action'],at:string):AttendanceEvent=>({id:action+at,employee_id:'e',action,occurred_at:at,latitude:null,longitude:null,lot:null});
 const employee:AttendanceEmployee={id:'e',name:'QA',position:'QA',department:'QA',shift_id:'s',status:'active',created_at:'2026-12-01T00:00:00Z'};
@@ -14,7 +14,12 @@ describe('Reglas de asistencia B2B',()=>{
  test('espacio reciclado no vuelve a cobrar',()=>expect(issuanceCost(true,false)).toBe(0));
  test('QaRd personal externa vinculada gratis',()=>expect(issuanceCost(false,true)).toBe(0));
  test('guardia nunca invita',()=>{expect(canInvite('guard_terminal','guard_terminal')).toBe(false);expect(canInvite('guard_terminal','executive_terminal')).toBe(false);});
- test('RH solo invita guardias, nunca RH',()=>{expect(canInvite('executive_terminal','guard_terminal')).toBe(true);expect(canInvite('executive_terminal','executive_terminal')).toBe(false);});
+ test('RH invita supervisores y guardias, nunca RH',()=>{expect(canInvite('executive_terminal','supervisor')).toBe(true);expect(canInvite('executive_terminal','guard_terminal')).toBe(true);expect(canInvite('executive_terminal','executive_terminal')).toBe(false);});
+ test('supervisor solo invita terminales operativas',()=>{expect(canInvite('supervisor','guard_terminal')).toBe(true);expect(canInvite('supervisor','supervisor')).toBe(false);expect(canInvite('supervisor','executive_terminal')).toBe(false);expect(canInvite('supervisor','owner')).toBe(false);});
+ test('jerarquía RH 2, supervisor 3 y terminal operativa 4',()=>{expect(attendanceLevel('executive_terminal')).toBe(2);expect(attendanceLevel('supervisor')).toBe(3);expect(attendanceLevel('guard_terminal')).toBe(4);});
+ test('cada eje tiene exactamente 89 espacios',()=>expect(ATTENDANCE_CAPACITY).toBe(89));
+ test('al ocupar 89 espacios se ofrece otra Cuenta Eje',()=>{expect(needsAttendanceAxis(89,0,89)).toBe(true);expect(needsAttendanceAxis(89,1,89)).toBe(false);});
+ test('al solicitar 90 empleados se ofrece otra Cuenta Eje',()=>{expect(needsAttendanceAxis(89,89,90)).toBe(true);expect(needsAttendanceAxis(178,89,90)).toBe(false);});
  test('solo dueño invita RH y nadie invita owner',()=>{expect(canInvite('owner','executive_terminal')).toBe(true);expect(canInvite('owner','owner')).toBe(false);});
  test('sin CURP y vínculo únicamente a Principal 00',()=>{expect(employeeSchema.safeParse({name:'QA',position:'QA',department:'',shift_id:'',personal_number:'5226030000075400'}).success).toBe(true);expect(employeeSchema.safeParse({name:'QA',position:'QA',department:'',shift_id:'',personal_number:'5226030000075411'}).success).toBe(false);});
  test('a las 13 descanso, a las 14 regreso sin QR',()=>{const last=event('entry','2026-12-04T08:00:00-07:00');expect(effectiveStatus(last,shift,'2026-12-04T13:00:00-07:00')).toBe('automatic_break');expect(effectiveStatus(last,shift,'2026-12-04T14:00:00-07:00')).toBe('in_shift');});

@@ -373,6 +373,7 @@ export type Database = {
           company_id: string
           created_at: string
           department: string
+          enabled: boolean
           id: string
           name: string
           personal_card_id: string | null
@@ -387,6 +388,7 @@ export type Database = {
           company_id: string
           created_at?: string
           department?: string
+          enabled?: boolean
           id?: string
           name: string
           personal_card_id?: string | null
@@ -400,6 +402,7 @@ export type Database = {
           company_id?: string
           created_at?: string
           department?: string
+          enabled?: boolean
           id?: string
           name?: string
           personal_card_id?: string | null
@@ -547,6 +550,7 @@ export type Database = {
         Row: {
           company_id: string
           created_at: string
+          enabled: boolean
           id: string
           invited_by: string
           role: string
@@ -558,6 +562,7 @@ export type Database = {
         Insert: {
           company_id: string
           created_at?: string
+          enabled?: boolean
           id?: string
           invited_by: string
           role: string
@@ -568,6 +573,7 @@ export type Database = {
         Update: {
           company_id?: string
           created_at?: string
+          enabled?: boolean
           id?: string
           invited_by?: string
           role?: string
