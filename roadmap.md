@@ -227,6 +227,7 @@
 - [ ] Publicar la pantalla y comprobar registro/edición dentro de la cuenta real: sesión Supabase externa no disponible; formulario aislado no equivale a prueba autenticada. Los 299 avisos de seguridad anteriores quedan fuera de este cambio.
 
 ## Titular y empresa en tarjetas de asistencia
-- [ ] Capturar el nombre del titular de la Cuenta 00 y mostrar empresa/dirección bajo QaRd y el nombre de cada persona como titular.
-- [ ] Mostrar la empresa arriba del lector y el titular confirmado debajo del resultado del escaneo.
-- [ ] Probar validación, guardado, lectura, privacidad y presentación móvil/escritorio; prueba autenticada real y publicación pendientes del usuario.
+- [x] Capturar el nombre del titular de la Cuenta 00 y mostrar empresa/dirección bajo QaRd y el nombre de cada persona como titular; las empresas existentes lo capturan desde Datos de empresa, sin adivinarlo desde el perfil.
+- [x] Mostrar la empresa arriba del lector y «Titular: nombre» debajo del resultado únicamente después de un escaneo confirmado; el lector no recibe RFC ni dirección.
+- [x] 44 pruebas locales y dos pruebas SQL reversibles correctas; formulario, tarjeta y lector comprobados visualmente a 390 px sin errores de ejecución ni desbordamiento, compilación correcta y sin datos temporales retenidos.
+- [ ] Publicar y probar registro/edición/escaneo desde cuentas reales: la revisión aislada no equivale a la prueba autenticada; la empresa existente debe capturar el titular para sustituir «Titular pendiente».
