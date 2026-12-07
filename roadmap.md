@@ -219,3 +219,8 @@
 - [x] Retirar lector de gestión, mantener /terminal-asistencia exclusiva de terminales invitadas con aceptación directa; conservar importación, filtros y diseño familiar sin nuevos colores.
 - [x] 63 pruebas locales y tres comprobaciones SQL reversibles aprobadas: alta sin tarjeta financiera, importación/idempotencia, invitaciones directas sin RH, aceptación, cascada y aislamiento. No quedaron datos de prueba. Acceso 390/1280px sin errores ni desbordamiento; compilación correcta.
 - [ ] Probar registro, importación, tarjetas y lector desde una cuenta real: Supabase externo no permite sesión administrada; revisión sin iniciar sesión no equivale a esta prueba. Publicación pendiente del usuario; 299 avisos de seguridad anteriores fuera del alcance.
+
+## Reinicio de Tráfico Citadino y datos de empresa
+- [ ] Eliminar solo la prueba de asistencia identificada, sin tocar QaRd financiera, usuarios ni transporte.
+- [ ] Permitir consultar y editar Nombre/Razón Social, RFC y Dirección desde Reloj checador, sin nuevas pestañas ni KYC.
+- [ ] Explicar campos, pestañas y orden de uso; comprobar permisos y resultados.
