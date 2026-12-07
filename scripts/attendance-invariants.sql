@@ -1,7 +1,7 @@
 -- Reversible integration test. Does not retain companies, employees, marks or charges.
 BEGIN;
 DO $$
-DECLARE owner_user uuid; rh_user uuid; guard_user uuid; company uuid; result jsonb; slot_id uuid; employee uuid; shift_id uuid; card text; balance_before numeric; denied boolean; operation uuid:=gen_random_uuid(); original jsonb;
+DECLARE owner_user uuid; rh_user uuid; guard_user uuid; company uuid; result jsonb; slot_id uuid; employee uuid; shift_id uuid; card text; personal_card text; balance_before numeric; denied boolean; operation uuid:=gen_random_uuid(); original jsonb;
 BEGIN
  SELECT titular_user_id INTO owner_user FROM public.qard_sub_qr WHERE sub_index=0 LIMIT 1;
  SELECT user_id INTO rh_user FROM public.profiles WHERE user_id<>owner_user LIMIT 1;
@@ -24,27 +24,47 @@ BEGIN
  denied:=false; BEGIN PERFORM public.attendance_command(company,'invite','{"role":"executive_terminal","phone":"1234567890"}',gen_random_uuid()); EXCEPTION WHEN insufficient_privilege THEN denied:=true; END; IF NOT denied THEN RAISE EXCEPTION 'RH invited RH'; END IF;
  result:=public.attendance_command(company,'save_shift','{"name":"QA shift","start_time":"08:00","end_time":"18:00","break_start":"13:00","break_end":"14:00","automatic_break":true,"working_days":[1,2,3,4,5]}',gen_random_uuid());shift_id:=(result->>'id')::uuid;
  IF (SELECT working_days FROM attendance_shifts WHERE id=shift_id)<>ARRAY[1,2,3,4,5] THEN RAISE EXCEPTION 'Working days failed'; END IF;
- SELECT id INTO slot_id FROM attendance_slots WHERE company_id=company ORDER BY position LIMIT 1;
- result:=public.attendance_command(company,'save_employee',jsonb_build_object('slot_id',slot_id,'name','QA worker','position','QA operator','department','QA plant','shift_id',shift_id),gen_random_uuid());employee:=(result->>'id')::uuid;
+ SELECT qard_number INTO personal_card FROM qard_sub_qr WHERE sub_index=0 AND estado='activa' LIMIT 1;
+ IF personal_card IS NULL THEN RAISE EXCEPTION 'Active Personal 00 required'; END IF;
+ operation:=gen_random_uuid();
+ result:=public.attendance_command(company,'import_employees',jsonb_build_object('employees',jsonb_build_array(
+  jsonb_build_object('name','QA import one','rfc','QAAA010101000','position','QA operator','department','QA plant','shift_id',shift_id,'personal_number',''),
+  jsonb_build_object('name','QA import two','rfc','QABB020202000','position','QA supervisor','department','QA office','shift_id','','personal_number',''),
+  jsonb_build_object('name','QA import linked','rfc','QACC030303000','position','QA linked','department','QA remote','shift_id','','personal_number',personal_card)
+ )),operation);
+ IF result->>'imported'<>'3' OR result->>'pending_activation'<>'2' OR result->>'linked'<>'1' OR result->>'cost'<>'0' THEN RAISE EXCEPTION 'Bulk import counts or cost failed: %',result; END IF;
+ PERFORM public.attendance_command(company,'import_employees',jsonb_build_object('employees',jsonb_build_array(
+  jsonb_build_object('name','QA import one','rfc','QAAA010101000','position','QA operator','department','QA plant','shift_id',shift_id,'personal_number',''),
+  jsonb_build_object('name','QA import two','rfc','QABB020202000','position','QA supervisor','department','QA office','shift_id','','personal_number',''),
+  jsonb_build_object('name','QA import linked','rfc','QACC030303000','position','QA linked','department','QA remote','shift_id','','personal_number',personal_card)
+ )),operation);
+ IF (SELECT count(*) FROM attendance_employees WHERE company_id=company AND rfc IN ('QAAA010101000','QABB020202000','QACC030303000'))<>3 THEN RAISE EXCEPTION 'Bulk import idempotency failed'; END IF;
+ denied:=false; BEGIN PERFORM public.attendance_command(company,'import_employees',jsonb_build_object('employees',jsonb_build_array(jsonb_build_object('name','QA atomic valid','rfc','QADD040404000','position','QA','department','QA','shift_id','','personal_number',''),jsonb_build_object('name','QA atomic invalid','rfc','BAD','position','QA','department','QA','shift_id','','personal_number',''))),gen_random_uuid()); EXCEPTION WHEN OTHERS THEN denied:=true; END;
+ IF NOT denied OR EXISTS(SELECT 1 FROM attendance_employees WHERE company_id=company AND name='QA atomic valid') THEN RAISE EXCEPTION 'Bulk import was not atomic'; END IF;
+ denied:=false; BEGIN PERFORM public.attendance_command(company,'import_employees',jsonb_build_object('employees',jsonb_build_array(jsonb_build_object('name','QA duplicate','rfc','QAAA010101000','position','QA','department','QA','shift_id','','personal_number',''))),gen_random_uuid()); EXCEPTION WHEN OTHERS THEN denied:=true; END; IF NOT denied THEN RAISE EXCEPTION 'Duplicate active RFC accepted'; END IF;
+ SELECT id INTO slot_id FROM attendance_slots s WHERE company_id=company AND NOT EXISTS(SELECT 1 FROM attendance_employees e WHERE e.slot_id=s.id AND e.status IN ('active','pending_activation')) ORDER BY position LIMIT 1;
+ result:=public.attendance_command(company,'save_employee',jsonb_build_object('slot_id',slot_id,'name','QA worker','rfc','QAEE050505000','position','QA operator','department','QA plant','shift_id',shift_id),gen_random_uuid());employee:=(result->>'id')::uuid;
  IF result->>'cost'<>'50' OR result->>'status'<>'pending_activation' THEN RAISE EXCEPTION '50 MXN issuance must wait for Detecno'; END IF;
  denied:=false; BEGIN PERFORM public.attendance_command(company,'activate_employee',jsonb_build_object('id',employee),gen_random_uuid()); EXCEPTION WHEN OTHERS THEN IF SQLERRM LIKE '%Detecno%' THEN denied:=true; ELSE RAISE; END IF; END; IF NOT denied THEN RAISE EXCEPTION 'Paid activation bypassed'; END IF;
  IF balance_before IS DISTINCT FROM (SELECT saldo_mxn FROM qard_wallets WHERE titular_user_id=owner_user) THEN RAISE EXCEPTION 'Balance changed'; END IF;
  PERFORM public.attendance_command(company,'deactivate_employee',jsonb_build_object('id',employee),gen_random_uuid());
  UPDATE attendance_slots SET paid_at=now() WHERE id=slot_id;
- result:=public.attendance_command(company,'save_employee',jsonb_build_object('slot_id',slot_id,'name','QA recycled','position','QA operator','department','QA plant','shift_id',shift_id),gen_random_uuid());employee:=(result->>'id')::uuid;
+ result:=public.attendance_command(company,'save_employee',jsonb_build_object('slot_id',slot_id,'name','QA recycled','rfc','QAEE050505000','position','QA operator','department','QA plant','shift_id',shift_id),gen_random_uuid());employee:=(result->>'id')::uuid;
  IF result->>'cost'<>'0' OR result->>'status'<>'active' THEN RAISE EXCEPTION 'Free recycling failed'; END IF;
  SELECT card_number INTO card FROM attendance_slots WHERE id=slot_id;
  result:=public.attendance_command(company,'save_lot','{"name":"QA lot"}',gen_random_uuid());
  PERFORM set_config('request.jwt.claim.sub',guard_user::text,true); PERFORM set_config('request.jwt.claims',jsonb_build_object('sub',guard_user,'is_anonymous',false)::text,true);
  result:=public.attendance_snapshot(company); IF result ?| ARRAY['employees','slots','members','axes','lots'] THEN RAISE EXCEPTION 'Guard sees management'; END IF;
  denied:=false; BEGIN PERFORM public.attendance_command(company,'invite','{"role":"guard_terminal","phone":"1234567890"}',gen_random_uuid()); EXCEPTION WHEN insufficient_privilege THEN denied:=true; END; IF NOT denied THEN RAISE EXCEPTION 'Guard invited another guard'; END IF;
+ denied:=false; BEGIN PERFORM public.attendance_command(company,'import_employees',jsonb_build_object('employees',jsonb_build_array(jsonb_build_object('name','QA denied','rfc','QAFF060606000','position','QA','department','QA','shift_id','','personal_number',''))),gen_random_uuid()); EXCEPTION WHEN insufficient_privilege THEN denied:=true; END; IF NOT denied THEN RAISE EXCEPTION 'Guard imported employees'; END IF;
  operation:=gen_random_uuid();result:=public.attendance_command(company,'scan',jsonb_build_object('qr',card,'action','entry'),operation);
  PERFORM public.attendance_command(company,'scan',jsonb_build_object('qr',card,'action','entry'),operation);
  IF (SELECT count(*) FROM attendance_events WHERE employee_id=employee)<>1 THEN RAISE EXCEPTION 'Duplicate scan'; END IF;
  SELECT employee_snapshot INTO original FROM attendance_events WHERE employee_id=employee;
  denied:=false; BEGIN UPDATE attendance_events SET action='exit' WHERE employee_id=employee; EXCEPTION WHEN OTHERS THEN IF SQLERRM LIKE '%immutable%' THEN denied:=true; ELSE RAISE; END IF; END; IF NOT denied THEN RAISE EXCEPTION 'Mutable history'; END IF;
  PERFORM set_config('request.jwt.claim.sub',rh_user::text,true); PERFORM set_config('request.jwt.claims',jsonb_build_object('sub',rh_user,'is_anonymous',false)::text,true);
- PERFORM public.attendance_command(company,'update_employee',jsonb_build_object('id',employee,'name','QA renamed','position','QA manager','department','QA office','shift_id',''),gen_random_uuid());
+ PERFORM public.attendance_command(company,'update_employee',jsonb_build_object('id',employee,'name','QA renamed','rfc','QAEE050505000','position','QA manager','department','QA office','shift_id',''),gen_random_uuid());
+ IF (SELECT rfc FROM attendance_employees WHERE id=employee)<>'QAEE050505000' THEN RAISE EXCEPTION 'RFC edit failed'; END IF;
  IF original IS DISTINCT FROM (SELECT employee_snapshot FROM attendance_events WHERE employee_id=employee) THEN RAISE EXCEPTION 'Historical context changed'; END IF;
  PERFORM set_config('request.jwt.claim.sub',owner_user::text,true); PERFORM set_config('request.jwt.claims',jsonb_build_object('sub',owner_user,'is_anonymous',false)::text,true);
  PERFORM public.attendance_command(company,'revoke',jsonb_build_object('id',(SELECT id FROM attendance_members WHERE company_id=company AND user_id=guard_user),'reason','QA reversible'),gen_random_uuid());

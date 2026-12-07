@@ -7,14 +7,21 @@ export type AttendanceAction = 'entry' | 'break' | 'return' | 'exit' | 'extra_ex
 export type EventAction = AttendanceAction | 'remote_start' | 'remote_end';
 export const actions: { id: AttendanceAction; label: string }[] = [{ id:'entry',label:'Entrada' },{ id:'break',label:'Descanso' },{ id:'return',label:'Regreso' },{ id:'exit',label:'Salida' },{ id:'extra_exit',label:'Salida extra' },{ id:'remote',label:'Remoto' }];
 export const actionLabel = (value: string) => value === 'remote_start' ? 'Inicio remoto' : value === 'remote_end' ? 'Fin remoto' : actions.find(a=>a.id===value)?.label ?? value;
-export const employeeSchema = z.object({name:z.string().trim().min(1).max(120),position:z.string().trim().min(1).max(120),department:z.string().max(100),shift_id:z.string(),personal_number:z.string().refine(v=>!v || /^\d{14}00$/.test(v),'Ingresa una QaRd Principal 00 de 16 dígitos')});
+export const employeeSchema = z.object({
+ name:z.string().trim().min(1,'Escribe el nombre completo').max(120),
+ rfc:z.string().trim().toUpperCase().regex(/^[A-ZÑ&]{3,4}[0-9]{6}[A-Z0-9]{3}$/,'Ingresa un RFC válido de 12 o 13 caracteres'),
+ position:z.string().trim().min(1,'Escribe el puesto').max(120),
+ department:z.string().trim().max(100),
+ shift_id:z.string(),
+ personal_number:z.string().refine(v=>!v || /^\d{14}00$/.test(v),'Ingresa una QaRd Principal 00 de 16 dígitos'),
+});
 export const axesRequired = (employees: number) => { if(!Number.isInteger(employees)||employees<1||employees>89000) throw new Error('Capacidad entre 1 y 89,000 empleados'); return Math.ceil(employees/ATTENDANCE_CAPACITY); };
 export const attendanceSuffixAllowed = (suffix: number) => Number.isInteger(suffix) && suffix>=11 && suffix<=99;
 export const canInvite = (role: AttendanceRole, invited: AttendanceRole) => invited!=='owner' && (role==='owner' || (role==='executive_terminal'&&['supervisor','guard_terminal'].includes(invited)) || (role==='supervisor'&&invited==='guard_terminal'));
 export const attendanceLevel = (role: AttendanceRole) => role==='owner'?1:role==='executive_terminal'?2:role==='supervisor'?3:4;
 export const needsAttendanceAxis = (capacity:number, available:number, requested:number) => available===0 || requested>capacity;
 export const issuanceCost = (paid: boolean, external: boolean) => paid || external ? 0 : ATTENDANCE_ACTIVATION_MXN;
-export type AttendanceEmployee = {id:string;name:string;position:string;department:string;shift_id:string|null;status:'active'|'pending_activation';created_at:string;enabled?:boolean;card_number?:string;sub_index?:number|null};
+export type AttendanceEmployee = {id:string;name:string;rfc?:string|null;position:string;department:string;shift_id:string|null;status:'active'|'pending_activation';created_at:string;enabled?:boolean;card_number?:string;sub_index?:number|null};
 export type AttendanceShift = {id:string;name:string;start_time:string;end_time:string;break_start:string|null;break_end:string|null;automatic_break:boolean;working_days?:number[]};
 export type AttendanceEvent = {id:string;employee_id:string;action:EventAction;occurred_at:string;latitude:number|null;longitude:number|null;lot:string|null;remote_active?:boolean;employee_snapshot?:{name:string;position:string;department:string;shift:AttendanceShift|null}};
 export type AttendanceSlot = {id:string;position:number;sub_index?:number;card_number?:string;axis_ordinal?:number;enabled?:boolean;paid:boolean;employee_id:string|null;name:string|null;status:string|null};
@@ -44,6 +51,27 @@ export function lateMinutes(realAt:string,shift:AttendanceShift|undefined) {
  return delta>15 ? delta : 0;
 }
 export type PayrollRow={employeeId:string;name:string;department:string;date:string;entry:string;exit:string;hours:number|null;type:string;late:number|null;overtimeMinutes?:number|null};
+export type AttendanceScope={mode:'global'|'department'|'employee';department:string;employeeId:string};
+export const GLOBAL_ATTENDANCE_SCOPE:AttendanceScope={mode:'global',department:'',employeeId:''};
+const attendanceDepartment=(value:string|null|undefined)=>value?.trim()||'Sin departamento';
+export function employeeMatchesScope(employee:AttendanceEmployee,scope:AttendanceScope){
+ if(scope.mode==='employee')return Boolean(scope.employeeId)&&employee.id===scope.employeeId;
+ if(scope.mode==='department')return Boolean(scope.department)&&attendanceDepartment(employee.department)===scope.department;
+ return true;
+}
+export function eventMatchesScope(event:AttendanceEvent,employees:AttendanceEmployee[],scope:AttendanceScope){
+ if(scope.mode==='employee')return Boolean(scope.employeeId)&&event.employee_id===scope.employeeId;
+ if(scope.mode==='department'){
+  const employee=employees.find(item=>item.id===event.employee_id);
+  return Boolean(scope.department)&&attendanceDepartment(event.employee_snapshot?.department??employee?.department)===scope.department;
+ }
+ return true;
+}
+export function filterPayrollRows(rows:PayrollRow[],scope:AttendanceScope){
+ if(scope.mode==='employee')return rows.filter(row=>Boolean(scope.employeeId)&&row.employeeId===scope.employeeId);
+ if(scope.mode==='department')return rows.filter(row=>Boolean(scope.department)&&attendanceDepartment(row.department)===scope.department);
+ return rows;
+}
 export function attendanceShiftDay(at:string,shift:AttendanceShift|undefined){
  const date=attendanceDay(at);if(!shift)return date;const local=new Date(Date.parse(at)-7*3600000);const m=local.getUTCHours()*60+local.getUTCMinutes();
  return minutesOf(shift.end_time)<=minutesOf(shift.start_time)&&m<minutesOf(shift.end_time)?attendanceDay(new Date(Date.parse(at)-86400000).toISOString()):date;

@@ -378,6 +378,7 @@ export type Database = {
           name: string
           personal_card_id: string | null
           position: string
+          rfc: string | null
           shift_id: string | null
           slot_id: string | null
           status: string
@@ -393,6 +394,7 @@ export type Database = {
           name: string
           personal_card_id?: string | null
           position: string
+          rfc?: string | null
           shift_id?: string | null
           slot_id?: string | null
           status?: string
@@ -407,6 +409,7 @@ export type Database = {
           name?: string
           personal_card_id?: string | null
           position?: string
+          rfc?: string | null
           shift_id?: string | null
           slot_id?: string | null
           status?: string
