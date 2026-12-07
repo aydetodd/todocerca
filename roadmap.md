@@ -225,3 +225,8 @@
 - [x] Registro y edición de Nombre/Razón Social, RFC y Dirección desde Reloj checador con el mismo formulario de tres campos; lápiz Datos de empresa, sin nuevas pestañas ni KYC. Solo el Apoderado puede editar.
 - [x] 44 pruebas locales y SQL reversible de guardado/lectura, idempotencia, campos obligatorios, permisos y privacidad correctos. Formulario aislado 390/1280px probado sin desbordamiento ni errores; compilación correcta. Explicación de campos, pestañas y orden de uso entregada en chat.
 - [ ] Publicar la pantalla y comprobar registro/edición dentro de la cuenta real: sesión Supabase externa no disponible; formulario aislado no equivale a prueba autenticada. Los 299 avisos de seguridad anteriores quedan fuera de este cambio.
+
+## Titular y empresa en tarjetas de asistencia
+- [ ] Capturar el nombre del titular de la Cuenta 00 y mostrar empresa/dirección bajo QaRd y el nombre de cada persona como titular.
+- [ ] Mostrar la empresa arriba del lector y el titular confirmado debajo del resultado del escaneo.
+- [ ] Probar validación, guardado, lectura, privacidad y presentación móvil/escritorio; prueba autenticada real y publicación pendientes del usuario.

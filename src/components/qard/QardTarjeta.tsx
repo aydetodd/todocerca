@@ -37,7 +37,7 @@ type Props = {
   compactControls?: boolean;
   sinQr?: boolean;
   documentSavingsToken?: string | null;
-  operational?: { label: string; subtitle?: string; qrValue?: string; actions?: ReactNode; balanceLabel?: string; balanceValue?: string; balanceNote?: string };
+  operational?: { label: string; subtitle?: string; companyName?: string; companyAddress?: string; qrValue?: string; actions?: ReactNode; balanceLabel?: string; balanceValue?: string; balanceNote?: string };
 };
 
 export default function QardTarjeta(props: Props) {
@@ -66,8 +66,8 @@ export default function QardTarjeta(props: Props) {
           <img src="/icon-512.png" alt="TodoCerca" className="qard-logo h-8 w-8 shrink-0 rounded-full object-cover" />
           <div className="min-w-0">
             <div className="qard-marca text-lg font-bold">QaRd</div>
-            <div className="text-[10px] opacity-80">{label} · {String(props.indice).padStart(2, "0")}</div>
-            {props.operational ? <div className="text-[10px]">{props.operational.subtitle ?? (apagada ? 'Inactiva' : 'Activa')}</div> : !props.pendiente && saldo === 0 && <div className="text-[10px]">Inactiva</div>}
+            <div className="text-[10px] opacity-80 truncate" title={props.operational?.companyName ?? label}>{props.operational?.companyName ?? <>{label} · {String(props.indice).padStart(2, "0")}</>}</div>
+            {props.operational ? <div className="text-[10px] line-clamp-2" title={props.operational.companyName ? props.operational.companyAddress : props.operational.subtitle}>{props.operational.companyName ? props.operational.companyAddress : props.operational.subtitle ?? (apagada ? 'Inactiva' : 'Activa')}</div> : !props.pendiente && saldo === 0 && <div className="text-[10px]">Inactiva</div>}
           </div>
         </div>
         <Button variant="ghost" className="qard-qr h-auto shrink-0 p-1" onClick={props.onQr} disabled={props.pendiente || props.sinQr} title="Agrandar QR" aria-label={`Agrandar QR de ${props.nombre}`}>

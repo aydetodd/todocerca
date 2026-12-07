@@ -10,7 +10,7 @@ BEGIN
  IF direct_user IS NULL THEN RAISE EXCEPTION 'Four registered accounts required'; END IF;
  PERFORM set_config('request.jwt.claim.sub',owner_user::text,true);
  PERFORM set_config('request.jwt.claims',jsonb_build_object('sub',owner_user,'is_anonymous',false)::text,true);
- result:=public.attendance_command(NULL,'create_company','{"name":"QA invitation cascade","rfc":"AAA010101AA0","address":"Calle QA 1"}',gen_random_uuid());company:=(result->>'id')::uuid;
+ result:=public.attendance_command(NULL,'create_company','{"name":"QA invitation cascade","holder_name":"Titular QA","rfc":"AAA010101AA0","address":"Calle QA 1"}',gen_random_uuid());company:=(result->>'id')::uuid;
  PERFORM public.attendance_command(company,'invite',jsonb_build_object('role','supervisor','phone',(SELECT coalesce(nullif(telefono,''),phone) FROM profiles WHERE user_id=supervisor_user)),gen_random_uuid());
  PERFORM public.attendance_command(company,'invite',jsonb_build_object('role','guard_terminal','phone',(SELECT coalesce(nullif(telefono,''),phone) FROM profiles WHERE user_id=direct_user)),gen_random_uuid());
  IF EXISTS(SELECT 1 FROM attendance_members WHERE company_id=company AND role='executive_terminal') OR (SELECT count(*) FROM attendance_members WHERE company_id=company AND invited_by=owner_user AND status='pending')<>2 THEN RAISE EXCEPTION 'Owner cannot skip RH'; END IF;

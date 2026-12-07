@@ -10,7 +10,7 @@ BEGIN
  IF guard_user IS NULL THEN RAISE EXCEPTION 'Four registered accounts required'; END IF;
  PERFORM set_config('request.jwt.claim.sub',owner_user::text,true);
  PERFORM set_config('request.jwt.claims',jsonb_build_object('sub',owner_user,'is_anonymous',false)::text,true);
- result:=attendance_command(NULL,'create_company','{"name":"QA reversible hierarchy"}',gen_random_uuid()); company:=(result->>'id')::uuid;
+ result:=attendance_command(NULL,'create_company','{"name":"QA reversible hierarchy","holder_name":"Titular QA","rfc":"AAA010101AA0","address":"Calle QA 1"}',gen_random_uuid()); company:=(result->>'id')::uuid;
  PERFORM attendance_command(company,'generate_axes','{"employees":89}',gen_random_uuid());
  result:=attendance_snapshot(company);
  IF (result->>'capacity')::integer<>89 OR (result->>'available_slots')::integer<>89 THEN RAISE EXCEPTION 'Exactly 89 slots per axis'; END IF;
@@ -18,7 +18,7 @@ BEGIN
  INSERT INTO attendance_members(company_id,user_id,role,invited_by,status) VALUES(company,rh_user,'executive_terminal',owner_user,'active'),(company,supervisor_user,'supervisor',rh_user,'active'),(company,guard_user,'guard_terminal',supervisor_user,'active');
  SELECT id,card_number INTO slot_id,card FROM attendance_slots WHERE company_id=company ORDER BY position LIMIT 1;
  UPDATE attendance_slots SET paid_at=now() WHERE id=slot_id;
- result:=attendance_command(company,'save_employee',jsonb_build_object('slot_id',slot_id,'name','QA hierarchy employee','position','QA operator','department',''),gen_random_uuid()); employee:=(result->>'id')::uuid;
+ result:=attendance_command(company,'save_employee',jsonb_build_object('slot_id',slot_id,'name','QA hierarchy employee','rfc','QAAA010101000','position','QA operator','department','','personal_number',''),gen_random_uuid()); employee:=(result->>'id')::uuid;
  result:=attendance_snapshot(company);
  IF (result->>'available_slots')::integer<>88 OR result->'employees'->0->>'card_number'<>card OR (result->'slots'->0->>'sub_index')::integer<>11 THEN RAISE EXCEPTION 'Real employee card and remaining capacity'; END IF;
  PERFORM attendance_command(company,'set_employee_enabled',jsonb_build_object('id',employee,'enabled',false),gen_random_uuid());

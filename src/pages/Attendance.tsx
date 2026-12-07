@@ -322,7 +322,7 @@ export function AttendanceManagement({ state }: { state: ReturnType<typeof useAt
             <Button disabled={busy || !capacity} onClick={() => { try { axesRequired(Number(capacity)); void run('generate_axes', { employees: Number(capacity) }); } catch (error) { state.setError((error as Error).message); } }}><Plus className="mr-2 h-4 w-4" />Generar nueva QaRd Eje</Button>
           </div>
           <p className="text-sm text-muted-foreground mt-2">{snapshot.axes?.length ?? 0} cuentas · {snapshot.capacity ?? 0} espacios · {available} disponibles · Generación gratis</p>
-          <div className="attendance-cards mt-5">{snapshot.axes?.map(axis => <AttendanceCard key={axis.ordinal} number={axis.number} name={snapshot.name} index={0} label={`Cuenta Eje ${axis.ordinal}`} status="active" enabled qrValue={axis.number} />)}</div>
+          <div className="attendance-cards mt-5">{snapshot.axes?.map(axis => <AttendanceCard key={axis.ordinal} number={axis.number} name={snapshot.company_data?.holder_name || 'Titular pendiente'} index={0} label={`Cuenta Eje ${axis.ordinal}`} status="active" enabled qrValue={axis.number} companyName={snapshot.name} companyAddress={snapshot.company_data?.address ?? snapshot.company_address ?? ''} />)}</div>
         </section>}
         {offerAxis && <section className="border-y border-border py-4 mb-5">
           <h3 className="font-semibold">{available === 0 ? 'Necesitas una nueva Cuenta Eje' : 'Se necesita otra Cuenta Eje para este total'}</h3>
@@ -341,6 +341,8 @@ export function AttendanceManagement({ state }: { state: ReturnType<typeof useAt
             return <div key={space.id}>
               <AttendanceCard
                 number={space.card_number}
+                companyName={snapshot.name}
+                companyAddress={snapshot.company_data?.address ?? snapshot.company_address ?? ''}
                 name={space.name ?? `Espacio ${space.sub_index ?? (space.position - 1) % 89 + 11}`}
                 index={space.sub_index ?? (space.position - 1) % 89 + 11}
                 label={`Empleado · Eje ${space.axis_ordinal ?? Math.ceil(space.position / 89)}`}
@@ -389,7 +391,7 @@ export function AttendanceManagement({ state }: { state: ReturnType<typeof useAt
           const members = snapshot.members?.filter(member => member.role === role) ?? [];
           return members.length > 0 && <section key={role} className="border-b border-border py-5">
             <h3 className="font-semibold mb-4">Nivel {attendanceLevel(role)} · {roleLabel(role)}</h3>
-            <div className="attendance-cards">{members.map(member => <AttendanceCard key={member.id} name={member.name ?? roleLabel(member.role)} index={attendanceLevel(member.role)} label={roleLabel(member.role)} status={member.status} enabled={member.status === 'active' && member.enabled !== false} busy={busy} qrValue={member.role === 'guard_terminal' ? 'https://todocerca.mx/terminal-asistencia' : 'https://todocerca.mx/asistencia'} onToggle={member.can_manage ? () => void run('set_member_enabled', { id: member.id, enabled: member.enabled === false }) : undefined} actions={member.can_manage && member.status !== 'revoked' ? <Button variant="ghost" size="icon" title="Revocar acceso" aria-label={`Revocar acceso de ${member.name}`} disabled={busy} onClick={() => { setRevoke({ id: member.id, name: member.name }); setReason(''); }}><ShieldX className="h-4 w-4" /></Button> : undefined} />)}</div>
+            <div className="attendance-cards">{members.map(member => <AttendanceCard key={member.id} companyName={snapshot.name} companyAddress={snapshot.company_data?.address ?? snapshot.company_address ?? ''} name={member.name ?? roleLabel(member.role)} index={attendanceLevel(member.role)} label={roleLabel(member.role)} status={member.status} enabled={member.status === 'active' && member.enabled !== false} busy={busy} qrValue={member.role === 'guard_terminal' ? 'https://todocerca.mx/terminal-asistencia' : 'https://todocerca.mx/asistencia'} onToggle={member.can_manage ? () => void run('set_member_enabled', { id: member.id, enabled: member.enabled === false }) : undefined} actions={member.can_manage && member.status !== 'revoked' ? <Button variant="ghost" size="icon" title="Revocar acceso" aria-label={`Revocar acceso de ${member.name}`} disabled={busy} onClick={() => { setRevoke({ id: member.id, name: member.name }); setReason(''); }}><ShieldX className="h-4 w-4" /></Button> : undefined} />)}</div>
           </section>;
         })}
       </TabsContent>
@@ -449,7 +451,7 @@ export function AttendanceManagement({ state }: { state: ReturnType<typeof useAt
     <Dialog open={companyOpen} onOpenChange={setCompanyOpen}>
       <DialogContent className="max-w-md max-h-[90dvh] overflow-y-auto">
         <DialogHeader><DialogTitle>Datos de empresa</DialogTitle></DialogHeader>
-        <AttendanceCompanyForm initialValues={{ name: snapshot.company_data?.name ?? snapshot.name, rfc: snapshot.company_data?.rfc ?? '', address: snapshot.company_data?.address ?? '' }} busy={busy} submitLabel="Guardar datos de empresa" onError={state.setError} onSubmit={async data => { const result = await run('update_company', data); if (result) setCompanyOpen(false); }} />
+        <AttendanceCompanyForm initialValues={{ name: snapshot.company_data?.name ?? snapshot.name, holder_name: snapshot.company_data?.holder_name ?? '', rfc: snapshot.company_data?.rfc ?? '', address: snapshot.company_data?.address ?? '' }} busy={busy} submitLabel="Guardar datos de empresa" onError={state.setError} onSubmit={async data => { const result = await run('update_company', data); if (result) setCompanyOpen(false); }} />
       </DialogContent>
     </Dialog>
 

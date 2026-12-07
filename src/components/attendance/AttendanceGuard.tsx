@@ -8,8 +8,8 @@ import { supabase } from '@/integrations/supabase/client';
 type Position={latitude:number;longitude:number;gps_accuracy:number;at:number};
 type Pending={key:string;payload:Record<string,unknown>};
 type Feedback={id:number;text:string;success:boolean};
-export default function AttendanceGuard({company,onRevoked}:{company:string;onRevoked:()=>void}) {
- const [action,setAction]=useState<AttendanceAction>('entry');const [suggestion,setSuggestion]=useState<string>('');const [feedback,setFeedback]=useState<Feedback|null>(null);const [cameraError,setCameraError]=useState('');const [retry,setRetry]=useState(false);const [busy,setBusy]=useState(false);
+export default function AttendanceGuard({company,companyName,onRevoked}:{company:string;companyName:string;onRevoked:()=>void}) {
+ const [action,setAction]=useState<AttendanceAction>('entry');const [suggestion,setSuggestion]=useState<string>('');const [feedback,setFeedback]=useState<Feedback|null>(null);const [holder,setHolder]=useState('');const [cameraError,setCameraError]=useState('');const [retry,setRetry]=useState(false);const [busy,setBusy]=useState(false);
  const actionRef=useRef(action);actionRef.current=action;
  const lot=useRef('');
  const position=useRef<Position|null>(null);const pending=useRef<Pending|null>(null);const busyRef=useRef(false);const alive=useRef(true);const audio=useRef<AudioContext|null>(null);const last=useRef({qr:'',at:0});const id=useRef(0);
@@ -17,12 +17,12 @@ export default function AttendanceGuard({company,onRevoked}:{company:string;onRe
  const perform=useCallback(async(request:Pending)=>{
   if(busyRef.current)return;busyRef.current=true;setBusy(true);setRetry(false);
   try{const result=await attendanceCommand(company,'scan',request.payload,request.key);pending.current=null;if(!alive.current)return;
-   const record=result as {name:string;action:string;occurred_at:string;suggestion:string};setSuggestion(record.suggestion);setFeedback({id:++id.current,text:`${record.name} · ${actionLabel(record.action)} registrada · ${attendanceTime(record.occurred_at)}`,success:true});beep(true);
+    const record=result as {name:string;action:string;occurred_at:string;suggestion:string};setSuggestion(record.suggestion);setHolder(record.name);setFeedback({id:++id.current,text:`${actionLabel(record.action)} registrada · ${attendanceTime(record.occurred_at)}`,success:true});beep(true);
   }catch(error){if(!alive.current)return;const err=error as {code?:string;message?:string};const uncertain=!err.code||err.message?.includes('Failed to fetch');if(!uncertain)pending.current=null;setRetry(uncertain);setFeedback({id:++id.current,text:uncertain?'Sin conexión. No se confirmó el registro.':err.message??'No se confirmó el registro.',success:false});beep(false);if(err.code==='42501')onRevoked();
   }finally{busyRef.current=false;if(alive.current)setBusy(false);}
  },[company,onRevoked,beep]);
  const scan=useCallback(async(raw:string)=>{
-  if(busyRef.current||pending.current)return;const qr=raw.trim(),now=Date.now();if(!qr||(last.current.qr===qr&&now-last.current.at<3000))return;last.current={qr,at:now};
+  if(busyRef.current||pending.current)return;const qr=raw.trim(),now=Date.now();if(!qr||(last.current.qr===qr&&now-last.current.at<3000))return;last.current={qr,at:now};setHolder('');
   if(qr.startsWith('TCLOT:')){
    if(actionRef.current!=='remote'){setFeedback({id:++id.current,text:'Selecciona Remoto para identificar el lote.',success:false});return;}
    const code=qr.slice(6);if(!/^[0-9a-f-]{36}$/i.test(code)){setFeedback({id:++id.current,text:'QR de lote inválido.',success:false});return;}
@@ -47,9 +47,11 @@ export default function AttendanceGuard({company,onRevoked}:{company:string;onRe
   return()=>{alive.current=false;cancelled=true;clearTimeout(timer);window.removeEventListener('pointerdown',unlock);if(reader?.isScanning)void reader.stop().then(()=>reader?.clear()).catch(()=>{});if(audio.current){void audio.current.close();audio.current=null;}pending.current=null;};
  },[]);
  return <main className="attendance-guard" aria-label="Terminal de asistencia">
+  <h1 className="attendance-guard-company">{companyName}</h1>
   <section className="attendance-camera"><div className="attendance-camera-view"><div id="attendance-reader"/><div className="attendance-frame" aria-hidden="true"><i/><i/><i/><i/></div></div>
    <div aria-live="polite" aria-atomic="true" className={`attendance-feedback ${feedback?`attendance-feedback-${feedback.success?'success':'error'}`:''}`} key={feedback?.id??0}>
     {cameraError?<span role="alert">{cameraError}</span>:busy?'Registrando…':feedback?<>{feedback.success?<CheckCircle2/>:<XCircle/>}<span>{feedback.text}</span></>:<span>{actionLabel(action)} · Esperando QR</span>}
+    {holder&&feedback?.success&&<span className="attendance-scan-holder">Titular: {holder}</span>}
     {retry&&<Button variant="outline" size="icon" title="Reintentar el mismo registro" aria-label="Reintentar el mismo registro" onClick={()=>{if(pending.current)void perform(pending.current);}}><RefreshCw/></Button>}
    </div>
   </section>

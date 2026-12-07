@@ -7,7 +7,7 @@ BEGIN
  IF owner_user IS NULL THEN RAISE EXCEPTION 'Registered account required'; END IF;
  PERFORM set_config('request.jwt.claim.sub',owner_user::text,true);
  PERFORM set_config('request.jwt.claims',jsonb_build_object('sub',owner_user,'is_anonymous',false)::text,true);
- result:=public.attendance_command(NULL,'create_company','{"name":"QA trigger isolation","rfc":"AAA010101AA0","address":"Calle QA 1"}',gen_random_uuid());company:=(result->>'id')::uuid;
+ result:=public.attendance_command(NULL,'create_company','{"name":"QA trigger isolation","holder_name":"Titular QA","rfc":"AAA010101AA0","address":"Calle QA 1"}',gen_random_uuid());company:=(result->>'id')::uuid;
  result:=public.attendance_command(company,'save_employee','{"name":"QA employee","rfc":"QAAA010101000","position":"QA","department":"Planta","shift_id":"","personal_number":""}',gen_random_uuid());employee:=(result->>'id')::uuid;
  IF result->>'cost'<>'0' OR result->>'status'<>'active' THEN RAISE EXCEPTION 'Active free badge failed'; END IF;
  SELECT e.slot_id INTO slot_id FROM attendance_employees e WHERE e.id=employee;
