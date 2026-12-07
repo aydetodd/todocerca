@@ -168,7 +168,7 @@
 - [x] Alta pendiente sin cargo, vinculación gratuita QaRd 00, edición, PDF físico con QR/foto pegada, baja y reciclaje auditado; ninguna tarjeta de asistencia entra al libro financiero.
 - [x] `/terminal-asistencia` independiente: seis acciones, cámara continua, marco único, aviso fijo, sonidos, sugerencia anulable, reintento idempotente, GPS real y QR de lotes.
 - [x] `/asistencia` desde Reloj checador digital: turnos/días laborables, descanso/regreso automático derivado de horarios sin cron, marcas en vivo, campo, faltas solo en días programados, reportes por fechas, Excel/CSV, puntualidad y tiempo posterior al turno; historial captura nombre/puesto/turno al marcar.
-- [ ] Activación $50 y CFDI Detecno: bloqueada hasta contratar y conectar el servicio; no se descontó dinero ni se emitieron facturas simuladas.
+- [x] Activación $50 y CFDI Detecno sustituidos para asistencia por gafetes gratuitos no monetarios según la nueva regla de Martín; no se cobran activaciones.
 - [x] 45 pruebas locales (26 asistencia y 19 chofer), prueba SQL reversible de reglas/permisos/historial sin datos retenidos; revisión aislada móvil/escritorio con cámara QR, Excel y PDF. Compilación correcta; linter sigue con los 367 avisos anteriores, ninguno nuevo de asistencia.
 - [ ] Flujo de extremo a extremo con cuenta real y revocación entre teléfonos: no disponible sesión administrada para Supabase externo; las pruebas visuales aisladas no equivalen a esta comprobación.
 - [ ] GPS continuo con pantalla apagada: no posible garantizarlo en navegador; requiere aplicación nativa y permisos/servicio de ubicación. Registros remotos actuales son puntos al escanear, no seguimiento continuo.
@@ -214,7 +214,8 @@
 - [ ] Comprobar envío y lectura entre las dos cuentas reales después de que X men registre su clave: la sesión externa no está disponible para el asistente.
 
 ## Reloj checador: registro sin KYC y gafetes no monetarios
-- [ ] Registro con nombre, RFC y dirección; Cuenta Eje 00 automática sin QaRd financiera.
-- [ ] Gafetes activos gratis 11–99 y saldo cero; jerarquías descendentes y revocación en cascada.
-- [ ] Retirar lector de gestión, mantener terminal invitada separada; conservar importación, filtros y diseño.
-- [ ] Pruebas de reglas y SQL reversible; revisión de acceso y compilación.
+- [x] Registro con nombre, RFC y dirección; Cuenta Eje 00 y 89 espacios automáticos sin QaRd financiera ni KYC.
+- [x] Gafetes activos gratis 11–99 y saldo cero; jerarquías descendentes y revocación en cascada; bloqueo de vínculos financieros y gafetes ajenos en servidor.
+- [x] Retirar lector de gestión, mantener /terminal-asistencia exclusiva de terminales invitadas con aceptación directa; conservar importación, filtros y diseño familiar sin nuevos colores.
+- [x] 63 pruebas locales y tres comprobaciones SQL reversibles aprobadas: alta sin tarjeta financiera, importación/idempotencia, invitaciones directas sin RH, aceptación, cascada y aislamiento. No quedaron datos de prueba. Acceso 390/1280px sin errores ni desbordamiento; compilación correcta.
+- [ ] Probar registro, importación, tarjetas y lector desde una cuenta real: Supabase externo no permite sesión administrada; revisión sin iniciar sesión no equivale a esta prueba. Publicación pendiente del usuario; 299 avisos de seguridad anteriores fuera del alcance.
