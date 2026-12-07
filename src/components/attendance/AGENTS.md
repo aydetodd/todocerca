@@ -7,3 +7,5 @@
 - Attendance mounts its own lazy messaging boundary and crosses back to the main inbox with document links, preserving isolated guard and driver screens.
 - Attendance cards reuse QardTarjeta through an operational presentation with zero balance, no financial controls and server-owned access switches; hierarchy QR links are navigation, never payment credentials.
 - Attendance management also mounts lazily in the Home menu while only invited guard terminals can scan at their separate URL; supervisor snapshots expose only invited operational terminals, preserving company and wallet isolation.
+
+- Company registration and editing share AttendanceCompanyForm; owner-only metadata travels through the existing snapshot and locked dispatcher, keeping personal profiles and fiscal verification separate.

@@ -19,7 +19,6 @@ import {
   attendanceTime,
   axesRequired,
   canInvite,
-  companySchema,
   effectiveStatus,
   employeeMatchesScope,
   employeeSchema,
@@ -29,6 +28,7 @@ import {
   missingAttendance,
   needsAttendanceAxis,
   payrollRows,
+  type AttendanceCompanyData,
   type AttendanceEmployee,
   type AttendanceEvent,
   type AttendanceRole,
@@ -40,6 +40,7 @@ import { readEmployeeImport, type EmployeeImportRow } from '@/lib/attendanceImpo
 import { attendanceCommand, useAttendance } from '@/components/attendance/useAttendance';
 import { downloadAttendanceCsv, downloadAttendanceExcel, downloadEmployeeCard, downloadLotPdf } from '@/components/attendance/attendanceFiles';
 import AttendanceCard from '@/components/attendance/AttendanceCard';
+import AttendanceCompanyForm from '@/components/attendance/AttendanceCompanyForm';
 import AttendanceMap from '@/components/attendance/AttendanceMap';
 import AttendanceScopeFilter from '@/components/attendance/AttendanceScopeFilter';
 import logo from '@/assets/todocerca-logo.jpeg.asset.json';
@@ -55,6 +56,7 @@ export function AttendanceManagement({ state }: { state: ReturnType<typeof useAt
   const [tab, setTab] = useState(state.snapshot?.role === 'supervisor' ? 'team' : 'overview');
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState('');
+  const [companyOpen, setCompanyOpen] = useState(false);
   const [capacity, setCapacity] = useState('');
   const [page, setPage] = useState(1);
   const [slots, setSlots] = useState<AttendanceSlot[]>(snapshot?.slots ?? []);
@@ -138,6 +140,7 @@ export function AttendanceManagement({ state }: { state: ReturnType<typeof useAt
     try {
       const result = await attendanceCommand(state.company, operation, payload);
       await state.refresh();
+      if (operation === 'update_company') await state.directory();
       setNotice('Guardado.');
       return result;
     } catch (error) {
@@ -269,6 +272,7 @@ export function AttendanceManagement({ state }: { state: ReturnType<typeof useAt
     <div className="flex flex-wrap justify-between gap-3 mb-5">
       <span className="text-muted-foreground">{roleLabel(snapshot.role)} · {getHermosilloToday()}</span>
       <div className="flex gap-2">
+        {snapshot.role === 'owner' && <Button variant="outline" size="icon" title="Datos de empresa" aria-label="Datos de empresa" onClick={() => setCompanyOpen(true)}><Pencil /></Button>}
         <Button variant="outline" size="icon" title="Actualizar" aria-label="Actualizar asistencia" onClick={() => void state.refresh()}><RefreshCw /></Button>
       </div>
     </div>
@@ -442,6 +446,13 @@ export function AttendanceManagement({ state }: { state: ReturnType<typeof useAt
       </TabsContent>
     </Tabs>
 
+    <Dialog open={companyOpen} onOpenChange={setCompanyOpen}>
+      <DialogContent className="max-w-md max-h-[90dvh] overflow-y-auto">
+        <DialogHeader><DialogTitle>Datos de empresa</DialogTitle></DialogHeader>
+        <AttendanceCompanyForm initialValues={{ name: snapshot.company_data?.name ?? snapshot.name, rfc: snapshot.company_data?.rfc ?? '', address: snapshot.company_data?.address ?? '' }} busy={busy} submitLabel="Guardar datos de empresa" onError={state.setError} onSubmit={async data => { const result = await run('update_company', data); if (result) setCompanyOpen(false); }} />
+      </DialogContent>
+    </Dialog>
+
     <Dialog open={employeeOpen} onOpenChange={setEmployeeOpen}>
       <DialogContent className="max-w-md max-h-[90dvh] overflow-y-auto">
         <DialogHeader><DialogTitle>{editing ? 'Editar empleado' : slot ? `Espacio ${slot.sub_index ?? (slot.position - 1) % 89 + 11}` : 'Registrar empleado'}</DialogTitle></DialogHeader>
@@ -485,15 +496,12 @@ export function AttendanceManagement({ state }: { state: ReturnType<typeof useAt
 
 export default function Attendance({ embedded = false }: { embedded?: boolean }) {
   const state = useAttendance();
-  const [companyForm, setCompanyForm] = useState({ name: '', rfc: '', address: '' });
   const [busy, setBusy] = useState(false);
   useEffect(() => { if (state.snapshot?.role === 'guard_terminal') window.location.replace('/terminal-asistencia'); }, [state.snapshot?.role]);
-  const create = async () => {
-    const parsed = companySchema.safeParse(companyForm);
-    if (!parsed.success) { state.setError(parsed.error.issues[0]?.message ?? 'Completa los tres campos.'); return; }
+  const create = async (data: AttendanceCompanyData) => {
     setBusy(true);
     try {
-      const result = await attendanceCommand(null, 'create_company', parsed.data);
+      const result = await attendanceCommand(null, 'create_company', data);
       await state.directory();
       state.setCompany(String(result.id));
     } catch (error) {
@@ -514,7 +522,7 @@ export default function Attendance({ embedded = false }: { embedded?: boolean })
       {state.error && <p role="alert" className="text-destructive border border-destructive rounded-md p-3 mb-5">{state.error}</p>}
       {state.companies.filter(company => company.status === 'pending').map(company => <section key={company.id} className="border-b border-border py-5 mb-4"><h2 className="font-bold">{company.name} · Invitación {roleLabel(company.role)}</h2><Button disabled={busy} className="mt-3" onClick={() => { setBusy(true); void attendanceCommand(company.id, 'accept_invite').then(() => state.directory()).then(() => state.setCompany(company.id)).catch(error => state.setError(error.message)).finally(() => setBusy(false)); }}>Aceptar invitación</Button></section>)}
       {state.companies.filter(company => company.status === 'active').length > 1 && <select aria-label="Empresa" className={`${selectClass} mb-5`} value={state.company} onChange={event => state.setCompany(event.target.value)}>{state.companies.filter(company => company.status === 'active').map(company => <option key={company.id} value={company.id}>{company.name} · {roleLabel(company.role)}</option>)}</select>}
-      {state.snapshot && state.snapshot.role !== 'guard_terminal' ? <AttendanceManagement key={state.company} state={state} /> : !state.company ? <section><h2 className="text-xl font-bold mb-4"><Building2 className="inline mr-2" />Mi empresa</h2><form className="space-y-4 max-w-md" onSubmit={event => { event.preventDefault(); void create(); }}><div><Label htmlFor="company-name">Nombre o Razón Social</Label><Input id="company-name" required maxLength={120} value={companyForm.name} onChange={event => setCompanyForm({ ...companyForm, name: event.target.value })} /></div><div><Label htmlFor="company-rfc">RFC</Label><Input id="company-rfc" required minLength={12} maxLength={13} autoCapitalize="characters" value={companyForm.rfc} onChange={event => setCompanyForm({ ...companyForm, rfc: event.target.value.toUpperCase().replace(/\s/g, '') })} /></div><div><Label htmlFor="company-address">Dirección</Label><Input id="company-address" required maxLength={500} value={companyForm.address} onChange={event => setCompanyForm({ ...companyForm, address: event.target.value })} /></div><Button type="submit" disabled={busy}>Crear mi empresa</Button></form></section> : <p role="status">Consultando empresa…</p>}
+      {state.snapshot && state.snapshot.role !== 'guard_terminal' ? <AttendanceManagement key={state.company} state={state} /> : !state.company ? <section><h2 className="text-xl font-bold mb-4"><Building2 className="inline mr-2" />Mi empresa</h2><AttendanceCompanyForm busy={busy} submitLabel="Crear mi empresa" onSubmit={create} onError={state.setError} /></section> : <p role="status">Consultando empresa…</p>}
     </>}
   </main>;
 }

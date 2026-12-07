@@ -8,6 +8,7 @@ export const companySchema = z.object({
  rfc: z.string().trim().toUpperCase().min(12,'Escribe el RFC').max(13),
  address: z.string().trim().min(1,'Escribe la Dirección').max(500),
 }).strict();
+export type AttendanceCompanyData = z.infer<typeof companySchema>;
 export type AttendanceRole = 'owner' | 'executive_terminal' | 'supervisor' | 'guard_terminal';
 export type AttendanceAction = 'entry' | 'break' | 'return' | 'exit' | 'extra_exit' | 'remote';
 export type EventAction = AttendanceAction | 'remote_start' | 'remote_end';
@@ -31,7 +32,7 @@ export type AttendanceEmployee = {id:string;name:string;rfc?:string|null;positio
 export type AttendanceShift = {id:string;name:string;start_time:string;end_time:string;break_start:string|null;break_end:string|null;automatic_break:boolean;working_days?:number[]};
 export type AttendanceEvent = {id:string;employee_id:string;action:EventAction;occurred_at:string;latitude:number|null;longitude:number|null;lot:string|null;remote_active?:boolean;employee_snapshot?:{name:string;position:string;department:string;shift:AttendanceShift|null}};
 export type AttendanceSlot = {id:string;position:number;sub_index?:number;card_number?:string;axis_ordinal?:number;enabled?:boolean;paid:boolean;employee_id:string|null;name:string|null;status:string|null};
-export type AttendanceSnapshot = {role:AttendanceRole;name:string;now:string;capacity?:number;available_slots?:number;slots?:AttendanceSlot[];employees?:AttendanceEmployee[];shifts?:AttendanceShift[];events?:AttendanceEvent[];last_events?:AttendanceEvent[];members?:{id:string;name:string;role:AttendanceRole;status:string;enabled?:boolean;can_manage?:boolean}[];axes?:{ordinal:number;number:string}[];lots?:{id:string;name:string;code:string}[]};
+export type AttendanceSnapshot = {role:AttendanceRole;name:string;now:string;company_data?:{name:string;rfc:string|null;address:string|null};capacity?:number;available_slots?:number;slots?:AttendanceSlot[];employees?:AttendanceEmployee[];shifts?:AttendanceShift[];events?:AttendanceEvent[];last_events?:AttendanceEvent[];members?:{id:string;name:string;role:AttendanceRole;status:string;enabled?:boolean;can_manage?:boolean}[];axes?:{ordinal:number;number:string}[];lots?:{id:string;name:string;code:string}[]};
 export const attendanceTime = (at:string) => new Intl.DateTimeFormat('es-MX',{timeZone:'America/Hermosillo',hour:'2-digit',minute:'2-digit',hour12:true}).format(new Date(at));
 export const attendanceDay = (at:string) => new Intl.DateTimeFormat('en-CA',{timeZone:'America/Hermosillo',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date(at));
 const minutesOf = (time:string) => Number(time.slice(0,2))*60+Number(time.slice(3,5));
