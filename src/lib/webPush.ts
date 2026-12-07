@@ -175,17 +175,19 @@ export async function sendTestPush(): Promise<PushTestResult> {
     }
 
     let receivedOnDevice = false;
+    let displayFailed = false;
     const waitForSw = new Promise<boolean>((resolve) => {
       const timer = window.setTimeout(() => {
         navigator.serviceWorker.removeEventListener('message', onMsg);
         resolve(false);
       }, 6000);
       const onMsg = (ev: MessageEvent) => {
-        if (ev.data?.type === 'PUSH_RECEIVED') {
-          receivedOnDevice = true;
+        if (ev.data?.type === 'PUSH_RECEIVED' || ev.data?.type === 'PUSH_FAILED') {
+          receivedOnDevice = ev.data.type === 'PUSH_RECEIVED';
+          displayFailed = ev.data.type === 'PUSH_FAILED';
           window.clearTimeout(timer);
           navigator.serviceWorker.removeEventListener('message', onMsg);
-          resolve(true);
+          resolve(receivedOnDevice);
         }
       };
       navigator.serviceWorker.addEventListener('message', onMsg);
@@ -203,6 +205,14 @@ export async function sendTestPush(): Promise<PushTestResult> {
 
     await waitForSw;
     const android = isAndroidDevice();
+    if (displayFailed) {
+      return {
+        status: 'error',
+        message: android
+          ? 'Android recibió el aviso, pero no pudo mostrarlo. Revisa en Ajustes → Aplicaciones → TodoCerca y Chrome que las notificaciones estén permitidas; después toca Reconectar y prueba de nuevo.'
+          : 'El teléfono recibió el aviso, pero el sistema no pudo mostrarlo. Revisa el permiso de notificaciones y vuelve a probar.',
+      };
+    }
     if (receivedOnDevice) {
       return {
         status: 'delivered_to_sw',

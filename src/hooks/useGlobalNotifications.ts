@@ -3,7 +3,7 @@ import { supabase } from '@/integrations/supabase/client';
 import { playOrderSound, playAppointmentSound, playHailSound, playMessageSound, startTaxiAlertLoop, stopAlertLoop, unlockNotificationAudio } from '@/lib/sounds';
 import { useToast } from '@/hooks/use-toast';
 import { fetchPeerNames, getPushStatus, showLocalNotification, syncExistingPushSubscription } from '@/lib/webPush';
-import { buildMessageNotificationTag, MESSAGE_NOTICE_DURATION_MS } from '@/lib/webPushHelpers';
+import { buildMessageNotificationTag, isAndroidDevice, MESSAGE_NOTICE_DURATION_MS } from '@/lib/webPushHelpers';
 import { readableMessage } from '@/lib/secureMessaging';
 
 /**
@@ -238,18 +238,33 @@ export const useGlobalNotifications = () => {
                 description: text,
                 duration: MESSAGE_NOTICE_DURATION_MS,
               });
-              // Background alerts come from Web Push; a second local notice could
-              // overwrite the decrypted push and make Android suppress the banner.
-              if (document.visibilityState === 'hidden') {
+              const notification = {
+                title: `${names[msg.sender_id] || 'Un contacto'}:`,
+                body: text,
+                tag,
+                url: '/mensajes',
+              };
+              if (isAndroidDevice()) {
+                // If Android accepted the subscription but no visible push
+                // arrived, the open app supplies one with the same tag. If the
+                // push is already visible, do not create a second notification.
+                window.setTimeout(async () => {
+                  if (stopped || activeUserId !== user.id) return;
+                  try {
+                    const reg = await navigator.serviceWorker.getRegistration('/');
+                    const existing = reg?.getNotifications ? await reg.getNotifications({ tag }) : [];
+                    if (existing.length > 0) return;
+                  } catch {
+                    // Try the visible local fallback below.
+                  }
+                  if (!stopped && activeUserId === user.id) {
+                    void showLocalNotification(notification);
+                  }
+                }, 1500);
+              } else if (document.visibilityState === 'hidden') {
                 const push = await getPushStatus();
                 if (!stopped && activeUserId === user.id && !push.subscribed) {
-                  void showLocalNotification({
-                    title: `${names[msg.sender_id] || 'Un contacto'}:`,
-                    body: text,
-                    tag,
-                    url: '/mensajes',
-                    requireInteraction: true,
-                  });
+                  void showLocalNotification({ ...notification, requireInteraction: true });
                 }
               }
             }

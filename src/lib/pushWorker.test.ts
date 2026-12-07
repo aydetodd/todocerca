@@ -33,7 +33,7 @@ function worker(device?: { id: string; privateKey: CryptoKey }) {
   return { context, notifications, handlers };
 }
 
-test('push descifra solo en el dispositivo receptor y solicita mantener el aviso', async () => {
+test('push descifra solo en el dispositivo receptor y muestra un aviso audible', async () => {
   const pair = await generateMessagingKey();
   const publicKey = await crypto.subtle.exportKey('jwk', pair.publicKey);
   const encryptedMessage = await encryptMessage('Hola Martín', [{ id: 'device', publicKey }], 'sender:receiver');
@@ -45,8 +45,26 @@ test('push descifra solo en el dispositivo receptor y solicita mantener el aviso
   await completion;
   assert.equal(w.notifications.length, 1);
   assert.equal(w.notifications[0].options.body, 'Hola Martín');
-  assert.equal(w.notifications[0].options.requireInteraction, true);
+  assert.equal(w.notifications[0].options.requireInteraction, undefined);
   assert.equal(w.notifications[0].options.silent, false);
+});
+
+test('Android reintenta con opciones mínimas si el aviso completo es rechazado', async () => {
+  const w = worker();
+  const attempts: any[] = [];
+  w.context.self.registration.showNotification = async (_title: string, options: any) => {
+    attempts.push(options);
+    if (attempts.length === 1) throw new Error('Opción no aceptada');
+  };
+  let completion: Promise<unknown> = Promise.resolve();
+  w.handlers.push({ data: { json: () => ({ title: 'Beto:', body: 'Mensaje visible', tag: 'mensaje-1' }) },
+    waitUntil: (promise: Promise<unknown>) => { completion = promise; } });
+  await completion;
+  assert.equal(attempts.length, 2);
+  assert.equal(attempts[1].body, 'Mensaje visible');
+  assert.equal(attempts[1].tag, 'mensaje-1');
+  assert.equal(attempts[1].actions, undefined);
+  assert.equal(attempts[1].vibrate, undefined);
 });
 
 test('sin llave propia o con destinatario alterado el push no revela el texto', async () => {

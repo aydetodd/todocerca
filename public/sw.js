@@ -1,7 +1,7 @@
 // Service Worker (PWA)
 // NOTE: Avoid caching Vite /src modules or JS chunks to prevent mixed-version React runtime (black screen).
 
-const CACHE_NAME = 'todocerca-v43-web-push';
+const CACHE_NAME = 'todocerca-v44-web-push';
 
 const PRECACHE_URLS = [
   '/',
@@ -174,6 +174,34 @@ async function pushMessageBody(payload) {
   } catch { return fallback; }
 }
 
+async function presentPushNotification(payload) {
+  const body = await pushMessageBody(payload);
+  try {
+    await self.registration.showNotification(payload.title, {
+      body,
+      icon: '/icon-192.png',
+      badge: '/icon-192.png',
+      tag: payload.tag,
+      renotify: true,
+      silent: false,
+      timestamp: Date.now(),
+      vibrate: [300, 100, 300, 100, 300],
+      data: { url: payload.url },
+      actions: [{ action: 'open', title: 'Abrir' }],
+    });
+  } catch {
+    // Some Android versions reject one of the richer options. Retry once with
+    // the smallest visible notification; the same tag prevents duplicates.
+    await self.registration.showNotification(payload.title, {
+      body,
+      icon: '/icon-192.png',
+      badge: '/icon-192.png',
+      tag: payload.tag,
+      data: { url: payload.url },
+    });
+  }
+}
+
 self.addEventListener('push', (event) => {
   let payload = {
     title: 'Nuevo mensaje en TodoCerca',
@@ -200,32 +228,25 @@ self.addEventListener('push', (event) => {
     // Fallback to default notification payload
   }
 
-  event.waitUntil(
-    Promise.all([
-      pushMessageBody(payload).then(body => self.registration.showNotification(payload.title, {
-        body,
-        icon: '/icon-192.png',
+  event.waitUntil((async () => {
+    let shown = false;
+    try {
+      await presentPushNotification(payload);
+      shown = true;
+    } catch {
+      // The open app turns this into a concrete test error instead of claiming
+      // that a notification was displayed when Android rejected it.
+    }
+    const windowClients = await clients.matchAll({ type: 'window', includeUncontrolled: true });
+    for (const client of windowClients) {
+      client.postMessage({
+        type: shown ? 'PUSH_RECEIVED' : 'PUSH_FAILED',
+        title: payload.title,
         tag: payload.tag,
-        renotify: true,
-        silent: false,
-        requireInteraction: true,
-        timestamp: Date.now(),
-        vibrate: [300, 100, 300, 100, 300],
-        data: { url: payload.url },
-        actions: [{ action: 'open', title: 'Abrir' }],
-      })),
-      clients.matchAll({ type: 'window', includeUncontrolled: true }).then((windowClients) => {
-        for (const client of windowClients) {
-          client.postMessage({
-            type: 'PUSH_RECEIVED',
-            title: payload.title,
-            tag: payload.tag,
-            at: Date.now(),
-          });
-        }
-      }),
-    ])
-  );
+        at: Date.now(),
+      });
+    }
+  })());
 });
 
 self.addEventListener('notificationclick', (event) => {
