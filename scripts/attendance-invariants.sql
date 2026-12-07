@@ -1,7 +1,7 @@
 -- Reversible integration test. Does not retain companies, employees, marks or charges.
 BEGIN;
 DO $$
-DECLARE owner_user uuid; rh_user uuid; guard_user uuid; company uuid; result jsonb; slot_id uuid; employee uuid; shift_id uuid; card text; personal_card text; balance_before numeric; denied boolean; operation uuid:=gen_random_uuid(); original jsonb;
+DECLARE owner_user uuid; rh_user uuid; guard_user uuid; company uuid; result jsonb; slot_id uuid; employee uuid; shift_id uuid; card text; personal_card text; balance_before numeric; denied boolean; operation uuid:=gen_random_uuid(); original jsonb; owner_qard text; owner_bucket text; axis_number text; second_axis text;
 BEGIN
  SELECT p.user_id INTO owner_user FROM public.profiles p WHERE NOT EXISTS(SELECT 1 FROM public.qard_sub_qr q WHERE q.titular_user_id=p.user_id) AND NOT EXISTS(SELECT 1 FROM public.attendance_companies c WHERE c.owner_id=p.user_id) LIMIT 1;
  SELECT user_id INTO rh_user FROM public.profiles WHERE user_id<>owner_user LIMIT 1;
@@ -10,14 +10,21 @@ BEGIN
  PERFORM set_config('request.jwt.claim.sub',owner_user::text,true);
  PERFORM set_config('request.jwt.claims',jsonb_build_object('sub',owner_user,'is_anonymous',false)::text,true);
  SELECT saldo_mxn INTO balance_before FROM qard_wallets WHERE titular_user_id=owner_user;
+ SELECT qard_number INTO owner_qard FROM profiles WHERE user_id=owner_user;
+ SELECT pp||ee||mmm INTO owner_bucket FROM qard_bucket_for_user(owner_user);
  result:=public.attendance_command(NULL,'create_company','{"name":"QA reversible attendance","holder_name":"Titular QA","rfc":"AAA010101AA0","address":"Calle QA 1"}',gen_random_uuid()); company:=(result->>'id')::uuid;
  IF public.attendance_role(company)<>'owner' OR (SELECT count(*) FROM attendance_slots WHERE company_id=company)<>89 THEN RAISE EXCEPTION 'Registration did not create owner and 89 slots without KYC'; END IF;
+ SELECT principal_number INTO axis_number FROM attendance_axes WHERE company_id=company AND ordinal=1;
+ IF axis_number !~ '^[0-9]{14}00$' OR left(axis_number,7) IS DISTINCT FROM owner_bucket OR axis_number IS NOT DISTINCT FROM owner_qard THEN RAISE EXCEPTION 'Attendance axis must use a new municipal QaRd user number and suffix 00: %',axis_number; END IF;
+ IF owner_qard IS DISTINCT FROM (SELECT qard_number FROM profiles WHERE user_id=owner_user) THEN RAISE EXCEPTION 'Personal QaRd number changed'; END IF;
  IF EXISTS(SELECT 1 FROM qard_sub_qr WHERE titular_user_id=owner_user) THEN RAISE EXCEPTION 'Registration created financial cards'; END IF;
  denied:=false; BEGIN PERFORM public.attendance_command(NULL,'create_company','{"name":"QA missing address","holder_name":"Titular QA","rfc":"AAA010101AA0"}',gen_random_uuid()); EXCEPTION WHEN OTHERS THEN denied:=true; END; IF NOT denied THEN RAISE EXCEPTION 'Required address bypassed'; END IF;
  result:=public.attendance_command(company,'generate_axes','{"employees":200}',operation);
  IF result->>'capacity'<>'267' OR result->>'cost'<>'0' THEN RAISE EXCEPTION '200 employees must allocate three free axes'; END IF;
  PERFORM public.attendance_command(company,'generate_axes','{"employees":200}',operation);
  IF (SELECT count(*) FROM attendance_axes WHERE company_id=company)<>3 OR (SELECT count(*) FROM attendance_slots WHERE company_id=company)<>267 THEN RAISE EXCEPTION 'Idempotent capacity failed'; END IF;
+ SELECT principal_number INTO second_axis FROM attendance_axes WHERE company_id=company AND ordinal=2;
+ IF second_axis=axis_number OR left(second_axis,7) IS DISTINCT FROM owner_bucket OR right(second_axis,2)<>'00' THEN RAISE EXCEPTION 'Each attendance axis needs its own municipal user number in the same geography'; END IF;
  denied:=false; BEGIN PERFORM public.attendance_command(company,'generate_axes','{"employees":89001}',gen_random_uuid()); EXCEPTION WHEN OTHERS THEN IF SQLERRM LIKE '%89,000%' THEN denied:=true; ELSE RAISE; END IF; END; IF NOT denied THEN RAISE EXCEPTION '1000 axes limit failed'; END IF;
  IF EXISTS(SELECT 1 FROM attendance_slots WHERE company_id=company AND (sub_index NOT BETWEEN 11 AND 99 OR daily_spending_limit<>0 OR deposit_transfer_limit<>0 OR card_type<>'attendance_only')) THEN RAISE EXCEPTION 'Reserved slots or financial limits violated'; END IF;
  INSERT INTO attendance_members(company_id,user_id,role,invited_by,status) VALUES(company,rh_user,'executive_terminal',owner_user,'active'),(company,guard_user,'guard_terminal',rh_user,'active');
