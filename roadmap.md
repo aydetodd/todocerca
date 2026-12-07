@@ -203,7 +203,7 @@
 - [x] Mover Reloj checador digital a Inicio con el mismo botón grande de los accesos principales y retirar el duplicado de QaRd; regreso directo a Inicio.
 - [x] Reutilizar QaRd familiares con horas cerradas del día en el área de asistencia; alta/edición con Nombre completo, RFC, Puesto, Departamento y Turno, sin cambiar la presentación financiera.
 - [x] Importar Excel/CSV con vista previa, validación completa, operación atómica e idempotente, sin cargos pendientes; filtros Global/Departamento/Empleado compartidos por Jornada, Reportes y Movimientos.
-- [x] 41 pruebas locales y prueba SQL reversible de importación, RFC, permisos, duplicados, vínculo Personal 00 y saldos intactos. Falta revisión visual autenticada y archivo Excel real; no se importarán empleados de prueba a empresas reales.
+- [x] 251 pruebas locales, SQL reversible de importación/RFC/permiso/duplicado/Personal 00 y saldos intactos; revisión visual aislada móvil/escritorio con CSV y Excel reales, filtros y navegación desde Inicio, sin desbordamiento ni datos temporales retenidos. Falta enviar una importación desde una cuenta real: Supabase externo no permite sesión administrada y no se agregaron empleados de prueba a empresas reales.
 
 ## Mensajería con la aplicación cerrada
 - [x] Avisos con nombre y vista previa descifrada únicamente en el teléfono, aviso interno 8 → 11 segundos y sin segundo aviso local que sobrescriba el push. El paquete conserva solo los sobres de la cuenta receptora: los siete sobres de las pruebas reales superaban el límite y causaban el texto genérico. Mensajes que aún exceden el límite o dispositivos sin llave mantienen aviso genérico; despliegue del servicio correcto.

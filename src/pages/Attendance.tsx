@@ -486,7 +486,7 @@ export function AttendanceManagement({ state }: { state: ReturnType<typeof useAt
 
     <Dialog open={importOpen} onOpenChange={setImportOpen}>
       <DialogContent className="max-w-2xl max-h-[90dvh] overflow-y-auto">
-        <DialogHeader><DialogTitle>Importar empleados desde Excel o CSV</DialogTitle></DialogHeader>
+        <DialogHeader><DialogTitle>Importar empleados</DialogTitle></DialogHeader>
         <div className="space-y-4">
           <p className="text-sm text-muted-foreground">El archivo debe tener estos encabezados. Turno y QaRd Personal 00 son opcionales.</p>
           <code className="text-xs bg-muted p-2 rounded block overflow-x-auto">Nombre completo, RFC, Puesto, Departamento, Turno, QaRd Personal 00</code>
