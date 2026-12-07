@@ -13,7 +13,7 @@ BEGIN
  result:=public.attendance_snapshot(company);
  IF result->'company_data'<>payload OR result->>'name'<>'QA company edited' THEN RAISE EXCEPTION 'Edited company did not read back through snapshot'; END IF;
  PERFORM public.attendance_command(company,'update_company',payload,operation);
- IF (SELECT count(*) FROM attendance_receipts WHERE company_id=company AND operation='update_company')<>1 THEN RAISE EXCEPTION 'Duplicate company update receipt'; END IF;
+ IF (SELECT count(*) FROM attendance_receipts r WHERE r.company_id=company AND r.operation='update_company')<>1 THEN RAISE EXCEPTION 'Duplicate company update receipt'; END IF;
  denied:=false; BEGIN PERFORM public.attendance_command(company,'update_company','{"name":"QA invalid","rfc":"AAA010101AA0","address":""}',gen_random_uuid()); EXCEPTION WHEN OTHERS THEN IF SQLERRM LIKE 'Completa Nombre%' THEN denied:=true; ELSE RAISE; END IF; END;
  IF NOT denied OR (SELECT address FROM attendance_companies WHERE id=company)<>'Calle QA 2' THEN RAISE EXCEPTION 'Required address missing or failed edit changed data'; END IF;
  INSERT INTO attendance_members(company_id,user_id,role,invited_by,status) VALUES(company,rh_user,'executive_terminal',owner_user,'active');
