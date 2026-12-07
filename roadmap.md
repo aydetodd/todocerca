@@ -221,6 +221,7 @@
 - [ ] Probar registro, importación, tarjetas y lector desde una cuenta real: Supabase externo no permite sesión administrada; revisión sin iniciar sesión no equivale a esta prueba. Publicación pendiente del usuario; 299 avisos de seguridad anteriores fuera del alcance.
 
 ## Reinicio de Tráfico Citadino y datos de empresa
-- [ ] Eliminar solo la prueba de asistencia identificada, sin tocar QaRd financiera, usuarios ni transporte.
-- [ ] Permitir consultar y editar Nombre/Razón Social, RFC y Dirección desde Reloj checador, sin nuevas pestañas ni KYC.
-- [ ] Explicar campos, pestañas y orden de uso; comprobar permisos y resultados.
+- [x] Eliminada exclusivamente la empresa de asistencia Tráfico citadino, sus 3 ejes, 267 espacios, 1 lote y 2 auditorías/2 recibos técnicos. Cero empleados y marcas; no se tocaron usuarios, dinero ni transporte. Borrado verificado y bloqueo de historial restablecido inmediatamente.
+- [x] Registro y edición de Nombre/Razón Social, RFC y Dirección desde Reloj checador con el mismo formulario de tres campos; lápiz Datos de empresa, sin nuevas pestañas ni KYC. Solo el Apoderado puede editar.
+- [x] 44 pruebas locales y SQL reversible de guardado/lectura, idempotencia, campos obligatorios, permisos y privacidad correctos. Formulario aislado 390/1280px probado sin desbordamiento ni errores; compilación correcta. Explicación de campos, pestañas y orden de uso entregada en chat.
+- [ ] Publicar la pantalla y comprobar registro/edición dentro de la cuenta real: sesión Supabase externa no disponible; formulario aislado no equivale a prueba autenticada. Los 299 avisos de seguridad anteriores quedan fuera de este cambio.
