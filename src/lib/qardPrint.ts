@@ -122,10 +122,11 @@ async function drawCard(
     qrFront: string;
     qrBack: string;
     logo: string | null;
+    operational?: QardOperationalPrint;
   }
 ) {
-  const { qardNumber, vencimiento, alias, qrFront, qrBack, logo } = opts;
-  const subtitle = opts.subtitle || "Tarjeta principal · 00";
+  const { qardNumber, vencimiento, alias, qrFront, qrBack, logo, operational } = opts;
+  const subtitle = operational?.companyName || opts.subtitle || "Tarjeta principal · 00";
 
   // ================= FRENTE (mitad superior) — idéntico a la app =================
   // La tarjeta en pantalla mide 340 px de ancho: convertimos px -> mm.
@@ -193,7 +194,12 @@ async function drawCard(
   doc.setFontSize(6.4);
   doc.setTextColor(178, 186, 198);
    doc.setFontSize(5.2);
-   doc.text(subtitle, txtX, y + px(50));
+   const headerLines = doc.splitTextToSize(subtitle, px(176));
+   doc.text(headerLines[0] ?? subtitle, txtX, y + px(50));
+   if (operational?.companyAddress) {
+     const addressLines = doc.splitTextToSize(operational.companyAddress, px(176));
+     doc.text(addressLines[0] ?? operational.companyAddress, txtX, y + px(60));
+   }
   // --- QR pequeño arriba a la derecha (caja blanca con padding 6px) ---
    const qrBox = px(56);
    const qrImg = px(48);
@@ -269,7 +275,7 @@ async function drawCard(
     doc.text(g, leftX + (span * i) / 3, numY);
   });
 
-  // --- Pie: TITULAR / VENCE / CVV ---
+  // --- Pie: asistencia conserva su titular completo; QaRd financiera conserva su protección ---
   doc.setFont("helvetica", "normal");
   doc.setFontSize(5.2);
   doc.setTextColor(170, 178, 192);
@@ -277,25 +283,39 @@ async function drawCard(
    const valueY = y + px(198);
    const expiryX = x + px(206);
    const cvvX = x + px(280);
-   doc.text("TITULAR", leftX, labelY);
-  const nombreProtegido = protegerNombreQard(alias || "");
+    doc.text("TITULAR", leftX, labelY);
+  const holderName = operational ? (alias || "") : protegerNombreQard(alias || "");
   doc.setFont("helvetica", "bold");
   let fontSize = 7;
   doc.setFontSize(fontSize);
-   while (doc.getTextWidth(nombreProtegido) > px(176) && fontSize > 1) {
+   while (doc.getTextWidth(holderName) > px(176) && fontSize > 1) {
     fontSize -= 0.25;
     doc.setFontSize(fontSize);
   }
   doc.setTextColor(255, 255, 255);
-   doc.text(nombreProtegido || "****", leftX, valueY);
+   doc.text(holderName || (operational ? "Titular" : "****"), leftX, valueY);
   doc.setFont("helvetica", "normal");
-  doc.setFontSize(5.2);
-   doc.text("VENCE", expiryX, labelY);
-   doc.text("CVV", cvvX, labelY, { align: "center" });
-  doc.setFont("courier", "bold");
-  doc.setFontSize(7);
-   doc.text(vencimiento || "12/99", expiryX, valueY);
-   doc.text("***", cvvX, valueY, { align: "center" });
+  if (operational) {
+    const balanceX = x + px(320);
+    doc.setFontSize(5.2);
+    doc.setTextColor(170, 178, 192);
+    doc.text("Saldo:", balanceX, labelY, { align: "right" });
+    doc.setFont("courier", "bold");
+    doc.setFontSize(7);
+    doc.setTextColor(255, 255, 255);
+    doc.text(`${operational.balanceMxn.toFixed(2)} pesos`, balanceX, valueY, { align: "right" });
+    doc.setFont("helvetica", "normal");
+    doc.setFontSize(5.2);
+    doc.text("solo asistencia", balanceX, valueY + px(11), { align: "right" });
+  } else {
+    doc.setFontSize(5.2);
+    doc.text("VENCE", expiryX, labelY);
+    doc.text("CVV", cvvX, labelY, { align: "center" });
+    doc.setFont("courier", "bold");
+    doc.setFontSize(7);
+    doc.text(vencimiento || "12/99", expiryX, valueY);
+    doc.text("***", cvvX, valueY, { align: "center" });
+  }
 
 
 
@@ -329,6 +349,12 @@ async function drawCard(
   dashedLine(doc, x, y + CARD_H, x + CARD_W, y + CARD_H, 2.5, 1.5);
 }
 
+export type QardOperationalPrint = {
+  companyName: string;
+  companyAddress: string;
+  balanceMxn: number;
+};
+
 export type QardCardPrint = {
   qardNumber: string;
   vencimiento?: string | null;
@@ -338,6 +364,7 @@ export type QardCardPrint = {
   saldoUrl?: string;
   nivel?: number;
   activada?: boolean;
+  operational?: QardOperationalPrint;
 };
 
 export async function generarPdfTarjetasQard(
@@ -375,8 +402,9 @@ export async function generarPdfTarjetasQard(
     for (let i = 0; i < n; i++) slots.push(c);
   });
 
-  const tituloBase =
-    cards.length === 1
+  const tituloBase = cards[0]?.operational
+    ? `QaRd de asistencia${cards[0].alias ? " · " + cards[0].alias : ""}`
+    : cards.length === 1
       ? `Tarjetas QaRd${cards[0].alias ? " · " + protegerNombreQard(cards[0].alias) : ""}`
       : `Tarjetas QaRd (${cards.length})`;
 
@@ -414,6 +442,7 @@ export async function generarPdfTarjetasQard(
       qrFront: front,
       qrBack: back,
       logo,
+      operational: card.operational,
     });
   }
 

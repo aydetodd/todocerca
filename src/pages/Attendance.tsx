@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Building2, ChevronLeft, ChevronRight, Download, FileSpreadsheet, ListOrdered, Pencil, Plus, QrCode, RefreshCw, ShieldX, Upload } from 'lucide-react';
+import { Building2, ChevronLeft, ChevronRight, Download, FileSpreadsheet, History, ListOrdered, Pencil, Plus, QrCode, RefreshCw, ShieldX, Upload } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -267,6 +267,10 @@ export function AttendanceManagement({ state }: { state: ReturnType<typeof useAt
     setEmployee({ name: employeeToEdit.name, rfc: employeeToEdit.rfc ?? '', position: employeeToEdit.position, department: employeeToEdit.department, shift_id: employeeToEdit.shift_id ?? '', personal_number: '' });
     setEmployeeOpen(true);
   };
+  const showEmployeeMovements = (selected: AttendanceEmployee) => {
+    setScope({ mode: 'employee', department: '', employeeId: selected.id });
+    setTab('movements');
+  };
 
   return <>
     <div className="flex flex-wrap justify-between gap-3 mb-5">
@@ -350,9 +354,10 @@ export function AttendanceManagement({ state }: { state: ReturnType<typeof useAt
                 enabled={Boolean(employeeInSlot && employeeInSlot.status === 'active' && employeeInSlot.enabled !== false)}
                 busy={busy}
                 onToggle={employeeInSlot ? () => void run('set_employee_enabled', { id: employeeInSlot.id, enabled: employeeInSlot.enabled === false }) : undefined}
-                onPrint={employeeInSlot?.status === 'active' ? () => void file(() => downloadEmployeeCard(employeeInSlot.id)) : undefined}
+                onPrint={employeeInSlot?.status === 'active' ? () => void file(() => downloadEmployeeCard(employeeInSlot.id, { companyName: snapshot.name, companyAddress: snapshot.company_data?.address ?? snapshot.company_address ?? '' })) : undefined}
                 actions={employeeInSlot ? <>
                   <Button variant="ghost" size="icon" disabled={busy} title="Editar empleado" aria-label={`Editar a ${employeeInSlot.name}`} onClick={() => editEmployee(employeeInSlot)}><Pencil className="h-4 w-4" /></Button>
+                  <Button variant="ghost" size="icon" disabled={busy} title="Ver movimientos de hoy" aria-label={`Ver movimientos de ${employeeInSlot.name}`} onClick={() => showEmployeeMovements(employeeInSlot)}><History className="h-4 w-4" /></Button>
                   <Button variant="ghost" size="icon" disabled={busy} title="Dar de baja" aria-label={`Dar de baja a ${employeeInSlot.name}`} onClick={() => setDeactivate(employeeInSlot)}><ShieldX className="h-4 w-4" /></Button>
                 </> : <Button variant="ghost" size="icon" disabled={busy} title="Registrar empleado" aria-label={`Registrar empleado en espacio ${space.sub_index ?? (space.position - 1) % 89 + 11}`} onClick={() => openEmployee(space)}><Plus className="h-4 w-4" /></Button>}
               />
@@ -423,7 +428,8 @@ export function AttendanceManagement({ state }: { state: ReturnType<typeof useAt
       </TabsContent>
 
       <TabsContent value="movements">
-        <h2 className="text-xl font-bold mb-4">Movimientos de asistencia</h2>
+        <h2 className="text-xl font-bold mb-1">Movimientos de asistencia</h2>
+        {scope.mode === 'employee' && <p className="text-sm text-muted-foreground mb-4">Empleado: {employees.find(item => item.id === scope.employeeId)?.name ?? 'Seleccionado'}</p>}
         <AttendanceScopeFilter id="movimientos" employees={employees} value={scope} onChange={setScope} />
         <div className="rounded-2xl border bg-card p-4">
           <div className="flex items-center gap-2 font-semibold mb-3"><ListOrdered className="h-5 w-5" /> Movimientos de hoy</div>
