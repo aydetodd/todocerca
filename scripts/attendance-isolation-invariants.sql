@@ -19,6 +19,6 @@ BEGIN
  IF NOT denied THEN RAISE EXCEPTION 'Financial card reference accepted'; END IF;
  denied:=false; BEGIN UPDATE attendance_employees SET company_id=gen_random_uuid() WHERE id=employee; EXCEPTION WHEN OTHERS THEN IF SQLERRM LIKE 'Employee requires an isolated%' THEN denied:=true; ELSE RAISE; END IF; END;
  IF NOT denied THEN RAISE EXCEPTION 'Cross-company badge accepted'; END IF;
- IF EXISTS(SELECT 1 FROM attendance_employees WHERE company_id=company AND (personal_card_id IS NOT NULL OR slot_id IS NULL)) THEN RAISE EXCEPTION 'Employee lost isolation'; END IF;
+ IF EXISTS(SELECT 1 FROM attendance_employees e WHERE e.company_id=company AND (e.personal_card_id IS NOT NULL OR e.slot_id IS NULL)) THEN RAISE EXCEPTION 'Employee lost isolation'; END IF;
 END $$;
 ROLLBACK;
