@@ -202,8 +202,8 @@
 - [ ] Comprobar nueva gestión, invitaciones y lectura entre teléfonos con cuenta real: sesión de Supabase externo no disponible; revisión aislada no equivale a verificación autenticada.
 
 ## Mensajería con la aplicación cerrada
-- [x] Avisos con nombre y vista previa descifrada únicamente en el teléfono, aviso interno 8 → 11 segundos y sin segundo aviso local que sobrescriba el push. Mensajes largos o dispositivos sin llave mantienen aviso genérico.
-- [ ] Confirmar banner externo en Android ZTE y vista previa en ambos teléfonos: requiere publicar y prueba física; Android controla permiso emergente y cada sistema controla duración del banner.
+- [x] Avisos con nombre y vista previa descifrada únicamente en el teléfono, aviso interno 8 → 11 segundos y sin segundo aviso local que sobrescriba el push. El paquete conserva solo los sobres de la cuenta receptora: los siete sobres de las pruebas reales superaban el límite y causaban el texto genérico. Mensajes que aún exceden el límite o dispositivos sin llave mantienen aviso genérico; 14 pruebas locales y despliegue del servicio correctos.
+- [ ] Confirmar banner externo en Android ZTE y vista previa en ambos teléfonos: requiere prueba física con un mensaje nuevo; esta corrección del servicio ya está desplegada. Android controla el permiso emergente y cada sistema controla la duración del banner.
 - [x] Mostrar el motivo del rechazo dentro del chat y hacer visible de inmediato cada mensaje aceptado, sin esperar recarga o realtime.
 - [x] Martín eligió cifrado total: no se envía texto sin cifrar a cuentas antiguas sin clave. X men tiene cuenta pero cero claves; debe abrir TodoCerca una vez y luego podrá recibir con la aplicación cerrada. El chat ahora explica este requisito dentro de la conversación.
 - [ ] Comprobar envío y lectura entre las dos cuentas reales después de que X men registre su clave: la sesión externa no está disponible para el asistente.

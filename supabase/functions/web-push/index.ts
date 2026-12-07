@@ -3,6 +3,7 @@ import { corsHeaders } from 'npm:@supabase/supabase-js@2/cors';
 import { p256 } from 'npm:@noble/curves@1.8.1/p256';
 import webpush from 'npm:web-push@3.6.7';
 import { z } from 'npm:zod@3';
+import { buildPushEncryptedMessage } from './pushPreview.ts';
 
 const SYSTEM_USER_ID = '00000000-0000-0000-0000-000000000001';
 const VAPID_SUBJECT = 'mailto:soporte@todocerca.mx';
@@ -270,6 +271,14 @@ Deno.serve(async (req) => {
       }
 
       const isSystem = msg.sender_id === SYSTEM_USER_ID;
+      const { data: receiverKeys, error: receiverKeysError } = await admin
+        .from('messaging_device_keys')
+        .select('id')
+        .eq('user_id', msg.receiver_id);
+      if (receiverKeysError) console.error('[web-push] No se pudieron acotar las llaves del aviso.');
+      const encryptedMessage = !msg.is_panic && !receiverKeysError
+        ? buildPushEncryptedMessage(msg.message, (receiverKeys ?? []).map((key) => key.id))
+        : null;
       const payload = JSON.stringify({
         title: msg.is_panic
           ? 'Alerta de emergencia en TodoCerca'
@@ -281,11 +290,10 @@ Deno.serve(async (req) => {
           : 'Toca para abrir tus mensajes en TodoCerca.',
         url: '/mensajes',
         tag: msg.is_panic ? 'todocerca-sos' : `todocerca-msg-${msg.id}`,
-        // Only ciphertext crosses push providers. The receiving device alone
-        // opens its envelope with its non-extractable, locally stored key.
-        ...(typeof msg.message === 'string' && msg.message.startsWith('TC-E2EE-1:') &&
-          new TextEncoder().encode(msg.message).length <= 2800 && !msg.is_panic
-          ? { encryptedMessage: msg.message, senderId: msg.sender_id, receiverId: msg.receiver_id }
+        // Only bounded ciphertext for the receiving account crosses push
+        // providers. The device alone opens it with its local private key.
+        ...(encryptedMessage
+          ? { encryptedMessage, senderId: msg.sender_id, receiverId: msg.receiver_id }
           : {}),
       });
 
