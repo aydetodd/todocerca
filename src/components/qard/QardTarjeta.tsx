@@ -37,7 +37,7 @@ type Props = {
   compactControls?: boolean;
   sinQr?: boolean;
   documentSavingsToken?: string | null;
-  operational?: { label: string; subtitle?: string; qrValue?: string; actions?: ReactNode; balanceLabel?: string; balanceValue?: string };
+  operational?: { label: string; subtitle?: string; qrValue?: string; actions?: ReactNode; balanceLabel?: string; balanceValue?: string; balanceNote?: string };
 };
 
 export default function QardTarjeta(props: Props) {
@@ -60,7 +60,7 @@ export default function QardTarjeta(props: Props) {
   const nombre = (props.operational ? props.nombre : protegerNombreQard(props.nombre)) || "••••";
   return (
     <div className="qard-card-group">
-    <div className={`qard-plastic ${props.operational ? 'qard-plastic-operational' : ''} ${apagada ? "qard-plastic-off qard-without-funds" : ""} ${glow ? "qard-deposit-glow" : ""} ${props.empresarial && !apagada ? "qard-plastic-empresarial" : ""}`} aria-label={`Tarjeta ${label} ${apagada ? "inactiva" : props.operational ? 'activa' : "con saldo"}`}>
+    <div className={`qard-plastic ${apagada ? "qard-plastic-off qard-without-funds" : ""} ${glow ? "qard-deposit-glow" : ""} ${props.empresarial && !apagada ? "qard-plastic-empresarial" : ""}`} aria-label={`Tarjeta ${label} ${apagada ? "inactiva" : props.operational ? 'activa' : "con saldo"}`}>
       <div className="qard-card-header flex items-start justify-between gap-3">
         <div className="flex items-center gap-2 min-w-0">
           <img src="/icon-512.png" alt="TodoCerca" className="qard-logo h-8 w-8 shrink-0 rounded-full object-cover" />
@@ -84,7 +84,7 @@ export default function QardTarjeta(props: Props) {
         </div>
       </div>
       <div className="qard-card-number flex justify-between gap-1 font-mono text-lg font-semibold select-text">{props.operational && numero.length !== 16 ? <span className="text-sm">{label}</span> : grupos.map((grupo, i) => <span key={i}>{grupo}</span>)}</div>
-      {props.operational ? <div className="qard-card-details flex items-end justify-between gap-3"><div className="min-w-0"><div className="text-[8px] opacity-70">TITULAR</div><div className="text-xs font-semibold break-words line-clamp-2">{nombre}</div></div><div className="text-right shrink-0"><div className="text-[8px] opacity-70">{props.operational.balanceLabel ?? 'SALDO'}</div><div className="text-sm font-mono">{props.operational.balanceValue ?? '$0.00'}</div></div></div> : <div className="qard-card-details grid grid-cols-[minmax(0,1fr)_42px_80px] items-end gap-2">
+      {props.operational ? <div className="qard-card-details flex items-end justify-between gap-3"><div className="min-w-0"><div className="text-[8px] opacity-70">TITULAR</div><div className="text-xs font-semibold break-words line-clamp-2">{nombre}</div></div><div className="text-right shrink-0"><div className="text-[8px] opacity-70">{props.operational.balanceLabel ?? 'SALDO'}</div><div className="text-sm font-mono">{props.operational.balanceValue ?? '$0.00'}</div>{props.operational.balanceNote && <div className="text-[8px] opacity-70">{props.operational.balanceNote}</div>}</div></div> : <div className="qard-card-details grid grid-cols-[minmax(0,1fr)_42px_80px] items-end gap-2">
         <div className="min-w-0"><div className="text-[8px] opacity-70">TITULAR</div><svg className="h-3.5 w-full" viewBox="0 0 190 14" preserveAspectRatio="xMinYMid meet" role="img" aria-label={nombre}><text x="0" y="11" fill="currentColor" fontSize="11" fontWeight="600" textLength={Math.min(190, nombre.length * 6.6)} lengthAdjust="spacingAndGlyphs">{nombre}</text></svg></div>
         <div><div className="text-[8px] opacity-70">VENCE</div><div className="font-mono text-[10px] leading-[14px]">{props.pendiente ? "—" : props.vence ?? "12/99"}</div></div>
         <div className="text-center"><div className="text-[8px] opacity-70">CVV</div><div className="font-mono text-[10px] font-bold leading-[14px]">{props.cvvVisible ? props.cvv ?? "•••" : "•••"}</div></div>

@@ -212,3 +212,9 @@
 - [x] Mostrar el motivo del rechazo dentro del chat y hacer visible de inmediato cada mensaje aceptado, sin esperar recarga o realtime.
 - [x] Martín eligió cifrado total: no se envía texto sin cifrar a cuentas antiguas sin clave. X men tiene cuenta pero cero claves; debe abrir TodoCerca una vez y luego podrá recibir con la aplicación cerrada. El chat ahora explica este requisito dentro de la conversación.
 - [ ] Comprobar envío y lectura entre las dos cuentas reales después de que X men registre su clave: la sesión externa no está disponible para el asistente.
+
+## Reloj checador: registro sin KYC y gafetes no monetarios
+- [ ] Registro con nombre, RFC y dirección; Cuenta Eje 00 automática sin QaRd financiera.
+- [ ] Gafetes activos gratis 11–99 y saldo cero; jerarquías descendentes y revocación en cascada.
+- [ ] Retirar lector de gestión, mantener terminal invitada separada; conservar importación, filtros y diseño.
+- [ ] Pruebas de reglas y SQL reversible; revisión de acceso y compilación.

@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Building2, ChevronLeft, ChevronRight, Download, FileSpreadsheet, ListOrdered, Pencil, Plus, QrCode, RefreshCw, ShieldX, Upload, Users } from 'lucide-react';
+import { Building2, ChevronLeft, ChevronRight, Download, FileSpreadsheet, ListOrdered, Pencil, Plus, QrCode, RefreshCw, ShieldX, Upload } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -19,6 +19,7 @@ import {
   attendanceTime,
   axesRequired,
   canInvite,
+  companySchema,
   effectiveStatus,
   employeeMatchesScope,
   employeeSchema,
@@ -46,7 +47,7 @@ import { NotificationBell } from '@/components/NotificationBell';
 import '@/components/attendance/attendance.css';
 
 const selectClass = 'h-11 w-full rounded-md border border-input bg-background px-3 text-base';
-const roleLabel = (role: string) => role === 'owner' ? 'Dueño' : role === 'executive_terminal' ? 'Gerencia / Recursos humanos' : role === 'supervisor' ? 'Supervisor' : 'Terminal operativa';
+const roleLabel = (role: string) => role === 'owner' ? 'Apoderado · Cuenta Eje 00' : role === 'executive_terminal' ? 'Gerencia / Recursos humanos' : role === 'supervisor' ? 'Supervisor' : 'Terminal operativa';
 const blankEmployee = { name: '', rfc: '', position: '', department: '', shift_id: '', personal_number: '' };
 
 export function AttendanceManagement({ state }: { state: ReturnType<typeof useAttendance> }) {
@@ -120,13 +121,6 @@ export function AttendanceManagement({ state }: { state: ReturnType<typeof useAt
     const employee = filterEmployees.find(candidate => candidate.id === item.employeeId);
     return Boolean(scope.department) && (employee?.department.trim() || 'Sin departamento') === scope.department;
   }), [missing, scope, filterEmployees]);
-  const hoursByEmployee = useMemo(() => {
-    const totals = new Map<string, number>();
-    payrollRows(employees, events, shifts).forEach(row => {
-      if (row.hours !== null) totals.set(row.employeeId, (totals.get(row.employeeId) ?? 0) + row.hours);
-    });
-    return totals;
-  }, [employees, events, shifts]);
   const present = visibleEmployees.filter(employee => employee.status === 'active' && employee.enabled !== false);
   const statuses = present.map(employee => ({
     employee,
@@ -162,11 +156,10 @@ export function AttendanceManagement({ state }: { state: ReturnType<typeof useAt
   const saveEmployee = async () => {
     const parsed = employeeSchema.safeParse(employee);
     if (!parsed.success) { state.setError(parsed.error.issues[0]?.message ?? 'Completa los datos.'); return; }
-    if (!slot && !employee.personal_number && !editing) { state.setError('Ingresa la QaRd Personal 00.'); return; }
     const result = await run(editing ? 'update_employee' : 'save_employee', { ...parsed.data, ...(slot ? { slot_id: slot.id } : {}), ...(editing ? { id: editing.id } : {}) });
     if (result) {
       setEmployeeOpen(false);
-      setNotice(editing ? 'Cambios guardados.' : result.status === 'pending_activation' ? 'Empleado guardado, pendiente de activación de $50. No se descontó dinero.' : 'Empleado vinculado sin costo.');
+      setNotice(editing ? 'Cambios guardados.' : 'Gafete de asistencia activo, sin costo.');
     }
   };
   const openImport = () => {
@@ -197,7 +190,7 @@ export function AttendanceManagement({ state }: { state: ReturnType<typeof useAt
     const result = await run('import_employees', { employees: importRows });
     if (result) {
       setImportOpen(false);
-      setNotice(`${Number(result.imported)} empleados importados. ${Number(result.pending_activation)} activaciones pendientes; no se descontó dinero. ${Number(result.linked)} QaRd Personal vinculadas gratis.`);
+      setNotice(`${Number(result.imported)} empleados importados con gafetes activos, sin costo.`);
     }
   };
   const report = async () => {
@@ -277,7 +270,6 @@ export function AttendanceManagement({ state }: { state: ReturnType<typeof useAt
       <span className="text-muted-foreground">{roleLabel(snapshot.role)} · {getHermosilloToday()}</span>
       <div className="flex gap-2">
         <Button variant="outline" size="icon" title="Actualizar" aria-label="Actualizar asistencia" onClick={() => void state.refresh()}><RefreshCw /></Button>
-        <Button asChild variant="outline"><a href="/terminal-asistencia"><QrCode className="mr-2 h-4 w-4" />Lector de asistencia</a></Button>
       </div>
     </div>
     {notice && <p role="status" className="text-sm text-success mb-4">{notice}</p>}
@@ -336,7 +328,7 @@ export function AttendanceManagement({ state }: { state: ReturnType<typeof useAt
         <div className="flex flex-wrap gap-3 items-center mb-4">
           <h2 className="text-xl font-bold flex-1">Espacios de empleados</h2>
           <Button variant="outline" disabled={busy} onClick={openImport}><Upload className="mr-2 h-4 w-4" />Importar Excel / CSV</Button>
-          <Button variant="outline" disabled={busy} onClick={() => openEmployee(null)}><Users className="mr-2 h-4 w-4" />Vincular QaRd Personal 00 · Gratis</Button>
+          <Button variant="outline" disabled={busy || available === 0} onClick={() => openEmployee(null)}><Plus className="mr-2 h-4 w-4" />Registrar empleado</Button>
         </div>
         <Input aria-label="Buscar empleado o espacio" placeholder="Buscar empleado o espacio" value={search} onChange={event => { setSearch(event.target.value); setPage(1); }} maxLength={120} className="mb-4" />
         {!slots.length ? <p className="text-muted-foreground mb-5">No hay espacios disponibles con esta búsqueda.</p> : <div className="attendance-cards">
@@ -350,7 +342,6 @@ export function AttendanceManagement({ state }: { state: ReturnType<typeof useAt
                 label={`Empleado · Eje ${space.axis_ordinal ?? Math.ceil(space.position / 89)}`}
                 status={space.status ?? 'empty'}
                 enabled={Boolean(employeeInSlot && employeeInSlot.status === 'active' && employeeInSlot.enabled !== false)}
-                hours={employeeInSlot ? hoursByEmployee.get(employeeInSlot.id) ?? 0 : 0}
                 busy={busy}
                 onToggle={employeeInSlot ? () => void run('set_employee_enabled', { id: employeeInSlot.id, enabled: employeeInSlot.enabled === false }) : undefined}
                 onPrint={employeeInSlot?.status === 'active' ? () => void file(() => downloadEmployeeCard(employeeInSlot.id)) : undefined}
@@ -368,23 +359,6 @@ export function AttendanceManagement({ state }: { state: ReturnType<typeof useAt
           <span className="text-sm">Página {page} · {snapshot.capacity ?? 0} espacios</span>
           <Button variant="outline" size="icon" disabled={slots.length < 89 || page >= 1000} title="Página siguiente" aria-label="Página siguiente" onClick={() => setPage(current => current + 1)}><ChevronRight /></Button>
         </div>
-        {employees.filter(employee => employee.sub_index == null && employee.card_number).length > 0 && <>
-          <h2 className="text-xl font-bold mb-3">QaRd Personal 00 vinculadas</h2>
-          <div className="attendance-cards">{employees.filter(employee => employee.sub_index == null && employee.card_number && (!search || employee.name.toLowerCase().includes(search.toLowerCase()))).map(employee => <AttendanceCard
-            key={employee.id}
-            number={employee.card_number}
-            name={employee.name}
-            index={0}
-            label="Empleado · Personal vinculada"
-            status={employee.status}
-            enabled={employee.status === 'active' && employee.enabled !== false}
-            hours={hoursByEmployee.get(employee.id) ?? 0}
-            busy={busy}
-            onToggle={() => void run('set_employee_enabled', { id: employee.id, enabled: employee.enabled === false })}
-            onPrint={employee.status === 'active' ? () => void file(() => downloadEmployeeCard(employee.id)) : undefined}
-            actions={<><Button variant="ghost" size="icon" title="Editar empleado" disabled={busy} onClick={() => editEmployee(employee)}><Pencil className="h-4 w-4" /></Button><Button variant="ghost" size="icon" title="Dar de baja" disabled={busy} onClick={() => setDeactivate(employee)}><ShieldX className="h-4 w-4" /></Button></>}
-          />)}</div>
-        </>}
       </TabsContent>
 
       <TabsContent value="shifts">
@@ -470,15 +444,14 @@ export function AttendanceManagement({ state }: { state: ReturnType<typeof useAt
 
     <Dialog open={employeeOpen} onOpenChange={setEmployeeOpen}>
       <DialogContent className="max-w-md max-h-[90dvh] overflow-y-auto">
-        <DialogHeader><DialogTitle>{editing ? 'Editar empleado' : slot ? `Espacio ${slot.position}` : 'Vincular QaRd Personal 00'}</DialogTitle></DialogHeader>
+        <DialogHeader><DialogTitle>{editing ? 'Editar empleado' : slot ? `Espacio ${slot.sub_index ?? (slot.position - 1) % 89 + 11}` : 'Registrar empleado'}</DialogTitle></DialogHeader>
         <form className="space-y-4" onSubmit={event => { event.preventDefault(); void saveEmployee(); }}>
-          {!slot && !editing && <div><Label htmlFor="personal-card">QaRd Personal 00 · 16 dígitos</Label><Input id="personal-card" inputMode="numeric" maxLength={19} value={employee.personal_number} onChange={event => setEmployee({ ...employee, personal_number: event.target.value.replace(/\D/g, '').slice(0, 16) })} required /></div>}
           <div><Label htmlFor="employee-name">Nombre completo</Label><Input id="employee-name" required maxLength={120} value={employee.name} onChange={event => setEmployee({ ...employee, name: event.target.value })} /></div>
           <div><Label htmlFor="employee-rfc">RFC</Label><Input id="employee-rfc" required maxLength={13} autoCapitalize="characters" autoComplete="off" value={employee.rfc} onChange={event => setEmployee({ ...employee, rfc: event.target.value.toUpperCase().replace(/\s/g, '').slice(0, 13) })} /></div>
           <div><Label htmlFor="employee-position">Puesto</Label><Input id="employee-position" required maxLength={120} value={employee.position} onChange={event => setEmployee({ ...employee, position: event.target.value })} /></div>
           <div><Label htmlFor="employee-department">Departamento</Label><Input id="employee-department" maxLength={100} value={employee.department} onChange={event => setEmployee({ ...employee, department: event.target.value })} /></div>
           <div><Label htmlFor="employee-shift">Turno</Label><select id="employee-shift" className={selectClass} value={employee.shift_id} onChange={event => setEmployee({ ...employee, shift_id: event.target.value })}><option value="">Sin turno asignado</option>{shifts.map(item => <option value={item.id} key={item.id}>{item.name}</option>)}</select></div>
-          <p className="text-sm text-muted-foreground">{!editing && slot && !slot.paid ? 'Activación de $50 pendiente de Detecno. Se guardará sin cobrar.' : 'Sin costo.'}</p>
+          <p className="text-sm text-muted-foreground">Sin costo · Solo asistencia</p>
           <Button type="submit" className="w-full" disabled={busy}>Guardar empleado</Button>
         </form>
       </DialogContent>
@@ -488,8 +461,8 @@ export function AttendanceManagement({ state }: { state: ReturnType<typeof useAt
       <DialogContent className="max-w-2xl max-h-[90dvh] overflow-y-auto">
         <DialogHeader><DialogTitle>Importar empleados</DialogTitle></DialogHeader>
         <div className="space-y-4">
-          <p className="text-sm text-muted-foreground">El archivo debe tener estos encabezados. Turno y QaRd Personal 00 son opcionales.</p>
-          <code className="text-xs bg-muted p-2 rounded block overflow-x-auto">Nombre completo, RFC, Puesto, Departamento, Turno, QaRd Personal 00</code>
+          <p className="text-sm text-muted-foreground">El archivo debe tener estos encabezados. Turno es opcional.</p>
+          <code className="text-xs bg-muted p-2 rounded block overflow-x-auto">Nombre completo, RFC, Puesto, Departamento, Turno</code>
           <div><Label htmlFor="employee-import-file">Archivo Excel .xlsx o CSV</Label><Input id="employee-import-file" type="file" accept=".xlsx,.csv" disabled={busy || importReading} onChange={event => void selectImport(event.target.files?.[0])} /></div>
           {importReading && <p role="status" className="text-sm text-muted-foreground">Leyendo archivo…</p>}
           {importName && !importReading && <p className="text-sm">{importName} · {importRows.length} empleados listos</p>}
@@ -512,13 +485,15 @@ export function AttendanceManagement({ state }: { state: ReturnType<typeof useAt
 
 export default function Attendance({ embedded = false }: { embedded?: boolean }) {
   const state = useAttendance();
-  const [name, setName] = useState('');
+  const [companyForm, setCompanyForm] = useState({ name: '', rfc: '', address: '' });
   const [busy, setBusy] = useState(false);
   useEffect(() => { if (state.snapshot?.role === 'guard_terminal') window.location.replace('/terminal-asistencia'); }, [state.snapshot?.role]);
   const create = async () => {
+    const parsed = companySchema.safeParse(companyForm);
+    if (!parsed.success) { state.setError(parsed.error.issues[0]?.message ?? 'Completa los tres campos.'); return; }
     setBusy(true);
     try {
-      const result = await attendanceCommand(null, 'create_company', { name });
+      const result = await attendanceCommand(null, 'create_company', parsed.data);
       await state.directory();
       state.setCompany(String(result.id));
     } catch (error) {
@@ -539,7 +514,7 @@ export default function Attendance({ embedded = false }: { embedded?: boolean })
       {state.error && <p role="alert" className="text-destructive border border-destructive rounded-md p-3 mb-5">{state.error}</p>}
       {state.companies.filter(company => company.status === 'pending').map(company => <section key={company.id} className="border-b border-border py-5 mb-4"><h2 className="font-bold">{company.name} · Invitación {roleLabel(company.role)}</h2><Button disabled={busy} className="mt-3" onClick={() => { setBusy(true); void attendanceCommand(company.id, 'accept_invite').then(() => state.directory()).then(() => state.setCompany(company.id)).catch(error => state.setError(error.message)).finally(() => setBusy(false)); }}>Aceptar invitación</Button></section>)}
       {state.companies.filter(company => company.status === 'active').length > 1 && <select aria-label="Empresa" className={`${selectClass} mb-5`} value={state.company} onChange={event => state.setCompany(event.target.value)}>{state.companies.filter(company => company.status === 'active').map(company => <option key={company.id} value={company.id}>{company.name} · {roleLabel(company.role)}</option>)}</select>}
-      {state.snapshot && state.snapshot.role !== 'guard_terminal' ? <AttendanceManagement key={state.company} state={state} /> : !state.company ? <section><h2 className="text-xl font-bold mb-4"><Building2 className="inline mr-2" />Mi empresa</h2><form className="space-y-4 max-w-md" onSubmit={event => { event.preventDefault(); void create(); }}><Label htmlFor="company-name">Nombre de la empresa</Label><Input id="company-name" required maxLength={120} value={name} onChange={event => setName(event.target.value)} /><Button type="submit" disabled={busy}>Crear mi empresa</Button></form></section> : <p role="status">Consultando empresa…</p>}
+      {state.snapshot && state.snapshot.role !== 'guard_terminal' ? <AttendanceManagement key={state.company} state={state} /> : !state.company ? <section><h2 className="text-xl font-bold mb-4"><Building2 className="inline mr-2" />Mi empresa</h2><form className="space-y-4 max-w-md" onSubmit={event => { event.preventDefault(); void create(); }}><div><Label htmlFor="company-name">Nombre o Razón Social</Label><Input id="company-name" required maxLength={120} value={companyForm.name} onChange={event => setCompanyForm({ ...companyForm, name: event.target.value })} /></div><div><Label htmlFor="company-rfc">RFC</Label><Input id="company-rfc" required minLength={12} maxLength={13} autoCapitalize="characters" value={companyForm.rfc} onChange={event => setCompanyForm({ ...companyForm, rfc: event.target.value.toUpperCase().replace(/\s/g, '') })} /></div><div><Label htmlFor="company-address">Dirección</Label><Input id="company-address" required maxLength={500} value={companyForm.address} onChange={event => setCompanyForm({ ...companyForm, address: event.target.value })} /></div><Button type="submit" disabled={busy}>Crear mi empresa</Button></form></section> : <p role="status">Consultando empresa…</p>}
     </>}
   </main>;
 }

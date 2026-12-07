@@ -1,7 +1,13 @@
 import { z } from 'zod';
 export const ATTENDANCE_CAPACITY = 89;
 export const ATTENDANCE_MAX_AXES = 1000;
-export const ATTENDANCE_ACTIVATION_MXN = 50;
+export const ATTENDANCE_ACTIVATION_MXN = 0;
+export const ATTENDANCE_BALANCE_MXN = 0;
+export const companySchema = z.object({
+ name: z.string().trim().min(1,'Escribe Nombre o Razón Social').max(120),
+ rfc: z.string().trim().toUpperCase().min(12,'Escribe el RFC').max(13),
+ address: z.string().trim().min(1,'Escribe la Dirección').max(500),
+}).strict();
 export type AttendanceRole = 'owner' | 'executive_terminal' | 'supervisor' | 'guard_terminal';
 export type AttendanceAction = 'entry' | 'break' | 'return' | 'exit' | 'extra_exit' | 'remote';
 export type EventAction = AttendanceAction | 'remote_start' | 'remote_end';
@@ -13,14 +19,14 @@ export const employeeSchema = z.object({
  position:z.string().trim().min(1,'Escribe el puesto').max(120),
  department:z.string().trim().max(100),
  shift_id:z.string(),
- personal_number:z.string().refine(v=>!v || /^\d{14}00$/.test(v),'Ingresa una QaRd Principal 00 de 16 dígitos'),
+ personal_number:z.literal('', 'Usa un gafete de asistencia, no una tarjeta financiera'),
 });
 export const axesRequired = (employees: number) => { if(!Number.isInteger(employees)||employees<1||employees>89000) throw new Error('Capacidad entre 1 y 89,000 empleados'); return Math.ceil(employees/ATTENDANCE_CAPACITY); };
 export const attendanceSuffixAllowed = (suffix: number) => Number.isInteger(suffix) && suffix>=11 && suffix<=99;
 export const canInvite = (role: AttendanceRole, invited: AttendanceRole) => invited!=='owner' && (role==='owner' || (role==='executive_terminal'&&['supervisor','guard_terminal'].includes(invited)) || (role==='supervisor'&&invited==='guard_terminal'));
 export const attendanceLevel = (role: AttendanceRole) => role==='owner'?1:role==='executive_terminal'?2:role==='supervisor'?3:4;
 export const needsAttendanceAxis = (capacity:number, available:number, requested:number) => available===0 || requested>capacity;
-export const issuanceCost = (paid: boolean, external: boolean) => paid || external ? 0 : ATTENDANCE_ACTIVATION_MXN;
+export const issuanceCost = (_paid: boolean, _external: boolean) => ATTENDANCE_ACTIVATION_MXN;
 export type AttendanceEmployee = {id:string;name:string;rfc?:string|null;position:string;department:string;shift_id:string|null;status:'active'|'pending_activation';created_at:string;enabled?:boolean;card_number?:string;sub_index?:number|null};
 export type AttendanceShift = {id:string;name:string;start_time:string;end_time:string;break_start:string|null;break_end:string|null;automatic_break:boolean;working_days?:number[]};
 export type AttendanceEvent = {id:string;employee_id:string;action:EventAction;occurred_at:string;latitude:number|null;longitude:number|null;lot:string|null;remote_active?:boolean;employee_snapshot?:{name:string;position:string;department:string;shift:AttendanceShift|null}};

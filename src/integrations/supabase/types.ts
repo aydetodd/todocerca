@@ -345,25 +345,31 @@ export type Database = {
       }
       attendance_companies: {
         Row: {
+          address: string | null
           created_at: string
           id: string
           name: string
           owner_id: string
+          rfc: string | null
           updated_at: string
         }
         ComputedFields: never
         Insert: {
+          address?: string | null
           created_at?: string
           id?: string
           name: string
           owner_id: string
+          rfc?: string | null
           updated_at?: string
         }
         Update: {
+          address?: string | null
           created_at?: string
           id?: string
           name?: string
           owner_id?: string
+          rfc?: string | null
           updated_at?: string
         }
         Relationships: []

@@ -1,9 +1,9 @@
 - Attendance owns separate operational axes/slots without wallets; never insert employee cards into financial qard_sub_qr or modify driver-terminal, so default-zero limits cannot be bypassed by legacy payment paths.
 - All writes go through company-locked attendance_command; roles live in attendance_members, snapshots hide axis numbers from RH and employee lists from guards, and clients retain no company data in persistent storage.
-- Paid issuance remains pending until real Detecno invoicing exists; external Principal 00 linking is free and does not alter financial limits.
+- Registration needs only company name, RFC and address; attendance allocates its own nonfinancial numbers and issues active free badges, preventing KYC/payment coupling.
 - Automatic break is timestamp-derived, never a cron-persisted presence claim; remote points require fresh GPS and never imply continuous background tracking.
 - Capture employee identity and assigned shift in immutable event context; reports use that context instead of current employee edits to preserve historical calculations.
 - Attendance boots separately with document navigation across AppWrapper; auth-return routes perform a full navigation so guard terminals never mount passenger navigation.
 - Attendance mounts its own lazy messaging boundary and crosses back to the main inbox with document links, preserving isolated guard and driver screens.
 - Attendance cards reuse QardTarjeta through an operational presentation with zero balance, no financial controls and server-owned access switches; hierarchy QR links are navigation, never payment credentials.
-- Attendance management also mounts lazily in its peer QaRd menu while the guard URL boots separately; supervisor snapshots expose only invited operational terminals, preserving company and wallet isolation.
+- Attendance management also mounts lazily in the Home menu while only invited guard terminals can scan at their separate URL; supervisor snapshots expose only invited operational terminals, preserving company and wallet isolation.

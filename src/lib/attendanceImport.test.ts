@@ -8,9 +8,15 @@ const header = ['Nombre completo', 'RFC', 'Puesto', 'Departamento', 'Turno', 'Qa
 
 describe('Importación de empleados', () => {
   test('lee todos los campos, normaliza RFC y relaciona el turno real', () => {
-    const result = prepareEmployeeImport([header, ['Ana López', 'loaa850101ab1', 'Operadora', 'Producción', 'matutino', '5226 0300 0007 5400']], shifts);
+    const result = prepareEmployeeImport([header, ['Ana López', 'loaa850101ab1', 'Operadora', 'Producción', 'matutino', '']], shifts);
     assert.deepEqual(result.errors, []);
-    assert.deepEqual(result.employees[0], { name: 'Ana López', rfc: 'LOAA850101AB1', position: 'Operadora', department: 'Producción', shift_id: 'shift-1', personal_number: '5226030000075400' });
+    assert.deepEqual(result.employees[0], { name: 'Ana López', rfc: 'LOAA850101AB1', position: 'Operadora', department: 'Producción', shift_id: 'shift-1', personal_number: '' });
+  });
+
+  test('rechaza vincular tarjetas financieras desde el archivo', () => {
+    const result = prepareEmployeeImport([header, ['Ana', 'LOAA850101AB1', 'Operadora', 'Producción', '', '5226030000075400']], shifts);
+    assert.equal(result.employees.length, 0);
+    assert.equal(result.errors.length, 1);
   });
 
   test('CSV conserva comas y comillas dentro de un campo', () => {
