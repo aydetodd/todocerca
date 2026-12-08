@@ -29,7 +29,7 @@ BEGIN
  INSERT INTO attendance_events(company_id,employee_id,actor_id,action,occurred_at,operation_key) VALUES(company,emp,guard_user,'entry',stamp,gen_random_uuid());
  INSERT INTO attendance_events(company_id,employee_id,actor_id,action,occurred_at,operation_key) VALUES(company,emp,guard_user,'rest_start',stamp+interval '16 hours',gen_random_uuid()),(company,emp,guard_user,'rest_end',stamp+interval '22 hours',gen_random_uuid());
  INSERT INTO attendance_events(company_id,employee_id,actor_id,action,occurred_at,operation_key) VALUES(company,emp,guard_user,'exit',stamp+interval '24 hours',gen_random_uuid()) RETURNING effective_seconds,automatic_overtime_minutes INTO seconds,extra;
- IF seconds<>64800 OR extra<>CASE WHEN i=2 THEN 360 ELSE 0 END THEN RAISE EXCEPTION 'Wrong effective/weekly hours: %, %',seconds,extra;END IF;
+ IF seconds<>64800 OR extra<>(CASE WHEN i=2 THEN 360 ELSE 0 END) THEN RAISE EXCEPTION 'Wrong effective/weekly hours: %, %',seconds,extra;END IF;
  END LOOP;
  SELECT employee_snapshot INTO entry_context FROM attendance_events WHERE employee_id=emp ORDER BY occurred_at LIMIT 1;
  PERFORM set_config('request.jwt.claim.sub',owner_user::text,true);

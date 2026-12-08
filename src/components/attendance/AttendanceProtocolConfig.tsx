@@ -7,7 +7,7 @@ import { type AttendanceShiftDraft } from '@/lib/attendance';
 
 const timeAt = (minutes: number) => `${String(Math.floor((minutes % 1440) / 60)).padStart(2, '0')}:${String(minutes % 60).padStart(2, '0')}`;
 export function applyShiftTemplate(value: AttendanceShiftDraft, hours: 8 | 12 | 24): AttendanceShiftDraft {
-  return { ...value, template_hours: hours, free_rest: hours === 8 ? null : value.free_rest ?? true, weekly_limit_hours: value.weekly_limit_hours ?? 48, days: value.days.map(day => {
+  return { ...value, template_hours: hours, free_rest: hours === 8 ? true : value.free_rest ?? true, weekly_limit_hours: value.weekly_limit_hours ?? 48, days: value.days.map(day => {
     const start = day.start_time || '08:00';
     const at = Number(start.slice(0, 2)) * 60 + Number(start.slice(3, 5));
     return { ...day, start_time: start, end_time: timeAt(at + hours * 60), break_start: hours === 24 ? timeAt(at + 16 * 60) : '', break_end: hours === 24 ? timeAt(at + 22 * 60) : '', verification_times: [] };
