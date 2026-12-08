@@ -679,6 +679,7 @@ export type Database = {
           break_start: string | null
           company_id: string
           created_at: string
+          day_schedules: NonNullable<Json>
           end_time: string
           id: string
           name: string
@@ -693,6 +694,7 @@ export type Database = {
           break_start?: string | null
           company_id: string
           created_at?: string
+          day_schedules?: NonNullable<Json>
           end_time: string
           id?: string
           name: string
@@ -706,6 +708,7 @@ export type Database = {
           break_start?: string | null
           company_id?: string
           created_at?: string
+          day_schedules?: NonNullable<Json>
           end_time?: string
           id?: string
           name?: string
