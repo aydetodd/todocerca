@@ -263,3 +263,8 @@
 - [x] 82 pruebas locales; SQL reversible de 18/24h, 8h extra sobre 46h, permisos, historial y escaneos idempotentes; cero datos temporales retenidos.
 - [x] Pantallas aisladas 390/1280px: reposo ajustable, cobertura 3/4, riesgo y siete botones, sin desbordamientos ni errores.
 - [ ] Comprobar guardado/escaneo desde la pantalla con cuenta real y cámara física: Supabase externo no permite sesión administrada; prueba aislada y comandos SQL no equivalen al recorrido autenticado.
+
+## Precio y promoción de asistencia
+- [x] Precio normal $150, oferta automática $75 del 8 al 31 diciembre 2026 (UTC-7), Stripe y acreditación compatibles con compras previas y código de pruebas.
+- [x] 19 pruebas de importes, fechas límite, compras previas y cupón aprobadas; función desplegada y permiso de acreditación exclusivo del servicio comprobado. Sin cargos.
+- [ ] Comprobar compra y regreso desde la cuenta real: Supabase externo no permite sesión administrada; la verificación de importes no equivale a este recorrido. Pantalla nueva requiere Publicar → Actualizar.

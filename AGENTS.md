@@ -39,5 +39,5 @@
 
 - Employee card presentation is isolated in AttendanceEmployeesPanel; creation, switches and deactivation reuse existing attendance commands to avoid changing capacity, billing or access rules.
 
-- Attendance slot checkout verifies normal payment or the approved full-discount coupon against Stripe totals before service-only crediting; store the actual paid amount, including zero, without changing slot identity or retry deduplication.
+- Attendance slot pricing shares a pure UTC-7 date policy between UI and checkout; the server selects fixed Stripe prices with 31-minute sessions, honoring initiated purchases but never new promotions after the deadline. Verify normal, promotional or approved full-discount totals before service-only crediting, preserving legacy purchases, actual amounts and deduplication.
 - Attendance protocol settings travel through the locked shift dispatcher; immutable exit metrics use the entry snapshot and weekly effective totals, while coverage separates presence from continuously staffed work to avoid understating relief needs.

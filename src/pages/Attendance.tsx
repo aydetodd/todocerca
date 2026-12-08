@@ -45,7 +45,7 @@ import {
   type PayrollRow,
 } from '@/lib/attendance';
 import { readEmployeeImport, type EmployeeImportRow } from '@/lib/attendanceImport';
-import { attendancePurchaseTotal, ATTENDANCE_SLOT_PRICE_MXN } from '@/lib/attendancePurchase';
+import { attendancePurchaseTotal, attendancePricing, ATTENDANCE_BASE_PRICE_MXN } from '@/lib/attendancePurchase';
 import { attendanceCommand, useAttendance } from '@/components/attendance/useAttendance';
 import TerminalGeofenceDialog, { geofenceKindLabel, type TerminalGeofence } from '@/components/attendance/TerminalGeofenceDialog';
 import { downloadAttendanceCsv, downloadAttendanceExcel, downloadEmployeeCards, downloadLotPdf } from '@/components/attendance/attendanceFiles';
@@ -68,6 +68,12 @@ const blankEmployee = { name: '', rfc: '', position: '', department: '', shift_i
 
 export function AttendanceManagement({ state }: { state: ReturnType<typeof useAttendance> }) {
   const snapshot = state.snapshot;
+  const [pricingNow, setPricingNow] = useState(Date.now);
+  useEffect(() => {
+    const timer = window.setInterval(() => setPricingNow(Date.now()), 60000);
+    return () => window.clearInterval(timer);
+  }, []);
+  const pricing = attendancePricing(pricingNow);
   const [tab, setTab] = useState(state.snapshot?.role === 'supervisor' ? 'team' : 'overview');
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState('');
@@ -413,7 +419,7 @@ export function AttendanceManagement({ state }: { state: ReturnType<typeof useAt
             <div className="flex-1 min-w-40"><Label htmlFor="capacity">Cantidad de espacios que vas a comprar</Label><Input id="capacity" type="number" min="1" max={89000 - (snapshot.capacity ?? 0)} step="1" value={capacity} onChange={event => setCapacity(event.target.value)} /></div>
             <Button disabled={busy || !capacity || paymentPending} onClick={() => void buySpaces()}><Plus className="mr-2 h-4 w-4" />Pagar en Stripe</Button>
           </div>
-          <p className="text-sm mt-2">${ATTENDANCE_SLOT_PRICE_MXN} MXN por espacio · Pago único, sin renovación{Number.isInteger(Number(capacity)) && Number(capacity) > 0 && Number(capacity) <= 89000 ? ` · Total: $${attendancePurchaseTotal(Number(capacity)).toLocaleString('es-MX')} MXN` : ''}</p>
+          <p className="text-sm mt-2">{pricing.promotional ? <><s className="text-muted-foreground">${ATTENDANCE_BASE_PRICE_MXN}</s> $75 MXN por QaRd · 50% de descuento del 8 al 31 de diciembre de 2026</> : <>${pricing.unitPrice} MXN por QaRd</>} · Pago único, sin renovación{Number.isInteger(Number(capacity)) && Number(capacity) > 0 && Number(capacity) <= 89000 ? ` · Total: $${attendancePurchaseTotal(Number(capacity), pricingNow).toLocaleString('es-MX')} MXN` : ''}</p>
           <p className="text-sm text-muted-foreground mt-2">{snapshot.axes?.length ?? 0} cuentas · {snapshot.capacity ?? 0} espacios habilitados · {available} disponibles</p>
           <div className="attendance-cards mt-5">{snapshot.axes?.map(axis => <AttendanceCard key={axis.ordinal} number={axis.number} name={snapshot.company_data?.holder_name || 'Titular pendiente'} index={0} label={`Cuenta Eje ${axis.ordinal}`} status="active" enabled qrValue={axis.number} companyName={snapshot.name} companyAddress={snapshot.company_data?.address ?? snapshot.company_address ?? ''} />)}</div>
         </section>}
