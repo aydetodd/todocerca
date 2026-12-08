@@ -257,8 +257,9 @@
 - [ ] Comprobar aplicación del código y regreso de Stripe con cuenta real: sesión de Supabase externo no disponible.
 
 ## Turnos, Protocolo TodoCerca y cobertura
-- [ ] Plantillas 8/12/24h y reposo libre configurable; conservar turnos e historial.
-- [ ] Cálculo servidor de horas efectivas/extras y cobertura con límite semanal explícito.
-- [ ] Siete acciones del lector, naranja pastel/inactivo y naranja corporativo/activo, sin alterar dimensiones ni tipografía.
-- [ ] Pruebas de reglas, persistencia y pantalla; sesión real si está disponible.
-- [ ] Aplicar máximo semanal confirmado de 46 horas a nuevas plantillas, cobertura y extras; conservar el historial anterior.
+- [x] Plantillas 8/12/24h y reposo libre ajustable; 24−6=18h, horarios e historial conservados.
+- [x] Cálculo servidor de horas efectivas/extras; máximo semanal confirmado 46h y cobertura diferenciada de presencia/relevos.
+- [x] Siete acciones del lector; naranja pastel/inactivo y #F97316/activo inmediato, un solo modo; dimensiones, posiciones y tipografía originales verificadas.
+- [x] 82 pruebas locales; SQL reversible de 18/24h, 8h extra sobre 46h, permisos, historial y escaneos idempotentes; cero datos temporales retenidos.
+- [x] Pantallas aisladas 390/1280px: reposo ajustable, cobertura 3/4, riesgo y siete botones, sin desbordamientos ni errores.
+- [ ] Comprobar guardado/escaneo desde la pantalla con cuenta real y cámara física: Supabase externo no permite sesión administrada; prueba aislada y comandos SQL no equivalen al recorrido autenticado.

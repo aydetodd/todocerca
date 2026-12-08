@@ -1,0 +1,1 @@
+CREATE TRIGGER attendance_events_touch_company AFTER INSERT ON public.attendance_events FOR EACH ROW EXECUTE FUNCTION public.attendance_touch_company();
