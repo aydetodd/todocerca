@@ -6,15 +6,16 @@ import { ATTENDANCE_BALANCE_MXN, attendanceCsv, type PayrollRow } from '@/lib/at
 import { generarPdfTarjetasQard, type QardCardPrint } from '@/lib/qardPrint';
 
 export type AttendancePrintCompany = {companyName:string;companyAddress:string};
-export function attendanceEmployeePrint(card:{name:string;number:string},company:AttendancePrintCompany):QardCardPrint[]{
- const number=card.number.replace(/\D/g,'');
- if(number.length!==16)throw new Error('El gafete no tiene un número QaRd válido.');
- return [{qardNumber:number,alias:card.name,copias:4,activada:true,operational:{...company,balanceMxn:ATTENDANCE_BALANCE_MXN}}];
+/** Una hoja = cuatro personas distintas (una QaRd por persona, máximo 4). */
+export function attendanceEmployeePrint(cards:{name:string;number:string}[],company:AttendancePrintCompany):QardCardPrint[]{
+ const unique=cards.filter((c,i)=>cards.findIndex(o=>o.number===c.number)===i).slice(0,4);
+ return unique.map(card=>{const number=card.number.replace(/\D/g,'');
+  if(number.length!==16)throw new Error('El gafete no tiene un número QaRd válido.');
+  return {qardNumber:number,alias:card.name,copias:1,activada:true,operational:{...company,balanceMxn:ATTENDANCE_BALANCE_MXN}};});
 }
-export async function downloadEmployeeCard(employee:string,company:AttendancePrintCompany){
- const {data,error}=await supabase.rpc('attendance_card',{_employee:employee});if(error)throw error;
- const card=data as {name:string;position:string;number:string};
- await generarPdfTarjetasQard(attendanceEmployeePrint(card,company));
+export async function downloadEmployeeCards(employees:string[],company:AttendancePrintCompany){
+ const cards=await Promise.all(employees.slice(0,4).map(async id=>{const {data,error}=await supabase.rpc('attendance_card',{_employee:id});if(error)throw error;return data as {name:string;number:string};}));
+ await generarPdfTarjetasQard(attendanceEmployeePrint(cards,company));
 }
 export async function downloadLotPdf(name:string,code:string){
  const image=await QRCode.toDataURL(`TCLOT:${code}`,{width:700,margin:2});const pdf=new jsPDF();

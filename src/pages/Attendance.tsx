@@ -38,7 +38,7 @@ import {
 } from '@/lib/attendance';
 import { readEmployeeImport, type EmployeeImportRow } from '@/lib/attendanceImport';
 import { attendanceCommand, useAttendance } from '@/components/attendance/useAttendance';
-import { downloadAttendanceCsv, downloadAttendanceExcel, downloadEmployeeCard, downloadLotPdf } from '@/components/attendance/attendanceFiles';
+import { downloadAttendanceCsv, downloadAttendanceExcel, downloadEmployeeCards, downloadLotPdf } from '@/components/attendance/attendanceFiles';
 import AttendanceCard from '@/components/attendance/AttendanceCard';
 import AttendanceCompanyForm from '@/components/attendance/AttendanceCompanyForm';
 import AttendanceMap from '@/components/attendance/AttendanceMap';
@@ -341,6 +341,8 @@ export function AttendanceManagement({ state }: { state: ReturnType<typeof useAt
         <Input aria-label="Buscar empleado o espacio" placeholder="Buscar empleado o espacio" value={search} onChange={event => { setSearch(event.target.value); setPage(1); }} maxLength={120} className="mb-4" />
         {!slots.length ? <p className="text-muted-foreground mb-5">No hay espacios disponibles con esta búsqueda.</p> : <div className="attendance-cards">
           {slots.map(space => {
+            const printable = employees.filter(employee => employee.status === 'active');
+            const printGroup = (id: string) => { const start = Math.max(0, printable.findIndex(e => e.id === id)); return [...printable.slice(start), ...printable.slice(0, start)].slice(0, 4).map(e => e.id); };
             const employeeInSlot = employees.find(employee => employee.id === space.employee_id);
             return <div key={space.id}>
               <AttendanceCard
@@ -354,7 +356,7 @@ export function AttendanceManagement({ state }: { state: ReturnType<typeof useAt
                 enabled={Boolean(employeeInSlot && employeeInSlot.status === 'active' && employeeInSlot.enabled !== false)}
                 busy={busy}
                 onToggle={employeeInSlot ? () => void run('set_employee_enabled', { id: employeeInSlot.id, enabled: employeeInSlot.enabled === false }) : undefined}
-                onPrint={employeeInSlot?.status === 'active' ? () => void file(() => downloadEmployeeCard(employeeInSlot.id, { companyName: snapshot.name, companyAddress: snapshot.company_data?.address ?? snapshot.company_address ?? '' })) : undefined}
+                onPrint={employeeInSlot?.status === 'active' ? () => void file(() => downloadEmployeeCards(printGroup(employeeInSlot.id), { companyName: snapshot.name, companyAddress: snapshot.company_data?.address ?? snapshot.company_address ?? '' })) : undefined}
                 actions={employeeInSlot ? <>
                   <Button variant="ghost" size="icon" disabled={busy} title="Editar empleado" aria-label={`Editar a ${employeeInSlot.name}`} onClick={() => editEmployee(employeeInSlot)}><Pencil className="h-4 w-4" /></Button>
                   <Button variant="ghost" size="icon" disabled={busy} title="Ver movimientos de hoy" aria-label={`Ver movimientos de ${employeeInSlot.name}`} onClick={() => showEmployeeMovements(employeeInSlot)}><History className="h-4 w-4" /></Button>
