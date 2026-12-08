@@ -14,3 +14,5 @@
 - AttendanceShiftDays presents each day's work/break ranges; verification_times stay inside that day's schedule, preserving a single labor interval per day.
 - Presence scans use company-locked attendance_command and immutable attendance_presence_checks, never attendance_events; server-owned rounds and geofence enforcement keep payroll, last-event state and guard privacy unchanged. Company updates wake realtime readers; no scheduled database polling is needed.
 - Only unused shifts can be deleted. Shifts with employees, events or presence checks are archived in a collapsed section: retain their assignments and immutable history, exclude them from new assignments, scans, rounds, notices and absences, and allow owner/RH restoration.
+
+- AttendanceEmployeesPanel owns presentation-only creation fields and active/off/archive views; archived rows read company-scoped inactive employees with existing RLS, while all writes remain attendance_command and paid-slot checkout stays separate.

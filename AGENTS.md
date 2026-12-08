@@ -36,3 +36,5 @@
 - Terminal activation is serialized per invited account with branch-scoped registrations; set the active invite before its permission so branch triggers preserve the selected branch, and revoke/deactivate only the matching active registration.
 - Enterprise activation dialogs remain mounted through success and require acknowledgment; refresh identity and card data immediately without unmounting the page.
 - CoinChallenge is local friction, not server proof.
+
+- Employee card presentation is isolated in AttendanceEmployeesPanel; creation, switches and deactivation reuse existing attendance commands to avoid changing capacity, billing or access rules.

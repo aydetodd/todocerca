@@ -244,3 +244,8 @@
 - [x] Espacios apagados sin credencial hasta completar Nombre, RFC, Departamento y Puesto y pulsar +; empleados e historial conservados.
 - [x] 68 pruebas locales y prueba SQL reversible: 88 espacios por $6,600, idempotencia, importe, permisos, identidad completa, bloqueo de alta sin pago e historial; cero datos temporales retenidos. Función sin sesión devuelve 401 y acceso 390/1280px sin errores.
 - [ ] Comprobar compra Stripe, regreso y activación desde cuenta real: sesión de Supabase externo no disponible; no se hizo ningún cargo ni se comprobó visualmente la pantalla privada.
+
+## Formato familiar de empleados
+- [x] Formulario visible con cuatro datos y +; listas Activas, Apagadas y Archivadas con datos reales, sin cambios de cobro.
+- [x] Presentación y alta aislada comprobadas a 390/1280 px, sin desbordamientos ni errores; 63 pruebas pasan.
+- [ ] Comprobar alta y listas con cuenta real: sesión de Supabase externo no disponible.

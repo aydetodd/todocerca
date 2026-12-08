@@ -49,6 +49,7 @@ import { attendanceCommand, useAttendance } from '@/components/attendance/useAtt
 import TerminalGeofenceDialog, { geofenceKindLabel, type TerminalGeofence } from '@/components/attendance/TerminalGeofenceDialog';
 import { downloadAttendanceCsv, downloadAttendanceExcel, downloadEmployeeCards, downloadLotPdf } from '@/components/attendance/attendanceFiles';
 import AttendanceCard from '@/components/attendance/AttendanceCard';
+import AttendanceEmployeesPanel from '@/components/attendance/AttendanceEmployeesPanel';
 import AttendanceCompanyForm from '@/components/attendance/AttendanceCompanyForm';
 import AttendanceShiftDays from '@/components/attendance/AttendanceShiftDays';
 import AttendancePresencePanel from '@/components/attendance/AttendancePresencePanel';
@@ -222,12 +223,6 @@ export function AttendanceManagement({ state }: { state: ReturnType<typeof useAt
       window.location.assign(destination.href);
     } catch (error) { state.setError(error instanceof Error ? error.message : 'No se pudo abrir Stripe.'); }
     finally { setBusy(false); }
-  };
-  const openEmployee = (selected: AttendanceSlot | null) => {
-    setEditing(null);
-    setSlot(selected);
-    setEmployee(blankEmployee);
-    setEmployeeOpen(true);
   };
   const saveEmployee = async () => {
     const parsed = employeeSchema.safeParse(employee);
@@ -420,45 +415,11 @@ export function AttendanceManagement({ state }: { state: ReturnType<typeof useAt
           <div className="attendance-cards mt-5">{snapshot.axes?.map(axis => <AttendanceCard key={axis.ordinal} number={axis.number} name={snapshot.company_data?.holder_name || 'Titular pendiente'} index={0} label={`Cuenta Eje ${axis.ordinal}`} status="active" enabled qrValue={axis.number} companyName={snapshot.name} companyAddress={snapshot.company_data?.address ?? snapshot.company_address ?? ''} />)}</div>
         </section>}
         {available === 0 && <p className="text-muted-foreground mb-5">{snapshot.role === 'owner' ? 'No quedan espacios disponibles. Compra la cantidad que necesites arriba.' : 'Solicita espacios al dueño de la empresa.'}</p>}
-        <div className="flex flex-wrap gap-3 items-center mb-4">
-          <h2 className="text-xl font-bold flex-1">Espacios de empleados</h2>
-          <Button variant="outline" disabled={busy} onClick={openImport}><Upload className="mr-2 h-4 w-4" />Importar Excel / CSV</Button>
-          <Button variant="outline" disabled={busy || available === 0} onClick={() => openEmployee(null)}><Plus className="mr-2 h-4 w-4" />Registrar empleado</Button>
-        </div>
-        <Input aria-label="Buscar empleado o espacio" placeholder="Buscar empleado o espacio" value={search} onChange={event => { setSearch(event.target.value); setPage(1); }} maxLength={120} className="mb-4" />
-        {!slots.length ? <p className="text-muted-foreground mb-5">No hay espacios disponibles con esta búsqueda.</p> : <div className="attendance-cards">
-          {slots.map(space => {
-            const printable = employees.filter(employee => employee.status === 'active');
-            const printGroup = (id: string) => { const start = Math.max(0, printable.findIndex(e => e.id === id)); return [...printable.slice(start), ...printable.slice(0, start)].slice(0, 4).map(e => e.id); };
-            const employeeInSlot = employees.find(employee => employee.id === space.employee_id);
-            return <div key={space.id}>
-              <AttendanceCard
-                number={employeeInSlot ? space.card_number : ''}
-                companyName={snapshot.name}
-                companyAddress={snapshot.company_data?.address ?? snapshot.company_address ?? ''}
-                name={space.name ?? `Espacio ${space.sub_index ?? (space.position - 1) % 89 + 11}`}
-                index={space.sub_index ?? (space.position - 1) % 89 + 11}
-                label={`Empleado · Eje ${space.axis_ordinal ?? Math.ceil(space.position / 89)}`}
-                status={space.status ?? 'empty'}
-                enabled={Boolean(employeeInSlot && employeeInSlot.status === 'active' && employeeInSlot.enabled !== false)}
-                busy={busy}
-                onToggle={employeeInSlot ? () => void run('set_employee_enabled', { id: employeeInSlot.id, enabled: employeeInSlot.enabled === false }) : undefined}
-                onPrint={employeeInSlot?.status === 'active' ? () => void file(() => downloadEmployeeCards(printGroup(employeeInSlot.id), { companyName: snapshot.name, companyAddress: snapshot.company_data?.address ?? snapshot.company_address ?? '' })) : undefined}
-                actions={employeeInSlot ? <>
-                  <Button variant="ghost" size="icon" disabled={busy} title="Editar empleado" aria-label={`Editar a ${employeeInSlot.name}`} onClick={() => editEmployee(employeeInSlot)}><Pencil className="h-4 w-4" /></Button>
-                  <Button variant="ghost" size="icon" disabled={busy} title="Ver movimientos de hoy" aria-label={`Ver movimientos de ${employeeInSlot.name}`} onClick={() => showEmployeeMovements(employeeInSlot)}><History className="h-4 w-4" /></Button>
-                  <Button variant="ghost" size="icon" disabled={busy} title="Dar de baja" aria-label={`Dar de baja a ${employeeInSlot.name}`} onClick={() => setDeactivate(employeeInSlot)}><ShieldX className="h-4 w-4" /></Button>
-                </> : <Button variant="ghost" size="icon" disabled={busy} title="Registrar empleado" aria-label={`Registrar empleado en espacio ${space.sub_index ?? (space.position - 1) % 89 + 11}`} onClick={() => openEmployee(space)}><Plus className="h-4 w-4" /></Button>}
-              />
-              {employeeInSlot && <p className="text-sm text-muted-foreground mt-2">{employeeInSlot.position} · {employeeInSlot.department || 'Sin departamento'}</p>}
-            </div>;
-          })}
-        </div>}
-        <div className="flex items-center justify-between my-5">
-          <Button variant="outline" size="icon" disabled={page === 1} title="Página anterior" aria-label="Página anterior" onClick={() => setPage(current => current - 1)}><ChevronLeft /></Button>
-          <span className="text-sm">Página {page} · {snapshot.capacity ?? 0} espacios</span>
-          <Button variant="outline" size="icon" disabled={slots.length < 89 || page >= 1000} title="Página siguiente" aria-label="Página siguiente" onClick={() => setPage(current => current + 1)}><ChevronRight /></Button>
-        </div>
+        <AttendanceEmployeesPanel company={state.company} companyName={snapshot.name} companyAddress={snapshot.company_data?.address ?? snapshot.company_address ?? ''} employees={employees} slots={slots} shifts={shifts} available={available} busy={busy} page={page} search={search} refresh={snapshot.now} onPage={setPage} onSearch={setSearch} onError={state.setError}
+          onCreate={async draft => { const result = await run('save_employee', draft); if (result) setNotice('QaRd de asistencia activada en tu espacio.'); return Boolean(result); }}
+          onImport={openImport} onEdit={editEmployee} onMovements={showEmployeeMovements} onDeactivate={setDeactivate}
+          onToggle={employee => void run('set_employee_enabled', { id: employee.id, enabled: employee.enabled === false })}
+          onPrint={employee => { const printable = employees.filter(item => item.status === 'active'); const start = Math.max(0, printable.findIndex(item => item.id === employee.id)); const ids = [...printable.slice(start), ...printable.slice(0, start)].slice(0, 4).map(item => item.id); void file(() => downloadEmployeeCards(ids, { companyName: snapshot.name, companyAddress: snapshot.company_data?.address ?? snapshot.company_address ?? '' })); }} />
       </TabsContent>
 
       <TabsContent value="shifts">
