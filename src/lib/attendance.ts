@@ -19,7 +19,7 @@ export const employeeSchema = z.object({
  name:z.string().trim().min(1,'Escribe el nombre completo').max(120),
  rfc:z.string().trim().toUpperCase().regex(/^[A-ZÑ&]{3,4}[0-9]{6}[A-Z0-9]{3}$/,'Ingresa un RFC válido de 12 o 13 caracteres'),
  position:z.string().trim().min(1,'Escribe el puesto').max(120),
- department:z.string().trim().max(100),
+ department:z.string().trim().min(1,'Escribe el departamento').max(100),
  shift_id:z.string(),
  personal_number:z.literal('', 'Usa un gafete de asistencia, no una tarjeta financiera'),
 });

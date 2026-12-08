@@ -794,6 +794,45 @@ export type Database = {
           },
         ]
       }
+      attendance_slot_purchases: {
+        Row: {
+          amount_cents: number
+          company_id: string
+          created_at: string
+          id: string
+          owner_id: string
+          quantity: number
+          stripe_session_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          amount_cents: number
+          company_id: string
+          created_at?: string
+          id?: string
+          owner_id: string
+          quantity: number
+          stripe_session_id: string
+        }
+        Update: {
+          amount_cents?: number
+          company_id?: string
+          created_at?: string
+          id?: string
+          owner_id?: string
+          quantity?: number
+          stripe_session_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "attendance_slot_purchases_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "attendance_companies"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       attendance_slots: {
         Row: {
           axis_id: string
@@ -9389,6 +9428,16 @@ export type Database = {
           _key?: string
           _operation: string
           _payload?: Json
+        }
+        Returns: Json
+      }
+      attendance_credit_slots: {
+        Args: {
+          _amount: number
+          _company: string
+          _owner: string
+          _quantity: number
+          _session: string
         }
         Returns: Json
       }

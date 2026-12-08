@@ -1,0 +1,3 @@
+CREATE INDEX attendance_slot_purchases_company ON public.attendance_slot_purchases(company_id);
+CREATE TRIGGER attendance_slot_purchase_immutable BEFORE UPDATE OR DELETE ON public.attendance_slot_purchases FOR EACH ROW EXECUTE FUNCTION public.attendance_immutable();
+CREATE TRIGGER attendance_employee_identity_complete BEFORE UPDATE OF name,rfc,department,position ON public.attendance_employees FOR EACH ROW EXECUTE FUNCTION public.attendance_employee_slot_guard();

@@ -17,7 +17,6 @@ import {
   attendanceDay,
   attendanceLevel,
   attendanceTime,
-  axesRequired,
   canInvite,
   effectiveStatus,
   employeeMatchesScope,
@@ -34,7 +33,6 @@ import {
   shiftRemovalOutcome,
   shiftScheduleRows,
   missingAttendance,
-  needsAttendanceAxis,
   payrollRows,
   type AttendanceCompanyData,
   type AttendanceEmployee,
@@ -46,6 +44,7 @@ import {
   type PayrollRow,
 } from '@/lib/attendance';
 import { readEmployeeImport, type EmployeeImportRow } from '@/lib/attendanceImport';
+import { attendancePurchaseTotal, ATTENDANCE_SLOT_PRICE_MXN } from '@/lib/attendancePurchase';
 import { attendanceCommand, useAttendance } from '@/components/attendance/useAttendance';
 import TerminalGeofenceDialog, { geofenceKindLabel, type TerminalGeofence } from '@/components/attendance/TerminalGeofenceDialog';
 import { downloadAttendanceCsv, downloadAttendanceExcel, downloadEmployeeCards, downloadLotPdf } from '@/components/attendance/attendanceFiles';
@@ -70,6 +69,9 @@ export function AttendanceManagement({ state }: { state: ReturnType<typeof useAt
   const [notice, setNotice] = useState('');
   const [companyOpen, setCompanyOpen] = useState(false);
   const [capacity, setCapacity] = useState('');
+  const [paymentPending, setPaymentPending] = useState(false);
+  const checkoutAttempt = useRef<{ company: string; quantity: number; key: string } | null>(null);
+  const paymentStarted = useRef('');
   const [page, setPage] = useState(1);
   const [slots, setSlots] = useState<AttendanceSlot[]>(snapshot?.slots ?? []);
   const [search, setSearch] = useState('');
@@ -172,6 +174,55 @@ export function AttendanceManagement({ state }: { state: ReturnType<typeof useAt
       setBusy(false);
     }
   };
+  const verifyPurchase = useCallback(async () => {
+    const params = new URLSearchParams(window.location.search);
+    const session = params.get('attendance_session');
+    if (!session || params.get('attendance_company') !== state.company) return;
+    setBusy(true);
+    state.setError('');
+    try {
+      const { data, error } = await supabase.functions.invoke('attendance-slot-checkout', { body: { action: 'verify', company: state.company, session } });
+      if (error) throw error;
+      if (data?.error) throw new Error(data.error);
+      if (data?.pending) { setPaymentPending(true); setNotice('Stripe aún no confirma el pago. Tus espacios no se han agregado.'); return; }
+      if (!data?.ok) throw new Error('No se confirmó la compra.');
+      await state.refresh();
+      setPaymentPending(false);
+      setTab('employees');
+      setNotice(`Pago confirmado: ${data.quantity} espacios disponibles para registrar empleados.`);
+      params.delete('attendance_session'); params.delete('attendance_company');
+      window.history.replaceState(null, '', `${window.location.pathname}${params.size ? `?${params}` : ''}`);
+    } catch (error) {
+      setPaymentPending(true);
+      state.setError(error instanceof Error ? error.message : 'No se pudo confirmar el pago. Reintenta sin volver a comprar.');
+    } finally { setBusy(false); }
+  }, [state.company, state.refresh, state.setError]);
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const session = params.get('attendance_session');
+    if (session && params.get('attendance_company') === state.company && paymentStarted.current !== session) {
+      paymentStarted.current = session; void verifyPurchase();
+    }
+  }, [state.company, verifyPurchase]);
+  const buySpaces = async () => {
+    setBusy(true); state.setError('');
+    try {
+      const quantity = Number(capacity);
+      attendancePurchaseTotal(quantity);
+      if (quantity + (snapshot?.capacity ?? 0) > 89000) throw new Error('La empresa admite hasta 89,000 espacios.');
+      if (checkoutAttempt.current?.company !== state.company || checkoutAttempt.current.quantity !== quantity) checkoutAttempt.current = { company: state.company, quantity, key: crypto.randomUUID() };
+      const { data, error } = await supabase.functions.invoke('attendance-slot-checkout', { body: { action: 'create', ...checkoutAttempt.current } });
+      if (error) {
+        if (error instanceof FunctionsHttpError) { const detail = await error.context.json(); throw new Error(detail.error ?? 'No se pudo abrir Stripe.'); }
+        throw error;
+      }
+      if (!data?.url || data.error) throw new Error(data?.error ?? 'No se pudo abrir Stripe.');
+      const destination = new URL(data.url);
+      if (destination.protocol !== 'https:' || destination.hostname !== 'checkout.stripe.com') throw new Error('Enlace de pago no válido.');
+      window.location.assign(destination.href);
+    } catch (error) { state.setError(error instanceof Error ? error.message : 'No se pudo abrir Stripe.'); }
+    finally { setBusy(false); }
+  };
   const openEmployee = (selected: AttendanceSlot | null) => {
     setEditing(null);
     setSlot(selected);
@@ -184,7 +235,7 @@ export function AttendanceManagement({ state }: { state: ReturnType<typeof useAt
     const result = await run(editing ? 'update_employee' : 'save_employee', { ...parsed.data, ...(slot ? { slot_id: slot.id } : {}), ...(editing ? { id: editing.id } : {}) });
     if (result) {
       setEmployeeOpen(false);
-      setNotice(editing ? 'Cambios guardados.' : 'Gafete de asistencia activo, sin costo.');
+      setNotice(editing ? 'Cambios guardados.' : 'QaRd de asistencia activada en tu espacio.');
     }
   };
   const openImport = () => {
@@ -215,7 +266,7 @@ export function AttendanceManagement({ state }: { state: ReturnType<typeof useAt
     const result = await run('import_employees', { employees: importRows });
     if (result) {
       setImportOpen(false);
-      setNotice(`${Number(result.imported)} empleados importados con gafetes activos, sin costo.`);
+      setNotice(`${Number(result.imported)} empleados importados en tus espacios con QaRd activas.`);
     }
   };
   const report = async () => {
@@ -282,7 +333,6 @@ export function AttendanceManagement({ state }: { state: ReturnType<typeof useAt
   if (!snapshot) return null;
   const manager = snapshot.role === 'owner' || snapshot.role === 'executive_terminal';
   const available = snapshot.available_slots ?? 0;
-  const offerAxis = needsAttendanceAxis(snapshot.capacity ?? 0, available, Number(capacity) || 0);
   const editEmployee = (employeeToEdit: AttendanceEmployee) => {
     setEditing(employeeToEdit);
     setSlot(null);
@@ -320,6 +370,7 @@ export function AttendanceManagement({ state }: { state: ReturnType<typeof useAt
       </div>
     </div>
     {notice && <p role="status" className="text-sm text-success mb-4">{notice}</p>}
+    {paymentPending && <Button variant="outline" disabled={busy} onClick={() => void verifyPurchase()}><RefreshCw className="h-4 w-4 mr-2" />Comprobar pago sin volver a comprar</Button>}
 
     <Tabs value={tab} onValueChange={setTab}>
       <TabsList className="w-full h-auto flex flex-wrap justify-start mb-5">
@@ -359,19 +410,16 @@ export function AttendanceManagement({ state }: { state: ReturnType<typeof useAt
 
       <TabsContent value="employees">
         {snapshot.role === 'owner' && <section className="mb-7 border-b border-border pb-5">
-          <h2 className="font-bold text-xl mb-3">Cuentas Eje vinculadas</h2>
+          <h2 className="font-bold text-xl mb-3">Comprar espacios de empleados</h2>
           <div className="flex flex-wrap gap-3 items-end">
-            <div className="flex-1 min-w-40"><Label htmlFor="capacity">Total de empleados que necesitas</Label><Input id="capacity" type="number" min="1" max="89000" value={capacity} onChange={event => setCapacity(event.target.value)} /></div>
-            <Button disabled={busy || !capacity} onClick={() => { try { axesRequired(Number(capacity)); void run('generate_axes', { employees: Number(capacity) }); } catch (error) { state.setError((error as Error).message); } }}><Plus className="mr-2 h-4 w-4" />Generar nueva QaRd Eje</Button>
+            <div className="flex-1 min-w-40"><Label htmlFor="capacity">Cantidad de espacios que vas a comprar</Label><Input id="capacity" type="number" min="1" max={89000 - (snapshot.capacity ?? 0)} step="1" value={capacity} onChange={event => setCapacity(event.target.value)} /></div>
+            <Button disabled={busy || !capacity || paymentPending} onClick={() => void buySpaces()}><Plus className="mr-2 h-4 w-4" />Pagar en Stripe</Button>
           </div>
-          <p className="text-sm text-muted-foreground mt-2">{snapshot.axes?.length ?? 0} cuentas · {snapshot.capacity ?? 0} espacios · {available} disponibles · Generación gratis</p>
+          <p className="text-sm mt-2">${ATTENDANCE_SLOT_PRICE_MXN} MXN por espacio · Pago único, sin renovación{Number.isInteger(Number(capacity)) && Number(capacity) > 0 && Number(capacity) <= 89000 ? ` · Total: $${attendancePurchaseTotal(Number(capacity)).toLocaleString('es-MX')} MXN` : ''}</p>
+          <p className="text-sm text-muted-foreground mt-2">{snapshot.axes?.length ?? 0} cuentas · {snapshot.capacity ?? 0} espacios habilitados · {available} disponibles</p>
           <div className="attendance-cards mt-5">{snapshot.axes?.map(axis => <AttendanceCard key={axis.ordinal} number={axis.number} name={snapshot.company_data?.holder_name || 'Titular pendiente'} index={0} label={`Cuenta Eje ${axis.ordinal}`} status="active" enabled qrValue={axis.number} companyName={snapshot.name} companyAddress={snapshot.company_data?.address ?? snapshot.company_address ?? ''} />)}</div>
         </section>}
-        {offerAxis && <section className="border-y border-border py-4 mb-5">
-          <h3 className="font-semibold">{available === 0 ? 'Necesitas una nueva Cuenta Eje' : 'Se necesita otra Cuenta Eje para este total'}</h3>
-          <p className="text-sm text-muted-foreground my-2">Cada Cuenta Eje dispone de 89 espacios: del 11 al 99.</p>
-          {snapshot.role === 'owner' ? <Button disabled={busy || (snapshot.axes?.length ?? 0) >= 1000} onClick={() => void run('generate_axes', { employees: Math.max((snapshot.capacity ?? 0) + 1, Number(capacity) || 1) })}><Plus className="mr-2 h-4 w-4" />Vincular nueva Cuenta Eje · Gratis</Button> : <p>Solicita una nueva Cuenta Eje al dueño.</p>}
-        </section>}
+        {available === 0 && <p className="text-muted-foreground mb-5">{snapshot.role === 'owner' ? 'No quedan espacios disponibles. Compra la cantidad que necesites arriba.' : 'Solicita espacios al dueño de la empresa.'}</p>}
         <div className="flex flex-wrap gap-3 items-center mb-4">
           <h2 className="text-xl font-bold flex-1">Espacios de empleados</h2>
           <Button variant="outline" disabled={busy} onClick={openImport}><Upload className="mr-2 h-4 w-4" />Importar Excel / CSV</Button>
@@ -385,7 +433,7 @@ export function AttendanceManagement({ state }: { state: ReturnType<typeof useAt
             const employeeInSlot = employees.find(employee => employee.id === space.employee_id);
             return <div key={space.id}>
               <AttendanceCard
-                number={space.card_number}
+                number={employeeInSlot ? space.card_number : ''}
                 companyName={snapshot.name}
                 companyAddress={snapshot.company_data?.address ?? snapshot.company_address ?? ''}
                 name={space.name ?? `Espacio ${space.sub_index ?? (space.position - 1) % 89 + 11}`}
@@ -523,10 +571,10 @@ export function AttendanceManagement({ state }: { state: ReturnType<typeof useAt
           <div><Label htmlFor="employee-name">Nombre completo</Label><Input id="employee-name" required maxLength={120} value={employee.name} onChange={event => setEmployee({ ...employee, name: event.target.value })} /></div>
           <div><Label htmlFor="employee-rfc">RFC</Label><Input id="employee-rfc" required maxLength={13} autoCapitalize="characters" autoComplete="off" value={employee.rfc} onChange={event => setEmployee({ ...employee, rfc: event.target.value.toUpperCase().replace(/\s/g, '').slice(0, 13) })} /></div>
           <div><Label htmlFor="employee-position">Puesto</Label><Input id="employee-position" required maxLength={120} value={employee.position} onChange={event => setEmployee({ ...employee, position: event.target.value })} /></div>
-          <div><Label htmlFor="employee-department">Departamento</Label><Input id="employee-department" maxLength={100} value={employee.department} onChange={event => setEmployee({ ...employee, department: event.target.value })} /></div>
+          <div><Label htmlFor="employee-department">Departamento</Label><Input id="employee-department" required maxLength={100} value={employee.department} onChange={event => setEmployee({ ...employee, department: event.target.value })} /></div>
           <div><Label htmlFor="employee-shift">Turno</Label><select id="employee-shift" className={selectClass} value={employee.shift_id} onChange={event => setEmployee({ ...employee, shift_id: event.target.value })}><option value="">Sin turno asignado</option>{activeShifts.map(item => <option value={item.id} key={item.id}>{item.name}</option>)}{archivedShifts.filter(item => item.id === employee.shift_id).map(item => <option value={item.id} key={item.id}>{item.name} · Archivado, asigna otro para checar</option>)}</select></div>
-          <p className="text-sm text-muted-foreground">Sin costo · Solo asistencia</p>
-          <Button type="submit" className="w-full" disabled={busy}>Guardar empleado</Button>
+          <p className="text-sm text-muted-foreground">Solo asistencia · Saldo 0.00 pesos</p>
+          <Button type="submit" className="w-full" disabled={busy}>{!editing && <Plus className="h-4 w-4 mr-2" />}{editing ? 'Guardar cambios' : 'Activar QaRd'}</Button>
         </form>
       </DialogContent>
     </Dialog>

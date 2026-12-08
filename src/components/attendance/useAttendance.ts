@@ -23,7 +23,7 @@ export function useAttendance() {
   const list=(data??[]) as AttendanceCompany[];setCompanies(list);
   const current=selected.current;
   if(current && !list.some(c=>c.id===current&&c.status==='active')){clear();setCompany('');}
-  if(!current && list.some(c=>c.status==='active'))setCompany(list.find(c=>c.status==='active')?.id??'');
+  if(!current && list.some(c=>c.status==='active')){const requested=new URLSearchParams(window.location.search).get('attendance_company');setCompany(list.find(c=>c.id===requested&&c.status==='active')?.id??list.find(c=>c.status==='active')?.id??'');}
   setLoading(false);
  },[user,clear]);
  const refresh = useCallback(async()=>{

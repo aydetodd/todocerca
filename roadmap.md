@@ -238,3 +238,8 @@
 - [x] Eliminar turnos vacíos; archivar los que tienen información en un apartado plegado, conservar historial, impedir nuevas asignaciones, checadas, revisiones y faltas, y permitir restaurarlos. 64 pruebas locales, prueba SQL reversible y recorrido visual aislado 375/1280 px correctos; sin datos temporales retenidos. Cuenta real pendiente por sesión externa no disponible.
 - [x] 60 pruebas locales y prueba SQL reversible correctas: persistencia, revisión posterior a entrada, deduplicación, geocerca, GPS vencido, privacidad, permisos y lectura del resultado; sin datos temporales retenidos.
 - [ ] Comprobar configuración y escaneo dentro de cuentas reales: Supabase externo no permite sesión administrada; comprobación visual aislada y prueba SQL no equivalen al recorrido autenticado con cámara física.
+
+## Compra de espacios de asistencia
+- [ ] Pago único Stripe de $75 MXN por espacio, cantidad exacta y acreditación segura sin duplicados.
+- [ ] Espacios apagados sin credencial hasta completar Nombre, RFC, Departamento y Puesto y pulsar +; conservar empleados e historial.
+- [ ] Pruebas de precio, alta completa, permisos y pago; recorrido real depende de sesión externa disponible.
