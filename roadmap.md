@@ -235,6 +235,6 @@
 ## Formato de turnos y revisión de presencia
 - [x] Igualar horarios por día al formato compacto de citas: intervalos entrada/descanso/regreso/salida y quitar descanso sin perder salida; comprobado a 375/1280 px sin desbordamiento.
 - [x] Configurar horas de revisión por día y turno, también en turnos existentes; terminal invitada selecciona ronda y escanea. Registros inmutables separados de jornada, geocerca, reintentos y consulta «Verificado / Sin verificar» sin faltas inventadas; sincronización por cambios de empresa, sin cron.
-- [ ] Eliminar turnos vacíos; archivar los que tienen información en un apartado plegado, conservar historial, impedir nuevas asignaciones, checadas, revisiones y faltas, y permitir restaurarlos.
+- [x] Eliminar turnos vacíos; archivar los que tienen información en un apartado plegado, conservar historial, impedir nuevas asignaciones, checadas, revisiones y faltas, y permitir restaurarlos. 64 pruebas locales, prueba SQL reversible y recorrido visual aislado 375/1280 px correctos; sin datos temporales retenidos. Cuenta real pendiente por sesión externa no disponible.
 - [x] 60 pruebas locales y prueba SQL reversible correctas: persistencia, revisión posterior a entrada, deduplicación, geocerca, GPS vencido, privacidad, permisos y lectura del resultado; sin datos temporales retenidos.
 - [ ] Comprobar configuración y escaneo dentro de cuentas reales: Supabase externo no permite sesión administrada; comprobación visual aislada y prueba SQL no equivalen al recorrido autenticado con cámara física.
