@@ -48,6 +48,8 @@ import TerminalGeofenceDialog, { geofenceKindLabel, type TerminalGeofence } from
 import { downloadAttendanceCsv, downloadAttendanceExcel, downloadEmployeeCards, downloadLotPdf } from '@/components/attendance/attendanceFiles';
 import AttendanceCard from '@/components/attendance/AttendanceCard';
 import AttendanceCompanyForm from '@/components/attendance/AttendanceCompanyForm';
+import AttendanceShiftDays from '@/components/attendance/AttendanceShiftDays';
+import AttendancePresencePanel from '@/components/attendance/AttendancePresencePanel';
 import AttendanceMap from '@/components/attendance/AttendanceMap';
 import AttendanceScopeFilter from '@/components/attendance/AttendanceScopeFilter';
 import logo from '@/assets/todocerca-logo.jpeg.asset.json';
@@ -298,7 +300,7 @@ export function AttendanceManagement({ state }: { state: ReturnType<typeof useAt
       <TabsList className="w-full h-auto flex flex-wrap justify-start mb-5">
         {manager && <><TabsTrigger value="overview">Jornada</TabsTrigger><TabsTrigger value="employees">Empleados</TabsTrigger><TabsTrigger value="shifts">Turnos</TabsTrigger></>}
         <TabsTrigger value="team">Mi equipo</TabsTrigger>
-        {manager && <><TabsTrigger value="reports">Reportes</TabsTrigger><TabsTrigger value="movements">Movimientos</TabsTrigger></>}
+        {manager && <><TabsTrigger value="presence">Verificaciones</TabsTrigger><TabsTrigger value="reports">Reportes</TabsTrigger><TabsTrigger value="movements">Movimientos</TabsTrigger></>}
       </TabsList>
 
       <TabsContent value="overview">
@@ -391,7 +393,7 @@ export function AttendanceManagement({ state }: { state: ReturnType<typeof useAt
         <form className="grid gap-4" onSubmit={event => { event.preventDefault(); try { const payload = shiftCommandPayload(shift); void run('save_shift', payload).then(result => { if (result) setShift(blankShiftDraft()); }); } catch (error) { state.setError((error as Error).message); } }}>
           <div><Label htmlFor="shift-name">Nombre del turno</Label><Input id="shift-name" placeholder="Turno matutino" required maxLength={80} value={shift.name} onChange={event => setShift({ ...shift, name: event.target.value })} /></div>
           <div className="flex items-center gap-3"><Switch id="automatic-break" checked={shift.automatic_break} onCheckedChange={value => setShift({ ...shift, automatic_break: value })} /><Label htmlFor="automatic-break">Descanso y regreso automáticos en días con descanso</Label></div>
-          <fieldset className="space-y-3"><legend className="font-medium mb-3">Días de trabajo y horario de cada día</legend>{shift.days.map((schedule, index) => { const day = ATTENDANCE_DAYS[index]; const update = (changes: Partial<typeof schedule>) => setShift(current => ({ ...current, days: current.days.map(item => item.day === index ? { ...item, ...changes } : item) })); return <div key={day} className="rounded-2xl border p-4 space-y-3"><div className="flex items-center gap-3"><Switch id={`workday-${index}`} checked={schedule.enabled} onCheckedChange={enabled => update({ enabled })} /><Label htmlFor={`workday-${index}`} className="text-base">{day}</Label>{!schedule.enabled && <span className="ml-auto text-sm text-muted-foreground">No se trabaja</span>}</div>{schedule.enabled && <div className="grid gap-3 sm:grid-cols-2"><div><Label htmlFor={`day-${index}-start`}>Entrada</Label><Input id={`day-${index}-start`} aria-label={`Entrada de ${day}`} type="time" required value={schedule.start_time} onChange={event => update({ start_time: event.target.value })} /></div><div><Label htmlFor={`day-${index}-end`}>Salida</Label><Input id={`day-${index}-end`} aria-label={`Salida de ${day}`} type="time" required value={schedule.end_time} onChange={event => update({ end_time: event.target.value })} /></div><div><Label htmlFor={`day-${index}-break-start`}>Inicio de descanso (opcional)</Label><Input id={`day-${index}-break-start`} aria-label={`Inicio de descanso de ${day}`} type="time" value={schedule.break_start} onChange={event => update({ break_start: event.target.value })} /></div><div><Label htmlFor={`day-${index}-break-end`}>Fin de descanso (opcional)</Label><Input id={`day-${index}-break-end`} aria-label={`Fin de descanso de ${day}`} type="time" value={schedule.break_end} onChange={event => update({ break_end: event.target.value })} /></div></div>}</div>; })}</fieldset>
+          <AttendanceShiftDays value={shift} onChange={setShift} />
           <Button type="submit" disabled={busy || !shift.days.some(day => day.enabled)}>Guardar turno</Button>
         </form>
         <div className="attendance-table mt-7"><table><thead><tr><th>Turno</th><th>Día</th><th>Entrada</th><th>Descanso</th><th>Salida</th></tr></thead><tbody>{shifts.flatMap(item => shiftScheduleRows(item).map(schedule => <tr key={`${item.id}-${schedule.day}`}><td>{item.name}</td><td>{ATTENDANCE_DAYS[schedule.day]}</td><td>{schedule.start_time.slice(0, 5)}</td><td>{schedule.break_start && schedule.break_end ? `${schedule.break_start.slice(0, 5)} – ${schedule.break_end.slice(0, 5)}${item.automatic_break ? ' · Automático' : ''}` : 'Sin descanso'}</td><td>{schedule.end_time.slice(0, 5)}</td></tr>))}</tbody></table></div>
@@ -413,6 +415,8 @@ export function AttendanceManagement({ state }: { state: ReturnType<typeof useAt
           </section>;
         })}
       </TabsContent>
+
+      {manager && <TabsContent value="presence"><AttendancePresencePanel company={state.company} shifts={shifts} onSaved={state.refresh} /></TabsContent>}
 
       <TabsContent value="reports">
         <h2 className="text-xl font-bold mb-4">Reporte de asistencia</h2>

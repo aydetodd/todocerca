@@ -627,6 +627,71 @@ export type Database = {
           },
         ]
       }
+      attendance_presence_checks: {
+        Row: {
+          actor_id: string
+          company_id: string
+          created_at: string
+          employee_id: string
+          employee_snapshot: NonNullable<Json>
+          id: string
+          occurred_at: string
+          scheduled_at: string
+          shift_id: string
+          terminal_snapshot: NonNullable<Json>
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          actor_id: string
+          company_id: string
+          created_at?: string
+          employee_id: string
+          employee_snapshot: NonNullable<Json>
+          id?: string
+          occurred_at?: string
+          scheduled_at: string
+          shift_id: string
+          terminal_snapshot: NonNullable<Json>
+          updated_at?: string
+        }
+        Update: {
+          actor_id?: string
+          company_id?: string
+          created_at?: string
+          employee_id?: string
+          employee_snapshot?: NonNullable<Json>
+          id?: string
+          occurred_at?: string
+          scheduled_at?: string
+          shift_id?: string
+          terminal_snapshot?: NonNullable<Json>
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "attendance_presence_checks_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "attendance_companies"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "attendance_presence_checks_employee_id_fkey"
+            columns: ["employee_id"]
+            isOneToOne: false
+            referencedRelation: "attendance_employees"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "attendance_presence_checks_shift_id_fkey"
+            columns: ["shift_id"]
+            isOneToOne: false
+            referencedRelation: "attendance_shifts"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       attendance_receipts: {
         Row: {
           actor_id: string
@@ -9331,6 +9396,19 @@ export type Database = {
       }
       attendance_lot_lookup: {
         Args: { _code: string; _company: string }
+        Returns: Json
+      }
+      attendance_presence_page: {
+        Args: {
+          _company: string
+          _page?: number
+          _scheduled: string
+          _shift: string
+        }
+        Returns: Json
+      }
+      attendance_presence_snapshot: {
+        Args: { _company: string; _day: string }
         Returns: Json
       }
       attendance_refresh_notices: {

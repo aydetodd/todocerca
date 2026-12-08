@@ -30,9 +30,9 @@ export const attendanceLevel = (role: AttendanceRole) => role==='owner'?1:role==
 export const needsAttendanceAxis = (capacity:number, available:number, requested:number) => available===0 || requested>capacity;
 export const issuanceCost = (_paid: boolean, _external: boolean) => ATTENDANCE_ACTIVATION_MXN;
 export type AttendanceEmployee = {id:string;name:string;rfc?:string|null;position:string;department:string;shift_id:string|null;status:'active'|'pending_activation';created_at:string;enabled?:boolean;card_number?:string;sub_index?:number|null};
-export type AttendanceDaySchedule = {day:number;start_time:string;end_time:string;break_start:string|null;break_end:string|null};
+export type AttendanceDaySchedule = {day:number;start_time:string;end_time:string;break_start:string|null;break_end:string|null;verification_times?:string[]};
 export type AttendanceShift = {id:string;name:string;start_time:string;end_time:string;break_start:string|null;break_end:string|null;automatic_break:boolean;working_days?:number[];day_schedules?:AttendanceDaySchedule[]};
-export type AttendanceShiftDayDraft = {day:number;enabled:boolean;start_time:string;end_time:string;break_start:string;break_end:string};
+export type AttendanceShiftDayDraft = {day:number;enabled:boolean;start_time:string;end_time:string;break_start:string;break_end:string;verification_times?:string[]};
 export type AttendanceShiftDraft = {name:string;automatic_break:boolean;days:AttendanceShiftDayDraft[]};
 export const ATTENDANCE_DAYS = ['Domingo','Lunes','Martes','Miércoles','Jueves','Viernes','Sábado'];
 export const blankShiftDraft = ():AttendanceShiftDraft => ({name:'',automatic_break:false,days:ATTENDANCE_DAYS.map((_,day)=>({day,enabled:false,start_time:'',end_time:'',break_start:'',break_end:''}))});
@@ -45,9 +45,17 @@ export function shiftCommandPayload(draft:AttendanceShiftDraft){
   if(day.start_time===day.end_time)throw new Error(`${ATTENDANCE_DAYS[day.day]}: entrada y salida no pueden ser iguales.`);
   if(Boolean(day.break_start)!==Boolean(day.break_end))throw new Error(`${ATTENDANCE_DAYS[day.day]}: completa inicio y fin del descanso.`);
   if(day.break_start&&(!timePattern.test(day.break_start)||!timePattern.test(day.break_end)||day.break_start===day.break_end))throw new Error(`${ATTENDANCE_DAYS[day.day]}: revisa el descanso.`);
+  validateVerificationTimes(day);
  }
- const first=enabled[0]!;
- return {name,start_time:first.start_time,end_time:first.end_time,break_start:first.break_start||null,break_end:first.break_end||null,automatic_break:draft.automatic_break,working_days:enabled.map(day=>day.day),day_schedules:enabled.map(day=>({day:day.day,start_time:day.start_time,end_time:day.end_time,break_start:day.break_start||null,break_end:day.break_end||null}))};
+ const first=enabled[0];if(!first)throw new Error('Enciende al menos un día de trabajo.');
+ return {name,start_time:first.start_time,end_time:first.end_time,break_start:first.break_start||null,break_end:first.break_end||null,automatic_break:draft.automatic_break,working_days:enabled.map(day=>day.day),day_schedules:enabled.map(day=>({day:day.day,start_time:day.start_time,end_time:day.end_time,break_start:day.break_start||null,break_end:day.break_end||null,verification_times:day.verification_times??[]}))};
+}
+export function validateVerificationTimes(day:Pick<AttendanceDaySchedule,'day'|'start_time'|'end_time'|'verification_times'>){
+ const times=day.verification_times??[];
+ const start=minutesOf(day.start_time);let end=minutesOf(day.end_time);const overnight=end<=start;if(overnight)end+=1440;
+ if(times.length>48||new Set(times).size!==times.length)throw new Error(`${ATTENDANCE_DAYS[day.day]}: no repitas las horas de verificación.`);
+ for(const time of times){if(!/^([01]\d|2[0-3]):[0-5]\d$/.test(time))throw new Error(`${ATTENDANCE_DAYS[day.day]}: completa la hora de verificación.`);let at=minutesOf(time);if(overnight&&at<start)at+=1440;if(at<start||at>=end)throw new Error(`${ATTENDANCE_DAYS[day.day]}: la verificación debe estar dentro del horario de trabajo.`);}
+ return times;
 }
 export function shiftScheduleRows(shift:AttendanceShift):AttendanceDaySchedule[]{
  if(shift.day_schedules?.length)return shift.day_schedules.slice().sort((a,b)=>a.day-b.day);

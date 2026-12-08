@@ -1,0 +1,2 @@
+CREATE INDEX attendance_presence_employee ON public.attendance_presence_checks(employee_id);
+CREATE INDEX attendance_presence_shift ON public.attendance_presence_checks(shift_id);

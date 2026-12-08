@@ -1,0 +1,47 @@
+-- Real dispatcher, badge, review, readback, isolation and retry checks. No retained fixtures.
+BEGIN;
+DO $$
+DECLARE owner_user uuid; guard_user uuid; company uuid; sh uuid; result jsonb; qr text; scheduled timestamptz; times jsonb; workday integer; denied boolean; operation uuid:=gen_random_uuid(); payload jsonb; before_events integer;
+BEGIN
+ SELECT p.user_id INTO owner_user FROM public.profiles p WHERE NOT EXISTS(SELECT 1 FROM attendance_companies c WHERE c.owner_id=p.user_id) LIMIT 1;
+ SELECT p.user_id INTO guard_user FROM public.profiles p WHERE p.user_id<>owner_user LIMIT 1;
+ IF owner_user IS NULL OR guard_user IS NULL THEN RAISE EXCEPTION 'Two accounts required'; END IF;
+ PERFORM set_config('request.jwt.claim.sub',owner_user::text,true);
+ PERFORM set_config('request.jwt.claims',jsonb_build_object('sub',owner_user,'is_anonymous',false)::text,true);
+ result:=public.attendance_command(NULL,'create_company','{"name":"QA presence rollback","holder_name":"QA holder","rfc":"AAA010101AA0","address":"QA address"}',gen_random_uuid());company:=(result->>'id')::uuid;
+ workday:=extract(dow FROM clock_timestamp() AT TIME ZONE 'America/Hermosillo');
+ scheduled:=date_trunc('hour',clock_timestamp());
+ times:=jsonb_build_array(to_char(scheduled AT TIME ZONE 'America/Hermosillo','HH24:MI'));
+ payload:=jsonb_build_object('name','QA presence shift','start_time','00:00','end_time','23:59','automatic_break',false,'working_days',jsonb_build_array(workday),'day_schedules',jsonb_build_array(jsonb_build_object('day',workday,'start_time','00:00','end_time','23:59','break_start',NULL,'break_end',NULL,'verification_times',times)));
+ result:=public.attendance_command(company,'save_shift',payload,gen_random_uuid());sh:=(result->>'id')::uuid;
+ IF (SELECT day_schedules->0->'verification_times' FROM attendance_shifts WHERE id=sh)<>times THEN RAISE EXCEPTION 'New shift did not persist review hours'; END IF;
+ result:=public.attendance_command(company,'save_employee',jsonb_build_object('name','QA worker','rfc','QAAA010101000','position','QA','department','Empaque','shift_id',sh,'personal_number',''),gen_random_uuid());
+ SELECT s.card_number INTO qr FROM attendance_slots s JOIN attendance_employees e ON e.slot_id=s.id WHERE e.id=(result->>'id')::uuid;
+ INSERT INTO attendance_members(company_id,user_id,role,invited_by,status,geofence_lat,geofence_lng,geofence_radius_m,geofence_kind,last_lat,last_lng,last_position_at) VALUES(company,guard_user,'guard_terminal',owner_user,'active',29,-110,50,'packing',29,-110,clock_timestamp());
+ PERFORM public.attendance_command(company,'save_presence_times',jsonb_build_object('shift_id',sh,'days',jsonb_build_array(jsonb_build_object('day',workday,'verification_times',times))),gen_random_uuid());
+ PERFORM set_config('request.jwt.claim.sub',guard_user::text,true);
+ PERFORM set_config('request.jwt.claims',jsonb_build_object('sub',guard_user,'is_anonymous',false)::text,true);
+ PERFORM public.attendance_command(company,'scan',jsonb_build_object('qr',qr,'action','entry'),gen_random_uuid());
+ SELECT count(*) INTO before_events FROM attendance_events WHERE company_id=company;
+ payload:=jsonb_build_object('qr',qr,'action','presence','shift_id',sh,'scheduled_at',scheduled);
+ result:=public.attendance_command(company,'verify_presence',payload,operation);
+ IF result->>'action'<>'presence' OR result->>'name'<>'QA worker' THEN RAISE EXCEPTION 'Review result missing holder'; END IF;
+ PERFORM public.attendance_command(company,'verify_presence',payload,operation);
+ PERFORM public.attendance_command(company,'verify_presence',payload,gen_random_uuid());
+ IF (SELECT count(*) FROM attendance_presence_checks WHERE company_id=company)<>1 THEN RAISE EXCEPTION 'Repeated scan duplicated presence'; END IF;
+ IF (SELECT count(*) FROM attendance_events WHERE company_id=company)<>before_events OR (SELECT action FROM attendance_events WHERE company_id=company ORDER BY occurred_at DESC LIMIT 1)<>'entry' THEN RAISE EXCEPTION 'Presence changed attendance'; END IF;
+ result:=public.attendance_presence_snapshot(company,(scheduled AT TIME ZONE 'America/Hermosillo')::date);
+ IF result ? 'employees' OR result ? 'rows' OR (result->'rounds'->0->>'verified')::integer<>1 THEN RAISE EXCEPTION 'Guard privacy/count failed'; END IF;
+ denied:=false;BEGIN PERFORM public.attendance_presence_page(company,sh,scheduled,1); EXCEPTION WHEN insufficient_privilege THEN denied:=true;END;IF NOT denied THEN RAISE EXCEPTION 'Guard read employee list';END IF;
+ denied:=false;BEGIN PERFORM public.attendance_command(company,'save_presence_times',jsonb_build_object('shift_id',sh,'days','[]'::jsonb),gen_random_uuid()); EXCEPTION WHEN insufficient_privilege THEN denied:=true;END;IF NOT denied THEN RAISE EXCEPTION 'Guard edited schedule';END IF;
+ UPDATE attendance_members SET last_lat=30,last_lng=-110 WHERE company_id=company AND user_id=guard_user;
+ denied:=false;BEGIN PERFORM public.attendance_command(company,'verify_presence',payload,gen_random_uuid()); EXCEPTION WHEN OTHERS THEN IF SQLERRM LIKE 'Terminal fuera%' THEN denied:=true;ELSE RAISE;END IF;END;IF NOT denied THEN RAISE EXCEPTION 'Outside geofence accepted';END IF;
+ UPDATE attendance_members SET last_lat=29,last_position_at=clock_timestamp()-interval '3 minutes' WHERE company_id=company AND user_id=guard_user;
+ denied:=false;BEGIN PERFORM public.attendance_command(company,'verify_presence',payload,gen_random_uuid()); EXCEPTION WHEN OTHERS THEN IF SQLERRM LIKE 'La terminal no tiene ubicación%' THEN denied:=true;ELSE RAISE;END IF;END;IF NOT denied THEN RAISE EXCEPTION 'Stale GPS accepted';END IF;
+ PERFORM set_config('request.jwt.claim.sub',owner_user::text,true);PERFORM set_config('request.jwt.claims',jsonb_build_object('sub',owner_user,'is_anonymous',false)::text,true);
+ result:=public.attendance_presence_page(company,sh,scheduled,1);
+ IF result->'rows'->0->>'name'<>'QA worker' OR result->'rows'->0->>'occurred_at' IS NULL OR (result->>'has_more')::boolean THEN RAISE EXCEPTION 'Manager could not read back review';END IF;
+ denied:=false;BEGIN PERFORM public.attendance_command(company,'verify_presence',payload,gen_random_uuid());EXCEPTION WHEN insufficient_privilege THEN denied:=true;END;IF NOT denied THEN RAISE EXCEPTION 'Owner scanned without terminal';END IF;
+ denied:=false;BEGIN UPDATE attendance_presence_checks SET occurred_at=now() WHERE company_id=company;EXCEPTION WHEN OTHERS THEN IF SQLERRM='Attendance history is immutable' THEN denied:=true;ELSE RAISE;END IF;END;IF NOT denied THEN RAISE EXCEPTION 'Review history changed';END IF;
+END $$;
+ROLLBACK;

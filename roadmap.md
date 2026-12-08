@@ -231,3 +231,8 @@
 - [x] Mostrar la empresa arriba del lector y «Titular: nombre» debajo del resultado únicamente después de un escaneo confirmado; el lector no recibe RFC ni dirección.
 - [x] 44 pruebas locales y dos pruebas SQL reversibles correctas; formulario, tarjeta y lector comprobados visualmente a 390 px sin errores de ejecución ni desbordamiento, compilación correcta y sin datos temporales retenidos.
 - [ ] Publicar y probar registro/edición/escaneo desde cuentas reales: la revisión aislada no equivale a la prueba autenticada; la empresa existente debe capturar el titular para sustituir «Titular pendiente».
+
+## Formato de turnos y revisión de presencia
+- [ ] Igualar horarios por día al formato compacto de citas.
+- [ ] Configurar revisiones y registrar escaneos separados de la jornada, con geocerca y permisos.
+- [ ] Comprobar cálculos, guardado y pantalla; documentar límites de sesión real.
