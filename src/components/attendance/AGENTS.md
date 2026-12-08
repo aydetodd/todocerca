@@ -10,3 +10,5 @@
 
 - Company registration and editing share AttendanceCompanyForm; owner-only metadata travels through the existing snapshot and locked dispatcher, keeping personal profiles and fiscal verification separate.
 - Terminal geofences live on the guard_terminal attendance_members row; only levels above (owner/RH/supervisor) set them via attendance_set_terminal_geofence, and a BEFORE INSERT trigger on attendance_events rejects non-remote marks when the terminal's last reported position is stale (>2 min) or outside the radius, so enforcement never depends on the browser.
+- AttendanceShiftDays presents each day's work/break ranges; verification_times stay inside that day's schedule, preserving a single labor interval per day.
+- Presence scans use company-locked attendance_command and immutable attendance_presence_checks, never attendance_events; server-owned rounds and geofence enforcement keep payroll, last-event state and guard privacy unchanged. Company updates wake realtime readers; no scheduled database polling is needed.

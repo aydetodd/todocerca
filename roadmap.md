@@ -233,6 +233,7 @@
 - [ ] Publicar y probar registro/edición/escaneo desde cuentas reales: la revisión aislada no equivale a la prueba autenticada; la empresa existente debe capturar el titular para sustituir «Titular pendiente».
 
 ## Formato de turnos y revisión de presencia
-- [ ] Igualar horarios por día al formato compacto de citas.
-- [ ] Configurar revisiones y registrar escaneos separados de la jornada, con geocerca y permisos.
-- [ ] Comprobar cálculos, guardado y pantalla; documentar límites de sesión real.
+- [x] Igualar horarios por día al formato compacto de citas: intervalos entrada/descanso/regreso/salida y quitar descanso sin perder salida; comprobado a 375/1280 px sin desbordamiento.
+- [x] Configurar horas de revisión por día y turno, también en turnos existentes; terminal invitada selecciona ronda y escanea. Registros inmutables separados de jornada, geocerca, reintentos y consulta «Verificado / Sin verificar» sin faltas inventadas; sincronización por cambios de empresa, sin cron.
+- [x] 60 pruebas locales y prueba SQL reversible correctas: persistencia, revisión posterior a entrada, deduplicación, geocerca, GPS vencido, privacidad, permisos y lectura del resultado; sin datos temporales retenidos.
+- [ ] Comprobar configuración y escaneo dentro de cuentas reales: Supabase externo no permite sesión administrada; comprobación visual aislada y prueba SQL no equivalen al recorrido autenticado con cámara física.
