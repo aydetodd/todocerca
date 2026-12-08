@@ -251,6 +251,7 @@
 - [ ] Comprobar alta y listas con cuenta real: sesión de Supabase externo no disponible.
 
 ## Descuento de pruebas de asistencia
-- [ ] Código Stripe de 100% limitado al producto de espacios; habilitar captura en checkout.
-- [ ] Verificar sesión gratuita y acreditar cantidad exacta, conservando importe real e idempotencia.
-- [ ] Pruebas y despliegue; recorrido con cuenta real sujeto a sesión externa disponible.
+- [x] QARDPRUEBA100 creado en Stripe: 100%, solo espacios de asistencia, máximo 10 compras; captura habilitada en checkout.
+- [x] Validación de sesión gratuita con cupón/producto/subtotal/total; importe real cero conservado y reintento sin duplicados, prueba SQL reversible sin datos retenidos.
+- [x] 8 pruebas locales correctas y función desplegada; permisos de acreditación solo service_role verificados.
+- [ ] Comprobar aplicación del código y regreso de Stripe con cuenta real: sesión de Supabase externo no disponible.
