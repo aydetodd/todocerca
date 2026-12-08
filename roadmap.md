@@ -240,6 +240,7 @@
 - [ ] Comprobar configuración y escaneo dentro de cuentas reales: Supabase externo no permite sesión administrada; comprobación visual aislada y prueba SQL no equivalen al recorrido autenticado con cámara física.
 
 ## Compra de espacios de asistencia
-- [ ] Pago único Stripe de $75 MXN por espacio, cantidad exacta y acreditación segura sin duplicados.
-- [ ] Espacios apagados sin credencial hasta completar Nombre, RFC, Departamento y Puesto y pulsar +; conservar empleados e historial.
-- [ ] Pruebas de precio, alta completa, permisos y pago; recorrido real depende de sesión externa disponible.
+- [x] Pago único Stripe de $75 MXN por espacio, cantidad exacta y acreditación segura sin duplicados; precio creado y función desplegada.
+- [x] Espacios apagados sin credencial hasta completar Nombre, RFC, Departamento y Puesto y pulsar +; empleados e historial conservados.
+- [x] 68 pruebas locales y prueba SQL reversible: 88 espacios por $6,600, idempotencia, importe, permisos, identidad completa, bloqueo de alta sin pago e historial; cero datos temporales retenidos. Función sin sesión devuelve 401 y acceso 390/1280px sin errores.
+- [ ] Comprobar compra Stripe, regreso y activación desde cuenta real: sesión de Supabase externo no disponible; no se hizo ningún cargo ni se comprobó visualmente la pantalla privada.
