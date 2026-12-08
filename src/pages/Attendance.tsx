@@ -1,5 +1,5 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
-import { Building2, ChevronLeft, ChevronRight, Download, FileSpreadsheet, History, ListOrdered, Pencil, Plus, QrCode, RefreshCw, ShieldX, Upload } from 'lucide-react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Building2, ChevronLeft, ChevronRight, Download, FileSpreadsheet, History, ListOrdered, MapPin, Pencil, Plus, QrCode, RefreshCw, ShieldX, Upload } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -40,6 +40,7 @@ import {
 } from '@/lib/attendance';
 import { readEmployeeImport, type EmployeeImportRow } from '@/lib/attendanceImport';
 import { attendanceCommand, useAttendance } from '@/components/attendance/useAttendance';
+import TerminalGeofenceDialog, { geofenceKindLabel, type TerminalGeofence } from '@/components/attendance/TerminalGeofenceDialog';
 import { downloadAttendanceCsv, downloadAttendanceExcel, downloadEmployeeCards, downloadLotPdf } from '@/components/attendance/attendanceFiles';
 import AttendanceCard from '@/components/attendance/AttendanceCard';
 import AttendanceCompanyForm from '@/components/attendance/AttendanceCompanyForm';
@@ -69,6 +70,11 @@ export function AttendanceManagement({ state }: { state: ReturnType<typeof useAt
   const [phone, setPhone] = useState('');
   const [inviteRole, setInviteRole] = useState('guard_terminal');
   const [revoke, setRevoke] = useState<{ id: string; name: string } | null>(null);
+  const [geoTerminal, setGeoTerminal] = useState<{ id: string; name: string } | null>(null);
+  const [geofences, setGeofences] = useState<TerminalGeofence[]>([]);
+  const canGeofence = ['owner', 'executive_terminal', 'supervisor'].includes(state.snapshot?.role ?? '');
+  const loadGeofences = useCallback(async () => { if (!state.company || !canGeofence) return; const { data } = await supabase.rpc('attendance_terminal_geofences' as never, { _company: state.company } as never); setGeofences((data as TerminalGeofence[] | null) ?? []); }, [state.company, canGeofence]);
+  useEffect(() => { void loadGeofences(); }, [loadGeofences]);
   const [reason, setReason] = useState('');
   const [deactivate, setDeactivate] = useState<AttendanceEmployee | null>(null);
   const [editing, setEditing] = useState<AttendanceEmployee | null>(null);
@@ -400,7 +406,7 @@ export function AttendanceManagement({ state }: { state: ReturnType<typeof useAt
           const members = snapshot.members?.filter(member => member.role === role) ?? [];
           return members.length > 0 && <section key={role} className="border-b border-border py-5">
             <h3 className="font-semibold mb-4">Nivel {attendanceLevel(role)} · {roleLabel(role)}</h3>
-            <div className="attendance-cards">{members.map(member => <AttendanceCard key={member.id} companyName={snapshot.name} companyAddress={snapshot.company_data?.address ?? snapshot.company_address ?? ''} name={member.name ?? roleLabel(member.role)} index={attendanceLevel(member.role)} label={roleLabel(member.role)} status={member.status} enabled={member.status === 'active' && member.enabled !== false} busy={busy} qrValue={member.role === 'guard_terminal' ? 'https://todocerca.mx/terminal-asistencia' : 'https://todocerca.mx/asistencia'} onToggle={member.can_manage ? () => void run('set_member_enabled', { id: member.id, enabled: member.enabled === false }) : undefined} actions={member.can_manage && member.status !== 'revoked' ? <Button variant="ghost" size="icon" title="Revocar acceso" aria-label={`Revocar acceso de ${member.name}`} disabled={busy} onClick={() => { setRevoke({ id: member.id, name: member.name }); setReason(''); }}><ShieldX className="h-4 w-4" /></Button> : undefined} />)}</div>
+            <div className="attendance-cards">{members.map(member => <AttendanceCard key={member.id} companyName={snapshot.name} companyAddress={snapshot.company_data?.address ?? snapshot.company_address ?? ''} name={member.name ?? roleLabel(member.role)} index={attendanceLevel(member.role)} label={roleLabel(member.role)} status={member.status} enabled={member.status === 'active' && member.enabled !== false} busy={busy} qrValue={member.role === 'guard_terminal' ? 'https://todocerca.mx/terminal-asistencia' : 'https://todocerca.mx/asistencia'} onToggle={member.can_manage ? () => void run('set_member_enabled', { id: member.id, enabled: member.enabled === false }) : undefined} actions={member.status !== 'revoked' && (member.can_manage || (member.role === 'guard_terminal' && canGeofence)) ? <>{member.role === 'guard_terminal' && canGeofence && (() => { const g = geofences.find(item => item.member_id === member.id); return <Button variant="ghost" size="icon" title={g?.latitude != null ? `Geocerca: ${geofenceKindLabel(g.kind)} · ${g.radius_m} m` : 'Poner geocerca'} aria-label={`Geocerca de ${member.name ?? 'terminal'}`} disabled={busy} onClick={() => setGeoTerminal({ id: member.id, name: member.name ?? 'Terminal' })}><MapPin className={`h-4 w-4 ${g?.latitude != null ? 'text-primary' : ''}`} /></Button>; })()}{member.can_manage && <Button variant="ghost" size="icon" title="Revocar acceso" aria-label={`Revocar acceso de ${member.name}`} disabled={busy} onClick={() => { setRevoke({ id: member.id, name: member.name }); setReason(''); }}><ShieldX className="h-4 w-4" /></Button>}</> : undefined} />)}</div>
           </section>;
         })}
       </TabsContent>
@@ -497,6 +503,7 @@ export function AttendanceManagement({ state }: { state: ReturnType<typeof useAt
       </DialogContent>
     </Dialog>
 
+    {state.company && <TerminalGeofenceDialog key={geoTerminal?.id ?? 'none'} company={state.company} terminal={geoTerminal} current={geofences.find(item => item.member_id === geoTerminal?.id)} onClose={() => setGeoTerminal(null)} onSaved={() => void loadGeofences()} />}
     <Dialog open={Boolean(revoke)} onOpenChange={value => { if (!value) setRevoke(null); }}>
       <DialogContent><DialogHeader><DialogTitle>Revocar acceso de {revoke?.name}</DialogTitle></DialogHeader><Label htmlFor="revoke-reason">Motivo</Label><Input id="revoke-reason" maxLength={300} value={reason} onChange={event => setReason(event.target.value)} /><Button variant="destructive" disabled={busy || !reason.trim()} onClick={() => { if (revoke) void run('revoke', { id: revoke.id, reason }).then(result => { if (result) setRevoke(null); }); }}>Confirmar revocación</Button></DialogContent>
     </Dialog>

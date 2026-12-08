@@ -563,8 +563,16 @@ export type Database = {
           company_id: string
           created_at: string
           enabled: boolean
+          geofence_kind: string | null
+          geofence_lat: number | null
+          geofence_lng: number | null
+          geofence_radius_m: number | null
           id: string
           invited_by: string
+          last_accuracy: number | null
+          last_lat: number | null
+          last_lng: number | null
+          last_position_at: string | null
           role: string
           status: string
           updated_at: string
@@ -575,8 +583,16 @@ export type Database = {
           company_id: string
           created_at?: string
           enabled?: boolean
+          geofence_kind?: string | null
+          geofence_lat?: number | null
+          geofence_lng?: number | null
+          geofence_radius_m?: number | null
           id?: string
           invited_by: string
+          last_accuracy?: number | null
+          last_lat?: number | null
+          last_lng?: number | null
+          last_position_at?: string | null
           role: string
           status?: string
           updated_at?: string
@@ -586,8 +602,16 @@ export type Database = {
           company_id?: string
           created_at?: string
           enabled?: boolean
+          geofence_kind?: string | null
+          geofence_lat?: number | null
+          geofence_lng?: number | null
+          geofence_radius_m?: number | null
           id?: string
           invited_by?: string
+          last_accuracy?: number | null
+          last_lat?: number | null
+          last_lng?: number | null
+          last_position_at?: string | null
           role?: string
           status?: string
           updated_at?: string
@@ -9298,6 +9322,10 @@ export type Database = {
         Returns: Json
       }
       attendance_directory: { Args: Record<PropertyKey, never>; Returns: Json }
+      attendance_distance_m: {
+        Args: { a_lat: number; a_lng: number; b_lat: number; b_lng: number }
+        Returns: number
+      }
       attendance_lot_lookup: {
         Args: { _code: string; _company: string }
         Returns: Json
@@ -9311,12 +9339,42 @@ export type Database = {
         Returns: Json
       }
       attendance_role: { Args: { _company: string }; Returns: string }
+      attendance_set_terminal_geofence: {
+        Args: {
+          _company: string
+          _kind: string
+          _lat: number
+          _lng: number
+          _member: string
+          _radius: number
+        }
+        Returns: undefined
+      }
       attendance_slots_page: {
         Args: { _company: string; _page?: number; _search?: string }
         Returns: Json
       }
       attendance_snapshot: {
         Args: { _company: string; _day?: string }
+        Returns: Json
+      }
+      attendance_terminal_geofences: {
+        Args: { _company: string }
+        Returns: {
+          kind: string
+          latitude: number
+          longitude: number
+          member_id: string
+          radius_m: number
+        }[]
+      }
+      attendance_terminal_position: {
+        Args: {
+          _accuracy: number
+          _company: string
+          _lat: number
+          _lng: number
+        }
         Returns: Json
       }
       auth_user_id_by_email: { Args: { _email: string }; Returns: string }

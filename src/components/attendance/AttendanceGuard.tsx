@@ -38,6 +38,12 @@ export default function AttendanceGuard({company,companyName,onRevoked}:{company
   const watcher=navigator.geolocation.watchPosition(p=>{position.current={latitude:p.coords.latitude,longitude:p.coords.longitude,gps_accuracy:p.coords.accuracy,at:p.timestamp};},()=>{position.current=null;setFeedback({id:++id.current,text:'Permite la ubicación para registrar Remoto.',success:false});},{enableHighAccuracy:true,maximumAge:10000,timeout:15000});
   return()=>navigator.geolocation.clearWatch(watcher);
  },[action]);
+ const [fence,setFence]=useState<{radius_m:number|null;distance_m:number|null}|null>(null);
+ useEffect(()=>{
+  if(!navigator.geolocation)return;let latest:GeolocationPosition|null=null;const send=()=>{const p=latest;void supabase.rpc('attendance_terminal_position' as never,{_company:company,_lat:p?.coords.latitude??null,_lng:p?.coords.longitude??null,_accuracy:p?.coords.accuracy??null} as never).then(({data})=>{if(alive.current)setFence((data as {radius_m:number|null;distance_m:number|null}|null)??null);});};
+  const w=navigator.geolocation.watchPosition(p=>{const first=!latest;latest=p;if(first)send();},()=>{},{enableHighAccuracy:true,maximumAge:15000,timeout:20000});
+  send();const t=setInterval(send,45000);return()=>{navigator.geolocation.clearWatch(w);clearInterval(t);};
+ },[company]);
  const scanRef=useRef(scan);scanRef.current=scan;
  useEffect(()=>{
   alive.current=true;let cancelled=false;let reader:Html5Qrcode|null=null;

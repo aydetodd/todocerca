@@ -1,0 +1,1 @@
+REVOKE EXECUTE ON FUNCTION public.attendance_events_geofence_guard() FROM authenticated;
