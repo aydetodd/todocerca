@@ -1,0 +1,1 @@
+DO $$ DECLARE body text; BEGIN SELECT pg_get_functiondef('attendance_private.protocol_validate(jsonb)'::regprocedure) INTO body; body:=replace(body,'lim>168','lim>46');EXECUTE body;END $$;

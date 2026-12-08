@@ -1,7 +1,7 @@
 -- Reversible checks: no fixture data or purchases are retained.
 BEGIN;
 DO $$
-DECLARE owner_user uuid; guard_user uuid; company uuid; sh uuid; emp uuid; slot uuid; card text; payload jsonb; result jsonb; denied boolean; stamp timestamptz; i integer; free boolean; seconds bigint; extra integer; entry_context jsonb;
+DECLARE owner_user uuid; guard_user uuid; company uuid; sh uuid; emp uuid; slot uuid; card text; payload jsonb; result jsonb; denied boolean; stamp timestamptz; i integer; free boolean; seconds bigint; extra integer; entry_context jsonb; scan_key uuid; marks integer;
 BEGIN
  SELECT user_id INTO owner_user FROM public.profiles WHERE NOT EXISTS(SELECT 1 FROM attendance_companies WHERE owner_id=profiles.user_id) LIMIT 1;
  SELECT user_id INTO guard_user FROM public.profiles WHERE user_id<>owner_user LIMIT 1;
@@ -44,6 +44,19 @@ BEGIN
  IF seconds IS DISTINCT FROM 86400::bigint THEN RAISE EXCEPTION 'Constrained rest was discounted';END IF;
  denied:=false;BEGIN UPDATE attendance_events SET effective_seconds=0 WHERE employee_id=emp;EXCEPTION WHEN OTHERS THEN denied:=true;END;IF NOT denied THEN RAISE EXCEPTION 'Effective history mutable';END IF;
  IF has_table_privilege('authenticated','public.attendance_events','INSERT') OR has_function_privilege('authenticated','attendance_private.protocol_event()','EXECUTE') THEN RAISE EXCEPTION 'Client may forge metrics';END IF;
+ denied:=false;BEGIN PERFORM attendance_private.protocol_validate(payload||jsonb_build_object('weekly_limit_hours',47));EXCEPTION WHEN OTHERS THEN denied:=true;END;IF NOT denied THEN RAISE EXCEPTION '46h cap bypassed';END IF;
+ PERFORM set_config('request.jwt.claim.sub',guard_user::text,true);PERFORM set_config('request.jwt.claims',jsonb_build_object('sub',guard_user,'is_anonymous',false)::text,true);
+ SELECT count(*) INTO marks FROM attendance_events WHERE employee_id=emp;
+ PERFORM public.attendance_command(company,'scan',jsonb_build_object('qr',card,'action','entry'),gen_random_uuid());
+ PERFORM pg_sleep(3.1);scan_key:=gen_random_uuid();
+ result:=public.attendance_command(company,'scan',jsonb_build_object('qr',card,'action','rest_start'),scan_key);
+ PERFORM public.attendance_command(company,'scan',jsonb_build_object('qr',card,'action','rest_start'),scan_key);
+ IF result->>'action' IS DISTINCT FROM 'rest_start' THEN RAISE EXCEPTION 'Rest start scan failed';END IF;
+ PERFORM pg_sleep(3.1);result:=public.attendance_command(company,'scan',jsonb_build_object('qr',card,'action','rest_end'),gen_random_uuid());
+ IF result->>'action' IS DISTINCT FROM 'rest_end' THEN RAISE EXCEPTION 'Rest end scan failed';END IF;
+ PERFORM pg_sleep(3.1);PERFORM public.attendance_command(company,'scan',jsonb_build_object('qr',card,'action','exit'),gen_random_uuid());
+ IF (SELECT count(*) FROM attendance_events WHERE employee_id=emp)<>marks+4 THEN RAISE EXCEPTION 'Scan retry duplicated marks';END IF;
+ IF public.attendance_snapshot(company) ? 'employees' THEN RAISE EXCEPTION 'Guard privacy changed';END IF;
  RAISE NOTICE 'PASS: persisted 24h; 6h free rest; 18h effective; 46h weekly cap; 8h weekly overtime; constrained rest 24h; guard permissions; manual extras rejected; immutable entry policy and exit metrics';
 END $$;
 ROLLBACK;
