@@ -249,3 +249,8 @@
 - [x] Formulario visible con cuatro datos y +; listas Activas, Apagadas y Archivadas con datos reales, sin cambios de cobro.
 - [x] Presentación y alta aislada comprobadas a 390/1280 px, sin desbordamientos ni errores; 63 pruebas pasan.
 - [ ] Comprobar alta y listas con cuenta real: sesión de Supabase externo no disponible.
+
+## Descuento de pruebas de asistencia
+- [ ] Código Stripe de 100% limitado al producto de espacios; habilitar captura en checkout.
+- [ ] Verificar sesión gratuita y acreditar cantidad exacta, conservando importe real e idempotencia.
+- [ ] Pruebas y despliegue; recorrido con cuenta real sujeto a sesión externa disponible.

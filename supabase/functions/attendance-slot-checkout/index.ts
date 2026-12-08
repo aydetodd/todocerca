@@ -2,8 +2,9 @@ import Stripe from 'https://esm.sh/stripe@18.5.0';
 import { createClient } from 'npm:@supabase/supabase-js@2';
 import { corsHeaders } from 'npm:@supabase/supabase-js@2/cors';
 import { z } from 'npm:zod@3';
+import { ATTENDANCE_PRICE_ID, ATTENDANCE_PRODUCT_ID, verifyAttendanceAmount } from './payment.ts';
 
-const PRICE = 'price_1UkH3HGyH05pxWZzzDdd9Myt';
+const PRICE = ATTENDANCE_PRICE_ID;
 const schema = z.discriminatedUnion('action', [
   z.object({ action: z.literal('create'), company: z.string().uuid(), quantity: z.number().int().min(1).max(89000), key: z.string().uuid() }).strict(),
   z.object({ action: z.literal('verify'), company: z.string().uuid(), session: z.string().regex(/^cs_[A-Za-z0-9_]+$/).max(255) }).strict(),
@@ -35,7 +36,7 @@ Deno.serve(async req => {
       const allowed = origin === 'https://todocerca.mx' || origin === 'https://www.todocerca.mx' || origin === 'http://localhost:8080' || /^https:\/\/id-preview--85760625-b6da-43c8-90e2-846dd01fbbe3(?:\.[a-z0-9-]+)?\.lovable\.app$/.test(origin);
       const base = allowed ? origin : 'https://todocerca.mx';
       const session = await stripe.checkout.sessions.create({
-        mode: 'payment', customer_email: user.email, client_reference_id: user.id,
+        mode: 'payment', customer_email: user.email, client_reference_id: user.id, allow_promotion_codes: true,
         line_items: [{ price: PRICE, quantity: body.quantity }],
         success_url: `${base}/asistencia?attendance_company=${body.company}&attendance_session={CHECKOUT_SESSION_ID}`,
         cancel_url: `${base}/asistencia?attendance_company=${body.company}&attendance_payment=canceled`,
@@ -43,15 +44,18 @@ Deno.serve(async req => {
       }, { idempotencyKey: `attendance-${user.id}-${body.key}` });
       return json({ url: session.url });
     }
-    const session = await stripe.checkout.sessions.retrieve(body.session);
+    const session = await stripe.checkout.sessions.retrieve(body.session, { expand: ['total_details.breakdown'] });
     if (session.metadata?.type !== 'attendance_slots' || session.metadata.company_id !== body.company || session.metadata.owner_id !== user.id || session.client_reference_id !== user.id || session.mode !== 'payment') return json({ error: 'El pago no corresponde a esta empresa.' }, 403);
-    if (session.status !== 'complete' || session.payment_status !== 'paid') return json({ pending: true });
+    if (session.status !== 'complete' || !['paid', 'no_payment_required'].includes(session.payment_status)) return json({ pending: true });
     const quantity = Number(session.metadata.quantity);
     const lines = await stripe.checkout.sessions.listLineItems(session.id, { limit: 2 });
     const line = lines.data[0];
-    if (!Number.isInteger(quantity) || quantity < 1 || quantity > 89000 || session.currency !== 'mxn' || session.amount_total !== quantity * 7500 || lines.data.length !== 1 || lines.has_more || line?.price?.id !== PRICE || line.quantity !== quantity || line.amount_total !== quantity * 7500) throw new Error('El importe o la cantidad del pago no coincide.');
+    if (!line || session.currency !== 'mxn' || lines.data.length !== 1 || lines.has_more || line.price?.id !== PRICE || line.quantity !== quantity) throw new Error('El importe o la cantidad del pago no coincide.');
+    const discounts = session.total_details?.breakdown?.discounts ?? [];
+    const coupon = discounts.length === 1 ? discounts[0]?.discount.coupon : undefined;
+    const amount = verifyAttendanceAmount({ quantity, subtotal: session.amount_subtotal, total: session.amount_total, discount: session.total_details?.amount_discount ?? 0, lineSubtotal: line.amount_subtotal, lineTotal: line.amount_total, couponId: coupon?.id, percentOff: coupon?.percent_off, productEligible: coupon?.applies_to?.products?.includes(ATTENDANCE_PRODUCT_ID) });
     const service = createClient(url, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? '');
-    const { data, error } = await service.rpc('attendance_credit_slots', { _company: body.company, _owner: user.id, _session: session.id, _quantity: quantity, _amount: session.amount_total });
+    const { data, error } = await service.rpc('attendance_credit_slots', { _company: body.company, _owner: user.id, _session: session.id, _quantity: quantity, _amount: amount });
     if (error) throw error;
     return json(data);
   } catch (error) {

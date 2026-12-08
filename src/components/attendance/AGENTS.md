@@ -16,3 +16,5 @@
 - Only unused shifts can be deleted. Shifts with employees, events or presence checks are archived in a collapsed section: retain their assignments and immutable history, exclude them from new assignments, scans, rounds, notices and absences, and allow owner/RH restoration.
 
 - AttendanceEmployeesPanel owns presentation-only creation fields and active/off/archive views; archived rows read company-scoped inactive employees with existing RLS, while all writes remain attendance_command and paid-slot checkout stays separate.
+
+- Attendance test discounts are validated in attendance-slot-checkout against the exact Stripe coupon, eligible product, subtotal and net total; zero-cost sessions require complete checkout and never bypass ownership or service-only slot crediting.

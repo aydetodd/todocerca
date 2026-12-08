@@ -38,3 +38,5 @@
 - CoinChallenge is local friction, not server proof.
 
 - Employee card presentation is isolated in AttendanceEmployeesPanel; creation, switches and deactivation reuse existing attendance commands to avoid changing capacity, billing or access rules.
+
+- Attendance slot checkout verifies normal payment or the approved full-discount coupon against Stripe totals before service-only crediting; store the actual paid amount, including zero, without changing slot identity or retry deduplication.
