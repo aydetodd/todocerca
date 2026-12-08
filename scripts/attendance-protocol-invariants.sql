@@ -29,7 +29,7 @@ BEGIN
  INSERT INTO attendance_events(company_id,employee_id,actor_id,action,occurred_at,operation_key) VALUES(company,emp,guard_user,'entry',stamp,gen_random_uuid());
  INSERT INTO attendance_events(company_id,employee_id,actor_id,action,occurred_at,operation_key) VALUES(company,emp,guard_user,'rest_start',stamp+interval '16 hours',gen_random_uuid()),(company,emp,guard_user,'rest_end',stamp+interval '22 hours',gen_random_uuid());
  INSERT INTO attendance_events(company_id,employee_id,actor_id,action,occurred_at,operation_key) VALUES(company,emp,guard_user,'exit',stamp+interval '24 hours',gen_random_uuid()) RETURNING effective_seconds,automatic_overtime_minutes INTO seconds,extra;
- IF seconds<>64800 OR extra<>(CASE WHEN i=2 THEN 480 ELSE 0 END) THEN RAISE EXCEPTION 'Wrong effective/weekly hours: %, %',seconds,extra;END IF;
+ IF seconds IS DISTINCT FROM 64800::bigint OR extra IS DISTINCT FROM (CASE WHEN i=2 THEN 480 ELSE 0 END) THEN RAISE EXCEPTION 'Wrong effective/weekly hours: %, %',seconds,extra;END IF;
  END LOOP;
  SELECT employee_snapshot INTO entry_context FROM attendance_events WHERE employee_id=emp ORDER BY occurred_at LIMIT 1;
  PERFORM set_config('request.jwt.claim.sub',owner_user::text,true);
@@ -41,7 +41,7 @@ BEGIN
  stamp:='2026-12-07T08:00:00-07:00';
  INSERT INTO attendance_events(company_id,employee_id,actor_id,action,occurred_at,operation_key) VALUES(company,emp,guard_user,'entry',stamp,gen_random_uuid()),(company,emp,guard_user,'rest_start',stamp+interval '16 hours',gen_random_uuid()),(company,emp,guard_user,'rest_end',stamp+interval '22 hours',gen_random_uuid());
  INSERT INTO attendance_events(company_id,employee_id,actor_id,action,occurred_at,operation_key) VALUES(company,emp,guard_user,'exit',stamp+interval '24 hours',gen_random_uuid()) RETURNING effective_seconds INTO seconds;
- IF seconds<>86400 THEN RAISE EXCEPTION 'Constrained rest was discounted';END IF;
+ IF seconds IS DISTINCT FROM 86400::bigint THEN RAISE EXCEPTION 'Constrained rest was discounted';END IF;
  denied:=false;BEGIN UPDATE attendance_events SET effective_seconds=0 WHERE employee_id=emp;EXCEPTION WHEN OTHERS THEN denied:=true;END;IF NOT denied THEN RAISE EXCEPTION 'Effective history mutable';END IF;
  IF has_table_privilege('authenticated','public.attendance_events','INSERT') OR has_function_privilege('authenticated','attendance_private.protocol_event()','EXECUTE') THEN RAISE EXCEPTION 'Client may forge metrics';END IF;
  RAISE NOTICE 'PASS: persisted 24h; 6h free rest; 18h effective; 46h weekly cap; 8h weekly overtime; constrained rest 24h; guard permissions; manual extras rejected; immutable entry policy and exit metrics';

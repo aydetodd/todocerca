@@ -57,7 +57,7 @@ export function shiftCommandPayload(draft:AttendanceShiftDraft,id?:string){
   validateVerificationTimes(day);
   if(draft.template_hours){const duration=scheduledMinutes(day.start_time,day.end_time);if(duration!==draft.template_hours*60)throw new Error(`${ATTENDANCE_DAYS[day.day]}: el horario debe durar ${draft.template_hours} horas.`);if(day.break_start){let offset=scheduledMinutes(day.start_time,day.break_start);if(day.start_time===day.break_start)offset=0;if(offset+scheduledMinutes(day.break_start,day.break_end)>duration)throw new Error(`${ATTENDANCE_DAYS[day.day]}: reposo fuera de la jornada.`);}}
  }
- if(draft.template_hours&&(!Number.isFinite(draft.weekly_limit_hours??46)||(draft.weekly_limit_hours??46)<=0||(draft.weekly_limit_hours??46)>168))throw new Error('Revisa el máximo de horas efectivas por semana.');
+ if(draft.template_hours&&(!Number.isFinite(draft.weekly_limit_hours??46)||(draft.weekly_limit_hours??46)<=0||(draft.weekly_limit_hours??46)>46))throw new Error('Revisa el máximo de horas efectivas por semana (hasta 46).');
  const first=enabled[0];if(!first)throw new Error('Enciende al menos un día de trabajo.');
  return {name,start_time:first.start_time,end_time:first.end_time,break_start:first.break_start||null,break_end:first.break_end||null,automatic_break:draft.automatic_break,template_hours:draft.template_hours??null,free_rest:draft.template_hours?draft.free_rest??false:null,weekly_limit_hours:draft.weekly_limit_hours??46,working_days:enabled.map(day=>day.day),day_schedules:enabled.map(day=>({day:day.day,start_time:day.start_time,end_time:day.end_time,break_start:day.break_start||null,break_end:day.break_end||null,verification_times:day.verification_times??[]})),...(id?{id}:{})};
 }
@@ -191,4 +191,6 @@ export function formatDuration(seconds:number|null|undefined){if(seconds==null)r
 export const rowWorked=(r:PayrollRow)=>r.hours===null?'':formatDuration(r.workSeconds??Math.round(r.hours*3600));
 export const rowLate=(r:PayrollRow)=>r.late===null?'':formatDuration(r.late*60);
 export function csvCell(value:unknown){const s=String(value??'');return '"'+(/^[=+@\-\t\r]/.test(s)?"'"+s:s).replace(/"/g,'""')+'"';}
-export function attendanceCsv(rows:PayrollRow[]){return '\uFEFF'+[['ID Empleado','Nombre','Departamento','Fecha','Hora Entrada','Hora Salida','Horas trabajadas (HH:MM:SS)','Tipo de Registro','Retardo (HH:MM:SS)','Tiempo posterior al turno (min)'],...rows.map(r=>[r.employeeId,r.name,r.department,r.date,r.entry,r.exit,rowWorked(r),r.type,rowLate(r),r.overtimeMinutes??''])].map(r=>r.map(csvCell).join(',')).join('\r\n');}
+export const attendanceExportColumns=['ID Empleado','Nombre','Departamento','Fecha','Hora Entrada','Hora Salida','Horas trabajadas (HH:MM:SS)','Tipo de Registro','Retardo (HH:MM:SS)','Horas extra calculadas (min)'];
+export const attendanceExportRow=(r:PayrollRow)=>[r.employeeId,r.name,r.department,r.date,r.entry,r.exit,rowWorked(r),r.type,rowLate(r),r.overtimeMinutes??''];
+export function attendanceCsv(rows:PayrollRow[]){return '\uFEFF'+[attendanceExportColumns,...rows.map(attendanceExportRow)].map(r=>r.map(csvCell).join(',')).join('\r\n');}

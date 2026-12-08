@@ -489,7 +489,7 @@ export function AttendanceManagement({ state }: { state: ReturnType<typeof useAt
             const group = visibleRows.filter(row => row.department === department && row.late !== null);
             return <div key={department} className="flex justify-between border-b border-border py-3"><span>{department || 'Sin departamento'}</span><strong>{group.length ? `${Math.round(group.filter(row => row.late === 0).length / group.length * 100)}%` : 'Sin turno'}</strong></div>;
           })}
-          <div className="mt-5">Salidas extra registradas: <strong>{visibleRows.filter(row => row.type === 'Extra').length}</strong> · Tiempo posterior al turno: <strong>{(visibleRows.reduce((total, row) => total + (row.overtimeMinutes ?? 0), 0) / 60).toFixed(2)} h</strong></div>
+          <div className="mt-5">Jornadas con horas extra: <strong>{visibleRows.filter(row => row.type === 'Extra').length}</strong> · Horas extra calculadas: <strong>{rowWorked({hours:0,workSeconds:visibleRows.reduce((total, row) => total + (row.overtimeMinutes ?? 0), 0)*60} as PayrollRow)}</strong></div>
         </>)}
         <h3 className="font-bold text-lg mt-7 mb-3">Ausentismo · Sin entrada en turno completado</h3>
         {reportReady && (visibleMissing.length ? <div className="attendance-table"><table><thead><tr><th>Empleado</th><th>Fecha</th></tr></thead><tbody>{visibleMissing.map(item => <tr key={`${item.employeeId}-${item.date}`}><td>{item.name}</td><td>{item.date}</td></tr>)}</tbody></table></div> : <p className="text-muted-foreground">Sin faltas detectadas en días programados.</p>)}

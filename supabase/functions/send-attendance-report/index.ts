@@ -31,7 +31,7 @@ Deno.serve(async req => {
       more = page.has_more;
       if (more && pages >= 1000) throw new Error('Acorta el periodo del reporte.');
     }
-    const labels: Record<string, string> = { entry: 'Entrada', exit: 'Salida', break_start: 'Descanso', break_end: 'Regreso', extra_exit: 'Salida extra', remote_start: 'Remoto' };
+    const labels: Record<string, string> = { entry: 'Entrada', exit: 'Salida', break: 'Descanso', return: 'Regreso', break_start: 'Descanso', break_end: 'Regreso', rest_start: 'Inicio de Reposo', rest_end: 'Fin de Reposo', extra_exit: 'Salida extra', remote_start: 'Inicio remoto', remote_end: 'Fin remoto' };
     const html = `<h1>Reporte ejecutivo de asistencia</h1><p>${escapeEmailText(business.name)} · ${from} al ${to}</p><p>Empleados incluidos: ${employees}<br>Marcas registradas: ${events}</p><ul>${[...actions].map(([action, count]) => `<li>${escapeEmailText(labels[action] ?? 'Otra marca')}: ${count}</li>`).join('')}</ul><p>El horario automático no prueba presencia ni regreso. Consulta el detalle de horas y nómina en <a href="https://todocerca.mx/asistencia">TodoCerca</a>.</p>`;
     const receipt = await sendFormalEmail(user.email, `Reporte ejecutivo · ${business.name} · ${from} al ${to}`, html, `attendance-report-${company}-${from}-${to}-${events}`);
     return reply({ success: true, accepted: true, receipt: receipt.id });

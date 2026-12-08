@@ -27,6 +27,6 @@ export default function AttendanceProtocolConfig({ value, onChange }: { value: A
         return <p key={day.day} className="text-sm text-muted-foreground">{['Domingo','Lunes','Martes','Miércoles','Jueves','Viernes','Sábado'][day.day]}: {presence / 60} h de presencia − {rest / 60} h de reposo = {(presence - rest) / 60} h efectivas</p>;
       })}
     </>}
-    {value.template_hours && <div><Label htmlFor="weekly-limit">Máximo de horas efectivas por semana</Label><Input id="weekly-limit" type="number" min="1" max="168" step="0.5" value={value.weekly_limit_hours ?? 46} onChange={event => onChange({ ...value, weekly_limit_hours: Number(event.target.value) })} /><p className="text-sm text-muted-foreground">Límite de cálculo configurado; no sustituye la revisión legal de la jornada.</p></div>}
+    {value.template_hours && <div><Label htmlFor="weekly-limit">Máximo de horas efectivas por semana</Label><Input id="weekly-limit" type="number" min="1" max="46" step="0.5" value={value.weekly_limit_hours ?? 46} onChange={event => onChange({ ...value, weekly_limit_hours: Number(event.target.value) })} /><p className="text-sm text-muted-foreground">Máximo 46 horas; puedes configurar uno menor. No sustituye la revisión legal de la jornada.</p></div>}
   </div>;
 }
