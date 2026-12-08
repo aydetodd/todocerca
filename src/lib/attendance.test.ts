@@ -1,7 +1,7 @@
 import { describe, test } from 'node:test';
 import { strict as assert } from 'node:assert';
 const expect = (actual: unknown) => ({toBe: (expected: unknown) => assert.equal(actual, expected),toBeNull: () => assert.equal(actual, null),toThrow: () => { if (typeof actual !== 'function') throw new Error('Expected a function'); assert.throws(actual as () => unknown); }});
-import { ATTENDANCE_MAX_AXES, ATTENDANCE_BALANCE_MXN, companySchema, ATTENDANCE_CAPACITY, GLOBAL_ATTENDANCE_SCOPE, attendanceLevel, needsAttendanceAxis, axesRequired, attendanceSuffixAllowed, canInvite, issuanceCost, effectiveStatus, lateMinutes, payrollRows, csvCell, employeeSchema, missingAttendance, overtimeMinutes, employeeMatchesScope, eventMatchesScope, filterPayrollRows, blankShiftDraft, shiftCommandPayload, shiftScheduleRows, attendanceShiftDay, formatDuration, type AttendanceEvent, type AttendanceShift, type AttendanceEmployee, type PayrollRow } from './attendance';
+import { ATTENDANCE_MAX_AXES, ATTENDANCE_BALANCE_MXN, companySchema, ATTENDANCE_CAPACITY, GLOBAL_ATTENDANCE_SCOPE, attendanceLevel, needsAttendanceAxis, axesRequired, attendanceSuffixAllowed, canInvite, issuanceCost, effectiveStatus, lateMinutes, payrollRows, csvCell, employeeSchema, missingAttendance, overtimeMinutes, employeeMatchesScope, eventMatchesScope, filterPayrollRows, blankShiftDraft, shiftDraftFromShift, shiftCommandPayload, shiftScheduleRows, attendanceShiftDay, formatDuration, type AttendanceEvent, type AttendanceShift, type AttendanceEmployee, type PayrollRow } from './attendance';
 const shift:AttendanceShift={id:'s',name:'Matutino',start_time:'08:00:00',end_time:'18:00:00',break_start:'13:00:00',break_end:'14:00:00',automatic_break:true};
 const event=(action:AttendanceEvent['action'],at:string):AttendanceEvent=>({id:action+at,employee_id:'e',action,occurred_at:at,latitude:null,longitude:null,lot:null});
 const employee:AttendanceEmployee={id:'e',name:'QA',rfc:'QAAA010101000',position:'QA',department:'QA',shift_id:'s',status:'active',created_at:'2026-12-01T00:00:00Z'};
@@ -103,4 +103,17 @@ test('un turno nocturno por día conserva su descanso y cierre después de media
  expect(effectiveStatus(event('entry','2026-12-07T22:00:00-07:00'),night,'2026-12-08T02:15:00-07:00')).toBe('automatic_break');
  const result=payrollRows([{...variedEmployee,shift_id:'night'}],[event('entry','2026-12-07T22:00:00-07:00'),event('exit','2026-12-08T06:16:00-07:00')],[night]);
  expect(result[0]?.workSeconds).toBe(27960);expect(result[0]?.overtimeMinutes).toBe(16);
+});
+test('modificar un turno conserva cada día, descanso y revisión sin cambiar sus horas',()=>{
+ const restored=shiftDraftFromShift(variedShift);
+ assert.equal(restored.name,'Turno matutino');
+ assert.equal(restored.days[0]?.enabled,false);
+ assert.equal(restored.days[1]?.start_time,'08:00');
+ assert.equal(restored.days[2]?.start_time,'09:00');
+ assert.equal(restored.days[6]?.break_start,'');
+ assert.deepEqual(shiftCommandPayload(restored),variedPayload);
+});
+test('guardar una modificación envía el mismo identificador para no crear un turno duplicado',()=>{
+ const restored=shiftDraftFromShift(variedShift);
+ assert.deepEqual(shiftCommandPayload(restored,variedShift.id),{...variedPayload,id:'varied'});
 });

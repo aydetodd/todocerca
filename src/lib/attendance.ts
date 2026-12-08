@@ -36,8 +36,15 @@ export type AttendanceShiftDayDraft = {day:number;enabled:boolean;start_time:str
 export type AttendanceShiftDraft = {name:string;automatic_break:boolean;days:AttendanceShiftDayDraft[]};
 export const ATTENDANCE_DAYS = ['Domingo','Lunes','Martes','Miércoles','Jueves','Viernes','Sábado'];
 export const blankShiftDraft = ():AttendanceShiftDraft => ({name:'',automatic_break:false,days:ATTENDANCE_DAYS.map((_,day)=>({day,enabled:false,start_time:'',end_time:'',break_start:'',break_end:''}))});
+export function shiftDraftFromShift(shift:AttendanceShift):AttendanceShiftDraft{
+ const schedules=new Map(shiftScheduleRows(shift).map(schedule=>[schedule.day,schedule]));
+ return {name:shift.name,automatic_break:shift.automatic_break,days:ATTENDANCE_DAYS.map((_,day)=>{
+  const schedule=schedules.get(day);
+  return {day,enabled:Boolean(schedule),start_time:schedule?.start_time.slice(0,5)??'',end_time:schedule?.end_time.slice(0,5)??'',break_start:schedule?.break_start?.slice(0,5)??'',break_end:schedule?.break_end?.slice(0,5)??'',verification_times:schedule?.verification_times??[]};
+ })};
+}
 const timePattern=/^([01]\d|2[0-3]):[0-5]\d(?::[0-5]\d)?$/;
-export function shiftCommandPayload(draft:AttendanceShiftDraft){
+export function shiftCommandPayload(draft:AttendanceShiftDraft,id?:string){
  const name=draft.name.trim();if(!name)throw new Error('Escribe el nombre del turno.');
  const enabled=draft.days.filter(day=>day.enabled).sort((a,b)=>a.day-b.day);if(!enabled.length)throw new Error('Enciende al menos un día de trabajo.');
  for(const day of enabled){
@@ -48,7 +55,7 @@ export function shiftCommandPayload(draft:AttendanceShiftDraft){
   validateVerificationTimes(day);
  }
  const first=enabled[0];if(!first)throw new Error('Enciende al menos un día de trabajo.');
- return {name,start_time:first.start_time,end_time:first.end_time,break_start:first.break_start||null,break_end:first.break_end||null,automatic_break:draft.automatic_break,working_days:enabled.map(day=>day.day),day_schedules:enabled.map(day=>({day:day.day,start_time:day.start_time,end_time:day.end_time,break_start:day.break_start||null,break_end:day.break_end||null,verification_times:day.verification_times??[]}))};
+ return {name,start_time:first.start_time,end_time:first.end_time,break_start:first.break_start||null,break_end:first.break_end||null,automatic_break:draft.automatic_break,working_days:enabled.map(day=>day.day),day_schedules:enabled.map(day=>({day:day.day,start_time:day.start_time,end_time:day.end_time,break_start:day.break_start||null,break_end:day.break_end||null,verification_times:day.verification_times??[]})),...(id?{id}:{})};
 }
 export function validateVerificationTimes(day:Pick<AttendanceDaySchedule,'day'|'start_time'|'end_time'|'verification_times'>){
  const times=day.verification_times??[];

@@ -29,6 +29,7 @@ import {
   rowWorked,
   ATTENDANCE_DAYS,
   blankShiftDraft,
+  shiftDraftFromShift,
   shiftCommandPayload,
   shiftScheduleRows,
   missingAttendance,
@@ -40,6 +41,7 @@ import {
   type AttendanceRole,
   type AttendanceScope,
   type AttendanceSlot,
+  type AttendanceShift,
   type PayrollRow,
 } from '@/lib/attendance';
 import { readEmployeeImport, type EmployeeImportRow } from '@/lib/attendanceImport';
@@ -95,6 +97,8 @@ export function AttendanceManagement({ state }: { state: ReturnType<typeof useAt
   const [importReading, setImportReading] = useState(false);
   const alive = useRef(true);
   const [shift, setShift] = useState(blankShiftDraft);
+  const [editingShift, setEditingShift] = useState<AttendanceShift | null>(null);
+  const shiftFormRef = useRef<HTMLFormElement>(null);
   const [from, setFrom] = useState(getHermosilloToday());
   const [to, setTo] = useState(getHermosilloToday());
   const [rows, setRows] = useState<PayrollRow[]>([]);
@@ -285,6 +289,13 @@ export function AttendanceManagement({ state }: { state: ReturnType<typeof useAt
     setScope({ mode: 'employee', department: '', employeeId: selected.id });
     setTab('movements');
   };
+  const editShift = (selected: AttendanceShift) => {
+    setEditingShift(selected);
+    setShift(shiftDraftFromShift(selected));
+    state.setError('');
+    setNotice('');
+    requestAnimationFrame(() => shiftFormRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }));
+  };
 
   return <>
     <div className="flex flex-wrap justify-between gap-3 mb-5">
@@ -389,14 +400,26 @@ export function AttendanceManagement({ state }: { state: ReturnType<typeof useAt
       </TabsContent>
 
       <TabsContent value="shifts">
-        <h2 className="text-xl font-bold mb-5">Nuevo turno</h2>
-        <form className="grid gap-4" onSubmit={event => { event.preventDefault(); try { const payload = shiftCommandPayload(shift); void run('save_shift', payload).then(result => { if (result) setShift(blankShiftDraft()); }); } catch (error) { state.setError((error as Error).message); } }}>
+        <section aria-label="Turnos guardados" className="mb-8">
+          <h2 className="text-xl font-bold">Turnos guardados</h2>
+          <p className="text-sm text-muted-foreground mt-1 mb-4">Para cambiar uno, toca Modificar. Sus empleados seguirán asignados al mismo turno.</p>
+          {!shifts.length ? <p className="text-muted-foreground">Todavía no hay turnos. Crea el primero en el formulario de abajo.</p> : <div className="space-y-5">{shifts.map(item => <section key={item.id} className="rounded-lg border border-border p-3">
+            <div className="flex flex-wrap items-center justify-between gap-3 mb-2"><h3 className="font-bold text-lg">{item.name}</h3><Button type="button" variant="outline" disabled={busy} aria-label={`Modificar ${item.name}`} onClick={() => editShift(item)}><Pencil className="h-4 w-4 mr-2" />Modificar</Button></div>
+            <div className="attendance-table"><table><thead><tr><th>Día</th><th>Entrada</th><th>Descanso</th><th>Salida</th></tr></thead><tbody>{shiftScheduleRows(item).map(schedule => <tr key={`${item.id}-${schedule.day}`}><td>{ATTENDANCE_DAYS[schedule.day]}</td><td>{schedule.start_time.slice(0, 5)}</td><td>{schedule.break_start && schedule.break_end ? `${schedule.break_start.slice(0, 5)} – ${schedule.break_end.slice(0, 5)}${item.automatic_break ? ' · Automático' : ''}` : 'Sin descanso'}</td><td>{schedule.end_time.slice(0, 5)}</td></tr>)}</tbody></table></div>
+          </section>)}</div>}
+        </section>
+        <h2 className="text-xl font-bold mb-5">{editingShift ? `Modificar ${editingShift.name}` : 'Nuevo turno'}</h2>
+        <form ref={shiftFormRef} className="grid gap-4 scroll-mt-4" onSubmit={event => { event.preventDefault(); const current = editingShift; try { const payload = shiftCommandPayload(shift, current?.id); void run(current ? 'update_shift' : 'save_shift', payload).then(result => { if (result) { setShift(blankShiftDraft()); setEditingShift(null); setNotice(current ? 'Cambios guardados en el turno.' : 'Turno nuevo guardado.'); } }); } catch (error) { state.setError((error as Error).message); } }}>
           <div><Label htmlFor="shift-name">Nombre del turno</Label><Input id="shift-name" placeholder="Turno matutino" required maxLength={80} value={shift.name} onChange={event => setShift({ ...shift, name: event.target.value })} /></div>
           <div className="flex items-center gap-3"><Switch id="automatic-break" checked={shift.automatic_break} onCheckedChange={value => setShift({ ...shift, automatic_break: value })} /><Label htmlFor="automatic-break">Descanso y regreso automáticos en días con descanso</Label></div>
+          <div className="sticky top-2 z-20 flex flex-wrap items-center gap-2 rounded-lg border border-border bg-background p-3 shadow-sm">
+            <Button type="submit" disabled={busy || !shift.days.some(day => day.enabled)}>{busy ? 'Guardando…' : editingShift ? 'Guardar cambios' : 'Guardar turno'}</Button>
+            {editingShift && <Button type="button" variant="outline" disabled={busy} onClick={() => { setEditingShift(null); setShift(blankShiftDraft()); state.setError(''); }}>Cancelar</Button>}
+            {!shift.days.some(day => day.enabled) && <span className="text-sm text-muted-foreground">Enciende al menos un día para poder guardar.</span>}
+          </div>
           <AttendanceShiftDays value={shift} onChange={setShift} />
-          <Button type="submit" disabled={busy || !shift.days.some(day => day.enabled)}>Guardar turno</Button>
+          <Button type="submit" className="w-full" disabled={busy || !shift.days.some(day => day.enabled)}>{busy ? 'Guardando…' : editingShift ? 'Guardar cambios' : 'Guardar turno'}</Button>
         </form>
-        <div className="attendance-table mt-7"><table><thead><tr><th>Turno</th><th>Día</th><th>Entrada</th><th>Descanso</th><th>Salida</th></tr></thead><tbody>{shifts.flatMap(item => shiftScheduleRows(item).map(schedule => <tr key={`${item.id}-${schedule.day}`}><td>{item.name}</td><td>{ATTENDANCE_DAYS[schedule.day]}</td><td>{schedule.start_time.slice(0, 5)}</td><td>{schedule.break_start && schedule.break_end ? `${schedule.break_start.slice(0, 5)} – ${schedule.break_end.slice(0, 5)}${item.automatic_break ? ' · Automático' : ''}` : 'Sin descanso'}</td><td>{schedule.end_time.slice(0, 5)}</td></tr>))}</tbody></table></div>
       </TabsContent>
 
       <TabsContent value="team">
