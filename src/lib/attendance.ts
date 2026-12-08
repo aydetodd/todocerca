@@ -58,7 +58,7 @@ export function lateMinutes(realAt:string,shift:AttendanceShift|undefined) {
  if(delta < -720) delta+=1440; if(delta>720) delta-=1440;
  return delta>15 ? delta : 0;
 }
-export type PayrollRow={employeeId:string;name:string;department:string;date:string;entry:string;exit:string;hours:number|null;type:string;late:number|null;overtimeMinutes?:number|null};
+export type PayrollRow={employeeId:string;name:string;department:string;date:string;entry:string;exit:string;hours:number|null;workSeconds?:number|null;type:string;late:number|null;overtimeMinutes?:number|null};
 export type AttendanceScope={mode:'global'|'department'|'employee';department:string;employeeId:string};
 export const GLOBAL_ATTENDANCE_SCOPE:AttendanceScope={mode:'global',department:'',employeeId:''};
 const attendanceDepartment=(value:string|null|undefined)=>value?.trim()||'Sin departamento';
@@ -119,12 +119,16 @@ export function payrollRows(employees:AttendanceEmployee[],events:AttendanceEven
    else if(event.action==='break'&&started)finishWork(at);
    else if(event.action==='return'&&started){finishWork(at);workingAt=at;}
    else if(['exit','extra_exit','remote_end'].includes(event.action)&&started){finishWork(at);const extra=started.action==='remote_start'?0:overtimeMinutes(started.occurred_at,event.occurred_at,shift);
-    rows.push({employeeId:employee.id,name:started.employee_snapshot?.name??employee.name,department:started.employee_snapshot?.department??employee.department,date:attendanceDay(started.occurred_at),entry:attendanceTime(started.occurred_at),exit:attendanceTime(event.occurred_at),hours:Math.round(Math.max(0,workMs)/36000)/100,type:started.action==='remote_start'?'Remoto':event.action==='extra_exit'||(extra??0)>0?'Extra':'Normal',late:lateMinutes(started.occurred_at,shift),overtimeMinutes:extra});started=undefined;workingAt=undefined;workMs=0;
+    rows.push({employeeId:employee.id,name:started.employee_snapshot?.name??employee.name,department:started.employee_snapshot?.department??employee.department,date:attendanceDay(started.occurred_at),entry:attendanceTime(started.occurred_at),exit:attendanceTime(event.occurred_at),hours:Math.round(Math.max(0,workMs)/36000)/100,workSeconds:Math.floor(Math.max(0,workMs)/1000),type:started.action==='remote_start'?'Remoto':event.action==='extra_exit'||(extra??0)>0?'Extra':'Normal',late:lateMinutes(started.occurred_at,shift),overtimeMinutes:extra});started=undefined;workingAt=undefined;workMs=0;
    }
   }
   if(started)rows.push({employeeId:employee.id,name:started.employee_snapshot?.name??employee.name,department:started.employee_snapshot?.department??employee.department,date:attendanceDay(started.occurred_at),entry:attendanceTime(started.occurred_at),exit:'Pendiente',hours:null,type:started.action==='remote_start'?'Remoto':'Normal',late:lateMinutes(started.occurred_at,shift),overtimeMinutes:null});
  }
  return rows;
 }
+/** Segundos → "HH:MM:SS" (ej. 180 → 00:03:00). */
+export function formatDuration(seconds:number|null|undefined){if(seconds==null)return '';const t=Math.max(0,Math.floor(seconds));return [Math.floor(t/3600),Math.floor(t%3600/60),t%60].map(n=>String(n).padStart(2,'0')).join(':');}
+export const rowWorked=(r:PayrollRow)=>r.hours===null?'':formatDuration(r.workSeconds??Math.round(r.hours*3600));
+export const rowLate=(r:PayrollRow)=>r.late===null?'':formatDuration(r.late*60);
 export function csvCell(value:unknown){const s=String(value??'');return '"'+(/^[=+@\-\t\r]/.test(s)?"'"+s:s).replace(/"/g,'""')+'"';}
-export function attendanceCsv(rows:PayrollRow[]){return '\uFEFF'+[['ID Empleado','Nombre','Departamento','Fecha','Hora Entrada','Hora Salida','Total Horas','Tipo de Registro','Retardo Minutos','Tiempo posterior al turno (min)'],...rows.map(r=>[r.employeeId,r.name,r.department,r.date,r.entry,r.exit,r.hours??'',r.type,r.late??'',r.overtimeMinutes??''])].map(r=>r.map(csvCell).join(',')).join('\r\n');}
+export function attendanceCsv(rows:PayrollRow[]){return '\uFEFF'+[['ID Empleado','Nombre','Departamento','Fecha','Hora Entrada','Hora Salida','Horas trabajadas (HH:MM:SS)','Tipo de Registro','Retardo (HH:MM:SS)','Tiempo posterior al turno (min)'],...rows.map(r=>[r.employeeId,r.name,r.department,r.date,r.entry,r.exit,rowWorked(r),r.type,rowLate(r),r.overtimeMinutes??''])].map(r=>r.map(csvCell).join(',')).join('\r\n');}

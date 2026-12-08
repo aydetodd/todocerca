@@ -25,6 +25,8 @@ import {
   eventMatchesScope,
   filterPayrollRows,
   lateMinutes,
+  rowLate,
+  rowWorked,
   missingAttendance,
   needsAttendanceAxis,
   payrollRows,
@@ -417,7 +419,7 @@ export function AttendanceManagement({ state }: { state: ReturnType<typeof useAt
           {snapshot.role === 'owner' && <Button variant="outline" disabled={busy || !reportReady || scope.mode !== 'global'} title={scope.mode === 'global' ? 'Enviar reporte global' : 'El correo ejecutivo está disponible en vista Global'} onClick={() => void sendExecutiveReport()}>Enviar reporte ejecutivo por correo</Button>}
         </div>
         {reportReady && (!visibleRows.length ? <p className="text-muted-foreground">Sin movimientos de asistencia en este periodo y filtro.</p> : <>
-          <div className="attendance-table"><table><thead><tr><th>Empleado</th><th>Fecha</th><th>Entrada</th><th>Salida</th><th>Horas</th><th>Tipo</th><th>Retardo</th></tr></thead><tbody>{visibleRows.map((row, index) => <tr key={`${row.employeeId}-${index}`}><td>{row.name}</td><td>{row.date}</td><td>{row.entry}</td><td>{row.exit}</td><td>{row.hours ?? 'Pendiente'}</td><td>{row.type}</td><td>{row.late === null ? 'Sin turno' : `${row.late} min`}</td></tr>)}</tbody></table></div>
+          <div className="attendance-table"><table><thead><tr><th>Empleado</th><th>Fecha</th><th>Entrada</th><th>Salida</th><th>Horas trabajadas</th><th>Tipo</th><th>Retardo (tarde)</th></tr></thead><tbody>{visibleRows.map((row, index) => <tr key={`${row.employeeId}-${index}`}><td>{row.name}</td><td>{row.date}</td><td>{row.entry}</td><td>{row.exit}</td><td>{row.hours === null ? 'Pendiente' : rowWorked(row)}</td><td>{row.type}</td><td>{row.late === null ? 'Sin turno' : row.late === 0 ? 'A tiempo' : rowLate(row)}</td></tr>)}</tbody></table></div>
           <h3 className="font-bold text-lg mt-7 mb-3">Puntualidad por departamento</h3>
           {Array.from(new Set(visibleRows.map(row => row.department))).map(department => {
             const group = visibleRows.filter(row => row.department === department && row.late !== null);
