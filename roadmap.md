@@ -261,3 +261,4 @@
 - [ ] Cálculo servidor de horas efectivas/extras y cobertura con límite semanal explícito.
 - [ ] Siete acciones del lector, naranja pastel/inactivo y naranja corporativo/activo, sin alterar dimensiones ni tipografía.
 - [ ] Pruebas de reglas, persistencia y pantalla; sesión real si está disponible.
+- [ ] Aplicar máximo semanal confirmado de 46 horas a nuevas plantillas, cobertura y extras; conservar el historial anterior.

@@ -4,7 +4,7 @@ import { coverageEstimate, scheduledMinutes } from './attendanceProtocol';
 import { blankShiftDraft, shiftCommandPayload, shiftDraftFromShift, payrollRows, type AttendanceShift, type AttendanceEvent } from './attendance';
 
 function configured(hours:8|12|24,free=true,rest=6) {
-  const draft=blankShiftDraft();draft.name='Protocolo';draft.template_hours=hours;draft.free_rest=free;draft.weekly_limit_hours=48;
+  const draft=blankShiftDraft();draft.name='Protocolo';draft.template_hours=hours;draft.free_rest=free;draft.weekly_limit_hours=46;
   draft.days=draft.days.map(day=>({...day,enabled:day.day===1,start_time:'08:00',end_time:hours===24?'08:00':hours===12?'20:00':'16:00',break_start:rest?'00:00':'',break_end:rest?`${String(rest).padStart(2,'0')}:00`:''}));
   if(hours!==24)draft.days=draft.days.map(day=>({...day,break_start:'',break_end:''}));
   return draft;
@@ -12,11 +12,11 @@ function configured(hours:8|12|24,free=true,rest=6) {
 test('plantillas 8, 12 y 24 guardan su duración exacta',()=>{for(const hours of [8,12,24] as const){const p=shiftCommandPayload(configured(hours));assert.equal(scheduledMinutes(p.start_time,p.end_time),hours*60);assert.equal(p.template_hours,hours);}});
 test('24h menos 6h de reposo son 18h efectivas',()=>{const p=shiftCommandPayload(configured(24));assert.equal((scheduledMinutes(p.start_time,p.end_time)-scheduledMinutes(p.break_start??'',p.break_end??''))/60,18);});
 test('reposo se ajusta a 4h, sin cambiar las 24h de presencia',()=>{const p=shiftCommandPayload(configured(24,true,4));assert.equal((scheduledMinutes(p.start_time,p.end_time)-scheduledMinutes(p.break_start??'',p.break_end??''))/60,20);});
-test('24h sin libertad conserva free_rest false y el límite semanal',()=>{const p=shiftCommandPayload(configured(24,false));assert.equal(p.free_rest,false);assert.equal(p.weekly_limit_hours,48);});
-test('168h: presencia necesita 3 con reposo 18/24; trabajo continuo o sin reposo necesita 4',()=>{assert.equal(coverageEstimate(168,24,18,48).presencePeople,3);assert.equal(coverageEstimate(168,24,18,48).continuousPeople,4);assert.equal(coverageEstimate(168,24,24,48).presencePeople,4);});
+test('24h sin libertad conserva free_rest false y el límite semanal',()=>{const p=shiftCommandPayload(configured(24,false));assert.equal(p.free_rest,false);assert.equal(p.weekly_limit_hours,46);});
+test('168h: presencia necesita 3 con reposo 18/24; trabajo continuo o sin reposo necesita 4',()=>{assert.equal(coverageEstimate(168,24,18,46).presencePeople,3);assert.equal(coverageEstimate(168,24,18,46).continuousPeople,4);assert.equal(coverageEstimate(168,24,24,46).presencePeople,4);});
 test('cobertura respeta otro máximo semanal sin prometer el mismo número',()=>{assert.equal(coverageEstimate(168,24,18,40).presencePeople,4);assert.equal(coverageEstimate(168,24,18,40).continuousPeople,5);});
-test('no acepta reposo igual a jornada ni cobertura vacía',()=>{assert.throws(()=>coverageEstimate(168,24,0,48));assert.throws(()=>coverageEstimate(0,24,18,48));});
-test('editar conserva plantilla, libertad de reposo y límite semanal',()=>{const p=shiftCommandPayload(configured(24));const s:AttendanceShift={id:'s',...p};const d=shiftDraftFromShift(s);assert.equal(d.template_hours,24);assert.equal(d.free_rest,true);assert.equal(d.weekly_limit_hours,48);assert.equal(shiftCommandPayload(d,'s').id,'s');});
+test('no acepta reposo igual a jornada ni cobertura vacía',()=>{assert.throws(()=>coverageEstimate(168,24,0,46));assert.throws(()=>coverageEstimate(0,24,18,46));});
+test('editar conserva plantilla, libertad de reposo y límite semanal',()=>{const p=shiftCommandPayload(configured(24));const s:AttendanceShift={id:'s',...p};const d=shiftDraftFromShift(s);assert.equal(d.template_hours,24);assert.equal(d.free_rest,true);assert.equal(d.weekly_limit_hours,46);assert.equal(shiftCommandPayload(d,'s').id,'s');});
 test('plantilla 12 no acepta un horario de 8h',()=>{const d=configured(12);d.days=d.days.map(day=>({...day,end_time:'16:00'}));assert.throws(()=>shiftCommandPayload(d),/12 horas/);});
 test('reposo fuera del turno se rechaza',()=>{const d=configured(12);d.days=d.days.map(day=>({...day,break_start:'19:00',break_end:'22:00'}));assert.throws(()=>shiftCommandPayload(d),/fuera/);});
 test('reporte utiliza los segundos y extras confirmados por servidor',()=>{
