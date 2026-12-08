@@ -1,7 +1,7 @@
 -- Reversible checks: no fixture data or purchases are retained.
 BEGIN;
 DO $$
-DECLARE owner_user uuid; guard_user uuid; company uuid; sh uuid; emp uuid; slot uuid; card text; payload jsonb; result jsonb; denied boolean; stamp timestamptz; i integer; free boolean; seconds bigint; extra integer; entry_context jsonb; scan_key uuid; marks integer;
+DECLARE owner_user uuid; guard_user uuid; company uuid; sh uuid; emp uuid; slot uuid; card text; payload jsonb; result jsonb; denied boolean; stamp timestamptz; i integer; free boolean; seconds bigint; extra integer; entry_context jsonb; scan_key uuid; marks integer; company_version text;
 BEGIN
  SELECT user_id INTO owner_user FROM public.profiles WHERE NOT EXISTS(SELECT 1 FROM attendance_companies WHERE owner_id=profiles.user_id) LIMIT 1;
  SELECT user_id INTO guard_user FROM public.profiles WHERE user_id<>owner_user LIMIT 1;
@@ -47,9 +47,9 @@ BEGIN
  denied:=false;BEGIN PERFORM attendance_private.protocol_validate(payload||jsonb_build_object('weekly_limit_hours',47));EXCEPTION WHEN OTHERS THEN denied:=true;END;IF NOT denied THEN RAISE EXCEPTION '46h cap bypassed';END IF;
  PERFORM set_config('request.jwt.claim.sub',guard_user::text,true);PERFORM set_config('request.jwt.claims',jsonb_build_object('sub',guard_user,'is_anonymous',false)::text,true);
  SELECT count(*) INTO marks FROM attendance_events WHERE employee_id=emp;
- SELECT updated_at INTO stamp FROM attendance_companies WHERE id=company;
+ SELECT ctid::text INTO company_version FROM attendance_companies WHERE id=company;
  PERFORM public.attendance_command(company,'scan',jsonb_build_object('qr',card,'action','entry'),gen_random_uuid());
- IF (SELECT updated_at FROM attendance_companies WHERE id=company)<=stamp THEN RAISE EXCEPTION 'New scan did not wake company realtime';END IF;
+ IF (SELECT ctid::text FROM attendance_companies WHERE id=company) IS NOT DISTINCT FROM company_version THEN RAISE EXCEPTION 'New scan did not wake company realtime';END IF;
  PERFORM pg_sleep(3.1);scan_key:=gen_random_uuid();
  result:=public.attendance_command(company,'scan',jsonb_build_object('qr',card,'action','rest_start'),scan_key);
  PERFORM public.attendance_command(company,'scan',jsonb_build_object('qr',card,'action','rest_start'),scan_key);
