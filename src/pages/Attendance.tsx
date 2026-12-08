@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Building2, ChevronLeft, ChevronRight, Download, FileSpreadsheet, History, ListOrdered, MapPin, Pencil, Plus, QrCode, RefreshCw, ShieldX, Upload } from 'lucide-react';
+import { Building2, ChevronLeft, ChevronRight, Download, FileSpreadsheet, History, ListOrdered, MapPin, Pencil, Plus, QrCode, RefreshCw, RotateCcw, ShieldX, Trash2, Upload } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -31,6 +31,7 @@ import {
   blankShiftDraft,
   shiftDraftFromShift,
   shiftCommandPayload,
+  shiftRemovalOutcome,
   shiftScheduleRows,
   missingAttendance,
   needsAttendanceAxis,
@@ -98,6 +99,7 @@ export function AttendanceManagement({ state }: { state: ReturnType<typeof useAt
   const alive = useRef(true);
   const [shift, setShift] = useState(blankShiftDraft);
   const [editingShift, setEditingShift] = useState<AttendanceShift | null>(null);
+  const [deleteShift, setDeleteShift] = useState<AttendanceShift | null>(null);
   const shiftFormRef = useRef<HTMLFormElement>(null);
   const [from, setFrom] = useState(getHermosilloToday());
   const [to, setTo] = useState(getHermosilloToday());
@@ -125,6 +127,8 @@ export function AttendanceManagement({ state }: { state: ReturnType<typeof useAt
   const employees = snapshot?.employees ?? [];
   const events = snapshot?.events ?? [];
   const shifts = snapshot?.shifts ?? [];
+  const activeShifts = useMemo(() => shifts.filter(item => !item.archived_at), [shifts]);
+  const archivedShifts = useMemo(() => shifts.filter(item => item.archived_at), [shifts]);
   const lastEvents = snapshot?.last_events ?? [];
   const now = useMemo(() => new Date(origin.current.server + Math.max(0, clock - origin.current.local)).toISOString(), [clock, snapshot?.now]);
   const visibleEmployees = useMemo(() => employees.filter(employee => employeeMatchesScope(employee, scope)), [employees, scope]);
@@ -145,10 +149,10 @@ export function AttendanceManagement({ state }: { state: ReturnType<typeof useAt
   const statuses = present.map(employee => ({
     employee,
     last: lastEvents.find(event => event.employee_id === employee.id),
-    status: effectiveStatus(lastEvents.find(event => event.employee_id === employee.id), shifts.find(item => item.id === employee.shift_id), now),
+    status: effectiveStatus(lastEvents.find(event => event.employee_id === employee.id), activeShifts.find(item => item.id === employee.shift_id), now),
   }));
-  const late = new Set(visibleEvents.filter(event => event.action === 'entry' && (lateMinutes(event.occurred_at, shifts.find(item => item.id === employees.find(employee => employee.id === event.employee_id)?.shift_id)) ?? 0) > 0).map(event => event.employee_id));
-  const unrecorded = missingAttendance(present, visibleEvents, shifts, getHermosilloToday(), getHermosilloToday(), now);
+  const late = new Set(visibleEvents.filter(event => event.action === 'entry' && (lateMinutes(event.occurred_at, activeShifts.find(item => item.id === employees.find(employee => employee.id === event.employee_id)?.shift_id)) ?? 0) > 0).map(event => event.employee_id));
+  const unrecorded = missingAttendance(present, visibleEvents, activeShifts, getHermosilloToday(), getHermosilloToday(), now);
   const field = statuses.filter(item => item.status === 'remote' && item.last).flatMap(item => item.last ? [item.last] : []);
 
   const run = async (operation: string, payload: Record<string, unknown>) => {
@@ -197,7 +201,7 @@ export function AttendanceManagement({ state }: { state: ReturnType<typeof useAt
     setImportErrors([]);
     state.setError('');
     try {
-      const result = await readEmployeeImport(file, shifts);
+      const result = await readEmployeeImport(file, activeShifts);
       setImportRows(result.employees);
       setImportErrors(result.errors);
     } catch (error) {
@@ -295,6 +299,16 @@ export function AttendanceManagement({ state }: { state: ReturnType<typeof useAt
     state.setError('');
     setNotice('');
     requestAnimationFrame(() => shiftFormRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }));
+  };
+  const removeShift = async () => {
+    if (!deleteShift) return;
+    const selected = deleteShift;
+    const result = await run('delete_shift', { id: selected.id });
+    if (!result) return;
+    const outcome = shiftRemovalOutcome(result.has_information === true);
+    setDeleteShift(null);
+    if (editingShift?.id === selected.id) { setEditingShift(null); setShift(blankShiftDraft()); }
+    setNotice(outcome === 'deleted' ? 'Turno eliminado. No tenía empleados ni registros.' : 'Turno archivado. Su historial se conserva y deja de usarse.');
   };
 
   return <>
@@ -402,11 +416,12 @@ export function AttendanceManagement({ state }: { state: ReturnType<typeof useAt
       <TabsContent value="shifts">
         <section aria-label="Turnos guardados" className="mb-8">
           <h2 className="text-xl font-bold">Turnos guardados</h2>
-          <p className="text-sm text-muted-foreground mt-1 mb-4">Para cambiar uno, toca Modificar. Sus empleados seguirán asignados al mismo turno.</p>
-          {!shifts.length ? <p className="text-muted-foreground">Todavía no hay turnos. Crea el primero en el formulario de abajo.</p> : <div className="space-y-5">{shifts.map(item => <section key={item.id} className="rounded-lg border border-border p-3">
-            <div className="flex flex-wrap items-center justify-between gap-3 mb-2"><h3 className="font-bold text-lg">{item.name}</h3><Button type="button" variant="outline" disabled={busy} aria-label={`Modificar ${item.name}`} onClick={() => editShift(item)}><Pencil className="h-4 w-4 mr-2" />Modificar</Button></div>
+          <p className="text-sm text-muted-foreground mt-1 mb-4">Modifica un turno o toca Eliminar. Si ya tiene información, se archivará sin borrar el historial.</p>
+          {!activeShifts.length ? <p className="text-muted-foreground">No hay turnos activos. Crea el primero en el formulario de abajo.</p> : <div className="space-y-5">{activeShifts.map(item => <section key={item.id} className="rounded-lg border border-border p-3">
+            <div className="flex flex-wrap items-center justify-between gap-3 mb-2"><h3 className="font-bold text-lg">{item.name}</h3><div className="flex flex-wrap gap-2"><Button type="button" variant="outline" disabled={busy} aria-label={`Modificar ${item.name}`} onClick={() => editShift(item)}><Pencil className="h-4 w-4 mr-2" />Modificar</Button><Button type="button" variant="outline" className="text-destructive" disabled={busy} aria-label={`Eliminar ${item.name}`} onClick={() => { setDeleteShift(item); state.setError(''); }}><Trash2 className="h-4 w-4 mr-2" />Eliminar</Button></div></div>
             <div className="attendance-table"><table><thead><tr><th>Día</th><th>Entrada</th><th>Descanso</th><th>Salida</th></tr></thead><tbody>{shiftScheduleRows(item).map(schedule => <tr key={`${item.id}-${schedule.day}`}><td>{ATTENDANCE_DAYS[schedule.day]}</td><td>{schedule.start_time.slice(0, 5)}</td><td>{schedule.break_start && schedule.break_end ? `${schedule.break_start.slice(0, 5)} – ${schedule.break_end.slice(0, 5)}${item.automatic_break ? ' · Automático' : ''}` : 'Sin descanso'}</td><td>{schedule.end_time.slice(0, 5)}</td></tr>)}</tbody></table></div>
           </section>)}</div>}
+          {archivedShifts.length > 0 && <details className="mt-5 rounded-lg border border-border p-3"><summary className="cursor-pointer font-semibold">Turnos archivados ({archivedShifts.length})</summary><p className="text-sm text-muted-foreground my-3">No se usan para checar ni generan faltas. Su información se conserva.</p><div className="space-y-3">{archivedShifts.map(item => <div key={item.id} className="flex flex-wrap items-center justify-between gap-3 border-t border-border pt-3"><span>{item.name}</span><Button type="button" variant="outline" disabled={busy} aria-label={`Restaurar ${item.name}`} onClick={() => void run('restore_shift', { id: item.id }).then(result => { if (result) setNotice('Turno restaurado; ya se puede usar.'); })}><RotateCcw className="h-4 w-4 mr-2" />Restaurar</Button></div>)}</div></details>}
         </section>
         <h2 className="text-xl font-bold mb-5">{editingShift ? `Modificar ${editingShift.name}` : 'Nuevo turno'}</h2>
         <form ref={shiftFormRef} className="grid gap-4 scroll-mt-4" onSubmit={event => { event.preventDefault(); const current = editingShift; try { const payload = shiftCommandPayload(shift, current?.id); void run(current ? 'update_shift' : 'save_shift', payload).then(result => { if (result) { setShift(blankShiftDraft()); setEditingShift(null); setNotice(current ? 'Cambios guardados en el turno.' : 'Turno nuevo guardado.'); } }); } catch (error) { state.setError((error as Error).message); } }}>
@@ -509,7 +524,7 @@ export function AttendanceManagement({ state }: { state: ReturnType<typeof useAt
           <div><Label htmlFor="employee-rfc">RFC</Label><Input id="employee-rfc" required maxLength={13} autoCapitalize="characters" autoComplete="off" value={employee.rfc} onChange={event => setEmployee({ ...employee, rfc: event.target.value.toUpperCase().replace(/\s/g, '').slice(0, 13) })} /></div>
           <div><Label htmlFor="employee-position">Puesto</Label><Input id="employee-position" required maxLength={120} value={employee.position} onChange={event => setEmployee({ ...employee, position: event.target.value })} /></div>
           <div><Label htmlFor="employee-department">Departamento</Label><Input id="employee-department" maxLength={100} value={employee.department} onChange={event => setEmployee({ ...employee, department: event.target.value })} /></div>
-          <div><Label htmlFor="employee-shift">Turno</Label><select id="employee-shift" className={selectClass} value={employee.shift_id} onChange={event => setEmployee({ ...employee, shift_id: event.target.value })}><option value="">Sin turno asignado</option>{shifts.map(item => <option value={item.id} key={item.id}>{item.name}</option>)}</select></div>
+          <div><Label htmlFor="employee-shift">Turno</Label><select id="employee-shift" className={selectClass} value={employee.shift_id} onChange={event => setEmployee({ ...employee, shift_id: event.target.value })}><option value="">Sin turno asignado</option>{activeShifts.map(item => <option value={item.id} key={item.id}>{item.name}</option>)}{archivedShifts.filter(item => item.id === employee.shift_id).map(item => <option value={item.id} key={item.id}>{item.name} · Archivado, asigna otro para checar</option>)}</select></div>
           <p className="text-sm text-muted-foreground">Sin costo · Solo asistencia</p>
           <Button type="submit" className="w-full" disabled={busy}>Guardar empleado</Button>
         </form>
@@ -534,6 +549,9 @@ export function AttendanceManagement({ state }: { state: ReturnType<typeof useAt
     </Dialog>
 
     {state.company && <TerminalGeofenceDialog key={geoTerminal?.id ?? 'none'} company={state.company} terminal={geoTerminal} current={geofences.find(item => item.member_id === geoTerminal?.id)} onClose={() => setGeoTerminal(null)} onSaved={() => void loadGeofences()} />}
+    <Dialog open={Boolean(deleteShift)} onOpenChange={open => { if (!open && !busy) setDeleteShift(null); }}>
+      <DialogContent className="max-w-md"><DialogHeader><DialogTitle>¿Eliminar {deleteShift?.name}?</DialogTitle></DialogHeader><p className="text-sm text-muted-foreground">Si no tiene empleados ni registros, se borrará. Si ya tiene información, se archivará: quedará plegado, sin usarse, y su historial se conservará.</p><div className="flex flex-wrap justify-end gap-2"><Button type="button" variant="outline" disabled={busy} onClick={() => setDeleteShift(null)}>Cancelar</Button><Button type="button" variant="destructive" disabled={busy} onClick={() => void removeShift()}>{busy ? 'Procesando…' : 'Confirmar'}</Button></div></DialogContent>
+    </Dialog>
     <Dialog open={Boolean(revoke)} onOpenChange={value => { if (!value) setRevoke(null); }}>
       <DialogContent><DialogHeader><DialogTitle>Revocar acceso de {revoke?.name}</DialogTitle></DialogHeader><Label htmlFor="revoke-reason">Motivo</Label><Input id="revoke-reason" maxLength={300} value={reason} onChange={event => setReason(event.target.value)} /><Button variant="destructive" disabled={busy || !reason.trim()} onClick={() => { if (revoke) void run('revoke', { id: revoke.id, reason }).then(result => { if (result) setRevoke(null); }); }}>Confirmar revocación</Button></DialogContent>
     </Dialog>

@@ -739,6 +739,7 @@ export type Database = {
       }
       attendance_shifts: {
         Row: {
+          archived_at: string | null
           automatic_break: boolean
           break_end: string | null
           break_start: string | null
@@ -754,6 +755,7 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          archived_at?: string | null
           automatic_break?: boolean
           break_end?: string | null
           break_start?: string | null
@@ -768,6 +770,7 @@ export type Database = {
           working_days?: number[]
         }
         Update: {
+          archived_at?: string | null
           automatic_break?: boolean
           break_end?: string | null
           break_start?: string | null

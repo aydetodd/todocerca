@@ -31,7 +31,8 @@ export const needsAttendanceAxis = (capacity:number, available:number, requested
 export const issuanceCost = (_paid: boolean, _external: boolean) => ATTENDANCE_ACTIVATION_MXN;
 export type AttendanceEmployee = {id:string;name:string;rfc?:string|null;position:string;department:string;shift_id:string|null;status:'active'|'pending_activation';created_at:string;enabled?:boolean;card_number?:string;sub_index?:number|null};
 export type AttendanceDaySchedule = {day:number;start_time:string;end_time:string;break_start:string|null;break_end:string|null;verification_times?:string[]};
-export type AttendanceShift = {id:string;name:string;start_time:string;end_time:string;break_start:string|null;break_end:string|null;automatic_break:boolean;working_days?:number[];day_schedules?:AttendanceDaySchedule[]};
+export type AttendanceShift = {id:string;name:string;start_time:string;end_time:string;break_start:string|null;break_end:string|null;automatic_break:boolean;working_days?:number[];day_schedules?:AttendanceDaySchedule[];archived_at?:string|null};
+export const shiftRemovalOutcome = (hasInformation:boolean):'archived'|'deleted' => hasInformation?'archived':'deleted';
 export type AttendanceShiftDayDraft = {day:number;enabled:boolean;start_time:string;end_time:string;break_start:string;break_end:string;verification_times?:string[]};
 export type AttendanceShiftDraft = {name:string;automatic_break:boolean;days:AttendanceShiftDayDraft[]};
 export const ATTENDANCE_DAYS = ['Domingo','Lunes','Martes','Miércoles','Jueves','Viernes','Sábado'];
