@@ -255,3 +255,9 @@
 - [x] Validación de sesión gratuita con cupón/producto/subtotal/total; importe real cero conservado y reintento sin duplicados, prueba SQL reversible sin datos retenidos.
 - [x] 8 pruebas locales correctas y función desplegada; permisos de acreditación solo service_role verificados.
 - [ ] Comprobar aplicación del código y regreso de Stripe con cuenta real: sesión de Supabase externo no disponible.
+
+## Turnos, Protocolo TodoCerca y cobertura
+- [ ] Plantillas 8/12/24h y reposo libre configurable; conservar turnos e historial.
+- [ ] Cálculo servidor de horas efectivas/extras y cobertura con límite semanal explícito.
+- [ ] Siete acciones del lector, naranja pastel/inactivo y naranja corporativo/activo, sin alterar dimensiones ni tipografía.
+- [ ] Pruebas de reglas, persistencia y pantalla; sesión real si está disponible.

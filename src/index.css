@@ -2,6 +2,8 @@
 @tailwind components;
 @tailwind utilities;
 
+:root { --attendance-scan-active: 24.6 95% 53.1%; --attendance-scan-inactive: 34 100% 88%; --attendance-scan-text: 0 0% 12%; --attendance-scan-active-text: 0 0% 100%; }
+
 /* Driver terminal inherits the original app palette and typography. */
 .terminal-theme {
   --terminal-success: var(--success); --terminal-standby: 217 91% 60%;

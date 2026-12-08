@@ -52,6 +52,8 @@ import AttendanceCard from '@/components/attendance/AttendanceCard';
 import AttendanceEmployeesPanel from '@/components/attendance/AttendanceEmployeesPanel';
 import AttendanceCompanyForm from '@/components/attendance/AttendanceCompanyForm';
 import AttendanceShiftDays from '@/components/attendance/AttendanceShiftDays';
+import AttendanceProtocolConfig from '@/components/attendance/AttendanceProtocolConfig';
+import AttendanceCoverage from '@/components/attendance/AttendanceCoverage';
 import AttendancePresencePanel from '@/components/attendance/AttendancePresencePanel';
 import AttendanceMap from '@/components/attendance/AttendanceMap';
 import AttendanceScopeFilter from '@/components/attendance/AttendanceScopeFilter';
@@ -441,9 +443,11 @@ export function AttendanceManagement({ state }: { state: ReturnType<typeof useAt
             {editingShift && <Button type="button" variant="outline" disabled={busy} onClick={() => { setEditingShift(null); setShift(blankShiftDraft()); state.setError(''); }}>Cancelar</Button>}
             {!shift.days.some(day => day.enabled) && <span className="text-sm text-muted-foreground">Enciende al menos un día para poder guardar.</span>}
           </div>
+          <AttendanceProtocolConfig value={shift} onChange={setShift} />
           <AttendanceShiftDays value={shift} onChange={setShift} />
           <Button type="submit" className="w-full" disabled={busy || !shift.days.some(day => day.enabled)}>{busy ? 'Guardando…' : editingShift ? 'Guardar cambios' : 'Guardar turno'}</Button>
         </form>
+        <AttendanceCoverage shifts={activeShifts} />
       </TabsContent>
 
       <TabsContent value="team">

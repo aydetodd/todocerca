@@ -5,6 +5,7 @@ import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
 import { ATTENDANCE_DAYS, type AttendanceShiftDraft, type AttendanceShiftDayDraft } from '@/lib/attendance';
 import VerificationTimes from './VerificationTimes';
+import { scheduledMinutes } from '@/lib/attendanceProtocol';
 
 export default function AttendanceShiftDays({ value, onChange }: { value: AttendanceShiftDraft; onChange: (value: AttendanceShiftDraft) => void }) {
   return <fieldset className="space-y-3">
@@ -29,6 +30,7 @@ export default function AttendanceShiftDays({ value, onChange }: { value: Attend
         {day.enabled && <div className="space-y-2 mt-2">
           {range('start_time', hasBreak ? 'break_start' : 'end_time', 'Entrada', hasBreak ? 'Inicio de descanso' : 'Salida')}
           {hasBreak && <>{range('break_start', 'break_end', 'Inicio de descanso', 'Fin de descanso', true)}{range('break_end', 'end_time', 'Regreso', 'Salida')}</>}
+          {value.free_rest===true && <div><Label htmlFor={`rest-hours-${day.day}`} className="text-sm">Descanso/Reposo (horas)</Label><Input id={`rest-hours-${day.day}`} type="number" min="0" max={(value.template_hours??24)-0.25} step="0.25" value={hasBreak ? scheduledMinutes(day.break_start,day.break_end)/60 : 0} onChange={event=>{const hours=Number(event.target.value);if(!Number.isFinite(hours)||hours<0)return;if(hours===0){removeBreak();return;}const start=day.break_start||day.start_time;const at=Number(start.slice(0,2))*60+Number(start.slice(3,5))+hours*60;update({break_start:start,break_end:`${String(Math.floor(at%1440/60)).padStart(2,'0')}:${String(Math.round(at%60)).padStart(2,'0')}`});}} /></div>}
           <VerificationTimes dayName={name ?? ''} value={day.verification_times ?? []} onChange={verification_times => update({ verification_times })} />
         </div>}
       </div>;

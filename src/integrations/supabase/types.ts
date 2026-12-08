@@ -459,8 +459,10 @@ export type Database = {
         Row: {
           action: string
           actor_id: string
+          automatic_overtime_minutes: number | null
           company_id: string
           created_at: string
+          effective_seconds: number | null
           employee_id: string
           employee_snapshot: NonNullable<Json>
           gps_accuracy: number | null
@@ -471,13 +473,16 @@ export type Database = {
           occurred_at: string
           operation_key: string
           updated_at: string
+          workday: string | null
         }
         ComputedFields: never
         Insert: {
           action: string
           actor_id: string
+          automatic_overtime_minutes?: number | null
           company_id: string
           created_at?: string
+          effective_seconds?: number | null
           employee_id: string
           employee_snapshot?: NonNullable<Json>
           gps_accuracy?: number | null
@@ -488,12 +493,15 @@ export type Database = {
           occurred_at?: string
           operation_key: string
           updated_at?: string
+          workday?: string | null
         }
         Update: {
           action?: string
           actor_id?: string
+          automatic_overtime_minutes?: number | null
           company_id?: string
           created_at?: string
+          effective_seconds?: number | null
           employee_id?: string
           employee_snapshot?: NonNullable<Json>
           gps_accuracy?: number | null
@@ -504,6 +512,7 @@ export type Database = {
           occurred_at?: string
           operation_key?: string
           updated_at?: string
+          workday?: string | null
         }
         Relationships: [
           {
@@ -747,10 +756,13 @@ export type Database = {
           created_at: string
           day_schedules: NonNullable<Json>
           end_time: string
+          free_rest: boolean | null
           id: string
           name: string
           start_time: string
+          template_hours: number | null
           updated_at: string
+          weekly_limit_hours: number
           working_days: number[]
         }
         ComputedFields: never
@@ -763,10 +775,13 @@ export type Database = {
           created_at?: string
           day_schedules?: NonNullable<Json>
           end_time: string
+          free_rest?: boolean | null
           id?: string
           name: string
           start_time: string
+          template_hours?: number | null
           updated_at?: string
+          weekly_limit_hours?: number
           working_days?: number[]
         }
         Update: {
@@ -778,10 +793,13 @@ export type Database = {
           created_at?: string
           day_schedules?: NonNullable<Json>
           end_time?: string
+          free_rest?: boolean | null
           id?: string
           name?: string
           start_time?: string
+          template_hours?: number | null
           updated_at?: string
+          weekly_limit_hours?: number
           working_days?: number[]
         }
         Relationships: [
