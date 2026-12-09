@@ -11,6 +11,7 @@ const VerificarDomicilio = lazy(() => import('./pages/VerificarDomicilio'));
 import { applyTheme, getStoredTheme } from "./hooks/useTheme";
 import "./index.css";
 import { startDataUsageMeter } from "./lib/dataUsage";
+import { AppLoading } from "./components/AppLoading";
 
 // Aplica el tema guardado (claro por defecto) antes del primer render
 applyTheme(getStoredTheme());
@@ -30,6 +31,6 @@ if (!rootElement) throw new Error("Root element not found");
 
 createRoot(rootElement).render(
   <StrictMode>
-    {driverTerminal ? <Suspense fallback={null}><DriverTerminal/></Suspense> : attendancePath ? <Suspense fallback={null}><AttendanceMessagingBoundary>{window.location.pathname.replace(/\/$/, '') === '/terminal-asistencia' ? <AttendanceAccess/> : <Attendance/>}</AttendanceMessagingBoundary></Suspense> : publicDocument ? <Suspense fallback={null}><BrowserRouter><Routes><Route path="/comparativa" element={<Comparativa/>}/><Route path="/landing" element={<Index/>}/><Route path="/buscar-transporte" element={<PublicTransport/>}/><Route path="/guia-formalizacion" element={<FormalizationGuide/>}/><Route path="/verificar/domicilio/:hash" element={<VerificarDomicilio/>}/><Route path="/verificar/:hash" element={<VerificarDocumento/>}/></Routes></BrowserRouter></Suspense> : <Suspense fallback={null}><AppWrapper /></Suspense>}
+    {driverTerminal ? <Suspense fallback={<AppLoading />}><DriverTerminal/></Suspense> : attendancePath ? <Suspense fallback={<AppLoading />}><AttendanceMessagingBoundary>{window.location.pathname.replace(/\/$/, '') === '/terminal-asistencia' ? <AttendanceAccess/> : <Attendance/>}</AttendanceMessagingBoundary></Suspense> : publicDocument ? <Suspense fallback={<AppLoading />}><BrowserRouter><Routes><Route path="/comparativa" element={<Comparativa/>}/><Route path="/landing" element={<Index/>}/><Route path="/buscar-transporte" element={<PublicTransport/>}/><Route path="/guia-formalizacion" element={<FormalizationGuide/>}/><Route path="/verificar/domicilio/:hash" element={<VerificarDomicilio/>}/><Route path="/verificar/:hash" element={<VerificarDocumento/>}/></Routes></BrowserRouter></Suspense> : <Suspense fallback={<AppLoading />}><AppWrapper /></Suspense>}
   </StrictMode>
 );

@@ -10,6 +10,7 @@ import { GlobalSOSListener } from "@/components/GlobalSOSListener";
 import { useRegistrationNotifications } from "@/hooks/useRegistrationNotifications";
 import { useGlobalNotifications } from "@/hooks/useGlobalNotifications";
 import { SplashScreen } from "@/components/SplashScreen";
+import { AppLoading } from "@/components/AppLoading";
 import { useAuth } from "@/hooks/useAuth";
 const MainHome = lazy(() => import("./pages/MainHome"));
 const Proximamente = lazy(() => import("./pages/Proximamente"));
@@ -137,7 +138,7 @@ const RootGate = () => {
     }
   }, [loading, user, navigate]);
 
-  if (loading || user) return null;
+  if (loading || user) return <AppLoading />;
   return <Index />;
 };
 
@@ -173,7 +174,7 @@ export default function AppWrapper() {
         <ClaveUniversalGate />
         {/* Candado global si la cuenta fue bloqueada desde modo rescate */}
         <CuentaBloqueadaGate />
-        <Suspense fallback={<div className="min-h-screen bg-background" />}>
+        <Suspense fallback={<AppLoading />}>
         <Routes>
           <Route path="/" element={<RootGate />} />
           <Route path="/home" element={<MainHome />} />
