@@ -1083,3 +1083,26 @@ Paleta: Azul marino profundo con acentos brillantes
     box-shadow: none;
   }
 }
+
+/* Pantalla de carga: fondo blanco con el icono oficial de TodoCerca. */
+.brand-loading {
+  min-height: 100vh;
+  min-height: 100dvh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background-color: #FFFFFF;
+}
+.brand-loading-icon {
+  width: 112px;
+  height: 112px;
+  object-fit: contain;
+  animation: brand-loading-breathe 1.8s ease-in-out infinite;
+}
+@keyframes brand-loading-breathe {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50% { opacity: .55; transform: scale(.965); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .brand-loading-icon { animation: none; }
+}

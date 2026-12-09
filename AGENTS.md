@@ -43,4 +43,4 @@
 - Attendance protocol settings travel through the locked shift dispatcher; immutable exit metrics use the entry snapshot and weekly effective totals, while coverage separates presence from continuously staffed work to avoid understating relief needs.
 
 - Pages load with React.lazy (main.tsx and AppWrapper routes inside one Suspense); never import pages eagerly, because eager imports made the first download ~3.5 MB and slowed app opening.
-- Use AppLoading for boot, lazy-route and root-session waits so React never replaces the initial loading label with a blank screen.
+- Use AppLoading for boot, lazy-route and root-session waits so React never replaces the initial loading label with a blank screen. Every loading surface (the `#root` placeholder in index.html and AppLoading) shows the official TodoCerca icon on a solid white background, never colored text or a spinner; keep both markup blocks in sync.
