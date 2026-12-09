@@ -1,5 +1,5 @@
 // AppWrapper v2025-01-27 - Global notifications for all pages
-import { useState, useEffect } from "react";
+import { useState, useEffect, lazy, Suspense } from "react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { BrowserRouter, Routes, Route, useNavigate, useLocation, Navigate } from "react-router-dom";
 import { Toaster } from "@/components/ui/toaster";
@@ -11,80 +11,80 @@ import { useRegistrationNotifications } from "@/hooks/useRegistrationNotificatio
 import { useGlobalNotifications } from "@/hooks/useGlobalNotifications";
 import { SplashScreen } from "@/components/SplashScreen";
 import { useAuth } from "@/hooks/useAuth";
-import MainHome from "./pages/MainHome";
-import Proximamente from "./pages/Proximamente";
-import Suscripciones from "./pages/Suscripciones";
-import Panel from "./pages/Panel";
-import AdminQuickAccess from "./pages/AdminQuickAccess";
-import Index from "./pages/Index";
-import Comparativa from "./pages/Comparativa";
-import Auth from "./pages/Auth";
-import ResetPassword from "./pages/ResetPassword";
-import Dashboard from "./pages/Dashboard";
-import DashboardMain from "./pages/DashboardMain";
-import MapView from "./pages/MapView";
-import ProductSearch from "./pages/ProductSearch";
+const MainHome = lazy(() => import("./pages/MainHome"));
+const Proximamente = lazy(() => import("./pages/Proximamente"));
+const Suscripciones = lazy(() => import("./pages/Suscripciones"));
+const Panel = lazy(() => import("./pages/Panel"));
+const AdminQuickAccess = lazy(() => import("./pages/AdminQuickAccess"));
+const Index = lazy(() => import("./pages/Index"));
+const Comparativa = lazy(() => import("./pages/Comparativa"));
+const Auth = lazy(() => import("./pages/Auth"));
+const ResetPassword = lazy(() => import("./pages/ResetPassword"));
+const Dashboard = lazy(() => import("./pages/Dashboard"));
+const DashboardMain = lazy(() => import("./pages/DashboardMain"));
+const MapView = lazy(() => import("./pages/MapView"));
+const ProductSearch = lazy(() => import("./pages/ProductSearch"));
 
-import ProviderProfile from "./pages/ProviderProfile";
-import MiPerfil from "./pages/MiPerfil";
-import MisProductos from "./pages/MisProductos";
-import MisRutas from "./pages/MisRutas";
-import GestionPedidos from "./pages/GestionPedidos";
-import TrackingGPS from "./pages/TrackingGPS";
-import JoinGroup from "./pages/JoinGroup";
-import GpsReports from "./pages/GpsReports";
-import MessagesInbox from "./pages/MessagesInbox";
-import AddContact from "./pages/AddContact";
-import Favoritos from "./pages/Favoritos";
-import Donar from "./pages/Donar";
-import Extraviados from "./pages/Extraviados";
-import Votaciones from "./pages/Votaciones";
-import CrearVotacion from "./pages/CrearVotacion";
-import VotacionDetalle from "./pages/VotacionDetalle";
-import Privacidad from "./pages/Privacidad";
-import EliminarCuenta from "./pages/EliminarCuenta";
-import NotFound from "./pages/NotFound";
+const ProviderProfile = lazy(() => import("./pages/ProviderProfile"));
+const MiPerfil = lazy(() => import("./pages/MiPerfil"));
+const MisProductos = lazy(() => import("./pages/MisProductos"));
+const MisRutas = lazy(() => import("./pages/MisRutas"));
+const GestionPedidos = lazy(() => import("./pages/GestionPedidos"));
+const TrackingGPS = lazy(() => import("./pages/TrackingGPS"));
+const JoinGroup = lazy(() => import("./pages/JoinGroup"));
+const GpsReports = lazy(() => import("./pages/GpsReports"));
+const MessagesInbox = lazy(() => import("./pages/MessagesInbox"));
+const AddContact = lazy(() => import("./pages/AddContact"));
+const Favoritos = lazy(() => import("./pages/Favoritos"));
+const Donar = lazy(() => import("./pages/Donar"));
+const Extraviados = lazy(() => import("./pages/Extraviados"));
+const Votaciones = lazy(() => import("./pages/Votaciones"));
+const CrearVotacion = lazy(() => import("./pages/CrearVotacion"));
+const VotacionDetalle = lazy(() => import("./pages/VotacionDetalle"));
+const Privacidad = lazy(() => import("./pages/Privacidad"));
+const EliminarCuenta = lazy(() => import("./pages/EliminarCuenta"));
+const NotFound = lazy(() => import("./pages/NotFound"));
 
-import GpsLocationPage from "./pages/GpsLocationPage";
-import SOSView from "./pages/SOSView";
-import AcceptDriverInvite from "./pages/AcceptDriverInvite";
-import QrBoletos from "./pages/QrBoletos";
-import WalletFamiliar from "./pages/WalletFamiliar";
-import Qard from "./pages/Qard";
-import QardCobrar from "./pages/QardCobrar";
-import QardRecargar from "./pages/QardRecargar";
-import QardMaestra from "./pages/QardMaestra";
-import ConsultarSaldo from "./pages/ConsultarSaldo";
-import Fletes from "./pages/Fletes";
-import FletesDisponibles from "./pages/FletesDisponibles";
+const GpsLocationPage = lazy(() => import("./pages/GpsLocationPage"));
+const SOSView = lazy(() => import("./pages/SOSView"));
+const AcceptDriverInvite = lazy(() => import("./pages/AcceptDriverInvite"));
+const QrBoletos = lazy(() => import("./pages/QrBoletos"));
+const WalletFamiliar = lazy(() => import("./pages/WalletFamiliar"));
+const Qard = lazy(() => import("./pages/Qard"));
+const QardCobrar = lazy(() => import("./pages/QardCobrar"));
+const QardRecargar = lazy(() => import("./pages/QardRecargar"));
+const QardMaestra = lazy(() => import("./pages/QardMaestra"));
+const ConsultarSaldo = lazy(() => import("./pages/ConsultarSaldo"));
+const Fletes = lazy(() => import("./pages/Fletes"));
+const FletesDisponibles = lazy(() => import("./pages/FletesDisponibles"));
 
-import ComprarBoletos from "./pages/ComprarBoletos";
+const ComprarBoletos = lazy(() => import("./pages/ComprarBoletos"));
 // GenerarQr removed - QR codes are now generated automatically on purchase
-import HistorialBoletos from "./pages/HistorialBoletos";
-import ValidarQr from "./pages/ValidarQr";
-import PanelMaquiladora from "./pages/PanelMaquiladora";
-import PanelConcesionarioHub from "./pages/PanelConcesionarioHub";
-import PanelConcesionario from "./pages/PanelConcesionario";
-import PanelConcesionarioPrivado from "./pages/PanelConcesionarioPrivado";
-import PanelConcesionarioForaneo from "./pages/PanelConcesionarioForaneo";
-import FlotaMonitoreo from "./pages/FlotaMonitoreo";
-import AcceptEmployeeInvite from "./pages/AcceptEmployeeInvite";
-import TerminalInvitacion from "./pages/TerminalInvitacion";
-import SolicitudDescuento from "./pages/SolicitudDescuento";
-import TodoCercaTv from "./pages/TodoCercaTv";
-import ReportesCiudadanos from "./pages/ReportesCiudadanos";
-import ComoFunciona from "./pages/ComoFunciona";
-import Eventos from "./pages/Eventos";
-import PaseEvento from "./pages/PaseEvento";
-import ValidarEvento from "./pages/ValidarEvento";
+const HistorialBoletos = lazy(() => import("./pages/HistorialBoletos"));
+const ValidarQr = lazy(() => import("./pages/ValidarQr"));
+const PanelMaquiladora = lazy(() => import("./pages/PanelMaquiladora"));
+const PanelConcesionarioHub = lazy(() => import("./pages/PanelConcesionarioHub"));
+const PanelConcesionario = lazy(() => import("./pages/PanelConcesionario"));
+const PanelConcesionarioPrivado = lazy(() => import("./pages/PanelConcesionarioPrivado"));
+const PanelConcesionarioForaneo = lazy(() => import("./pages/PanelConcesionarioForaneo"));
+const FlotaMonitoreo = lazy(() => import("./pages/FlotaMonitoreo"));
+const AcceptEmployeeInvite = lazy(() => import("./pages/AcceptEmployeeInvite"));
+const TerminalInvitacion = lazy(() => import("./pages/TerminalInvitacion"));
+const SolicitudDescuento = lazy(() => import("./pages/SolicitudDescuento"));
+const TodoCercaTv = lazy(() => import("./pages/TodoCercaTv"));
+const ReportesCiudadanos = lazy(() => import("./pages/ReportesCiudadanos"));
+const ComoFunciona = lazy(() => import("./pages/ComoFunciona"));
+const Eventos = lazy(() => import("./pages/Eventos"));
+const PaseEvento = lazy(() => import("./pages/PaseEvento"));
+const ValidarEvento = lazy(() => import("./pages/ValidarEvento"));
 import { NavigationBar } from "@/components/NavigationBar";
 import { AdminFloatingButton } from "@/components/AdminFloatingButton";
 import { ClaveUniversalGate } from "@/components/ClaveUniversalGate";
 import { ErrorBoundary } from "@/components/ErrorBoundary";
-import MiTrazabilidad from "./pages/MiTrazabilidad";
+const MiTrazabilidad = lazy(() => import("./pages/MiTrazabilidad"));
 import { AccessGate } from "@/components/AccessGate";
 import { CuentaBloqueadaGate } from "@/components/CuentaBloqueadaGate";
-import Rescate from "./pages/Rescate";
+const Rescate = lazy(() => import("./pages/Rescate"));
 import { useDeviceVerification } from "@/hooks/useDeviceVerification";
 import { useSingleSession } from "@/hooks/useSingleSession";
 import AttendanceRedirect from "@/components/attendance/AttendanceRedirect";
@@ -173,6 +173,7 @@ export default function AppWrapper() {
         <ClaveUniversalGate />
         {/* Candado global si la cuenta fue bloqueada desde modo rescate */}
         <CuentaBloqueadaGate />
+        <Suspense fallback={<div className="min-h-screen bg-background" />}>
         <Routes>
           <Route path="/" element={<RootGate />} />
           <Route path="/home" element={<MainHome />} />
@@ -270,6 +271,7 @@ export default function AppWrapper() {
           <Route path="/:consecutiveNumber" element={<ProviderProfile />} />
           <Route path="*" element={<NotFound />} />
         </Routes>
+        </Suspense>
         <Toaster />
         <Sonner />
       </BrowserRouter>

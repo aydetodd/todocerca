@@ -41,3 +41,5 @@
 
 - Attendance slot pricing shares a pure UTC-7 date policy between UI and checkout; the server selects fixed Stripe prices with 31-minute sessions, honoring initiated purchases but never new promotions after the deadline. Verify normal, promotional or approved full-discount totals before service-only crediting, preserving legacy purchases, actual amounts and deduplication.
 - Attendance protocol settings travel through the locked shift dispatcher; immutable exit metrics use the entry snapshot and weekly effective totals, while coverage separates presence from continuously staffed work to avoid understating relief needs.
+
+- Pages load with React.lazy (main.tsx and AppWrapper routes inside one Suspense); never import pages eagerly, because eager imports made the first download ~3.5 MB and slowed app opening.
