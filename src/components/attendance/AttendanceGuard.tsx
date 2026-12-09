@@ -9,7 +9,6 @@ import { attendanceDay } from '@/lib/attendance';
 import { getHermosilloToday } from '@/lib/utils';
 import { presenceRoundKey, presenceRoundState, type PresenceRound } from '@/lib/attendancePresence';
 import { useAttendancePresence } from './useAttendancePresence';
-type Position={latitude:number;longitude:number;gps_accuracy:number;at:number};
 type Pending={key:string;payload:Record<string,unknown>};
 type Feedback={id:number;text:string;success:boolean};
 export default function AttendanceGuard({company,companyName,onRevoked}:{company:string;companyName:string;onRevoked:()=>void}) {
@@ -17,8 +16,7 @@ export default function AttendanceGuard({company,companyName,onRevoked}:{company
  const [day,setDay]=useState(getHermosilloToday);const presence=useAttendancePresence(company,day);const [roundKey,setRoundKey]=useState('');const roundRef=useRef<PresenceRound|undefined>(undefined);roundRef.current=presence.rounds.find(round=>presenceRoundKey(round)===roundKey);
  useEffect(()=>{setDay(attendanceDay(new Date(presence.now).toISOString()));},[presence.now]);
  const actionRef=useRef(action);actionRef.current=action;
- const lot=useRef('');
- const position=useRef<Position|null>(null);const pending=useRef<Pending|null>(null);const busyRef=useRef(false);const alive=useRef(true);const audio=useRef<AudioContext|null>(null);const last=useRef({qr:'',at:0});const id=useRef(0);
+ const pending=useRef<Pending|null>(null);const busyRef=useRef(false);const alive=useRef(true);const audio=useRef<AudioContext|null>(null);const last=useRef({qr:'',at:0});const id=useRef(0);
  const beep=useCallback((ok:boolean)=>{try{const ctx=audio.current??new AudioContext();audio.current=ctx;void ctx.resume();const start=ctx.currentTime;[ok?1046:220,ok?1318:155].forEach((f,i)=>{const oscillator=ctx.createOscillator(),gain=ctx.createGain();oscillator.frequency.value=f;oscillator.type=ok?'sine':'triangle';gain.gain.setValueAtTime(.2,start+i*.13);gain.gain.exponentialRampToValueAtTime(.001,start+i*.13+.18);oscillator.connect(gain);gain.connect(ctx.destination);oscillator.start(start+i*.13);oscillator.stop(start+i*.13+.2);});}catch{/* Sound needs a user gesture. */}},[]);
  const perform=useCallback(async(request:Pending)=>{
   if(busyRef.current)return;busyRef.current=true;setBusy(true);setRetry(false);
@@ -29,11 +27,6 @@ export default function AttendanceGuard({company,companyName,onRevoked}:{company
  },[company,onRevoked,beep]);
  const scan=useCallback(async(raw:string)=>{
   if(busyRef.current||pending.current)return;const qr=raw.trim(),now=Date.now();if(!qr||(last.current.qr===qr&&now-last.current.at<3000))return;last.current={qr,at:now};setHolder('');
-  if(qr.startsWith('TCLOT:')){
-   if(actionRef.current!=='remote'){setFeedback({id:++id.current,text:'Selecciona Remoto para identificar el lote.',success:false});return;}
-   const code=qr.slice(6);if(!/^[0-9a-f-]{36}$/i.test(code)){setFeedback({id:++id.current,text:'QR de lote inválido.',success:false});return;}
-   busyRef.current=true;setBusy(true);try{const {data,error}=await supabase.rpc('attendance_lot_lookup',{_company:company,_code:code});if(error)throw error;const result=data as {name?:string}|null;if(!result?.name)throw new Error('Este lote no pertenece a tu empresa.');lot.current=result.name;if(alive.current)setFeedback({id:++id.current,text:`${result.name} · Esperando QaRd del empleado`,success:true});}catch(error){if(alive.current)setFeedback({id:++id.current,text:(error as Error).message,success:false});}finally{busyRef.current=false;if(alive.current)setBusy(false);}return;
-  }
   const payload:Record<string,unknown>={qr,action:actionRef.current};
   if(actionRef.current==='presence'){const round=roundRef.current;if(!round){setFeedback({id:++id.current,text:'Elige la hora de revisión.',success:false});return;}Object.assign(payload,{shift_id:round.shift_id,scheduled_at:round.scheduled_at});}
   if(actionRef.current==='remote'){const p=position.current;if(!p||now-p.at>30000){setFeedback({id:++id.current,text:'Remoto requiere ubicación GPS reciente. Revisa el permiso de ubicación.',success:false});beep(false);return;}Object.assign(payload,p,{gps_age_ms:now-p.at,lot:lot.current||null});}

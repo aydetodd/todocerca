@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Building2, ChevronLeft, ChevronRight, Download, FileSpreadsheet, History, ListOrdered, MapPin, Pencil, Plus, QrCode, RefreshCw, RotateCcw, ShieldX, Trash2, Upload } from 'lucide-react';
+import { Building2, ChevronLeft, ChevronRight, Download, FileSpreadsheet, MapPin, Pencil, Plus, RefreshCw, RotateCcw, ShieldX, Trash2, Upload } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -10,13 +10,11 @@ import { Switch } from '@/components/ui/switch';
 import { Checkbox } from '@/components/ui/checkbox';
 import { supabase } from '@/integrations/supabase/client';
 import { FunctionsHttpError } from '@supabase/supabase-js';
-import { formatHermosillo, getHermosilloToday } from '@/lib/utils';
+import { getHermosilloToday } from '@/lib/utils';
 import {
   GLOBAL_ATTENDANCE_SCOPE,
-  actionLabel,
   attendanceDay,
   attendanceLevel,
-  attendanceTime,
   canInvite,
   effectiveStatus,
   employeeMatchesScope,
@@ -48,7 +46,7 @@ import { readEmployeeImport, type EmployeeImportRow } from '@/lib/attendanceImpo
 import { attendancePurchaseTotal, attendancePricing, ATTENDANCE_BASE_PRICE_MXN } from '@/lib/attendancePurchase';
 import { attendanceCommand, useAttendance } from '@/components/attendance/useAttendance';
 import TerminalGeofenceDialog, { geofenceKindLabel, type TerminalGeofence } from '@/components/attendance/TerminalGeofenceDialog';
-import { downloadAttendanceCsv, downloadAttendanceExcel, downloadEmployeeCards, downloadLotPdf } from '@/components/attendance/attendanceFiles';
+import { downloadAttendanceCsv, downloadAttendanceExcel, downloadEmployeeCards } from '@/components/attendance/attendanceFiles';
 import AttendanceCard from '@/components/attendance/AttendanceCard';
 import AttendanceEmployeesPanel from '@/components/attendance/AttendanceEmployeesPanel';
 import AttendanceCompanyForm from '@/components/attendance/AttendanceCompanyForm';
@@ -56,7 +54,6 @@ import AttendanceShiftDays from '@/components/attendance/AttendanceShiftDays';
 import AttendanceProtocolConfig from '@/components/attendance/AttendanceProtocolConfig';
 import AttendanceCoverage from '@/components/attendance/AttendanceCoverage';
 import AttendancePresencePanel from '@/components/attendance/AttendancePresencePanel';
-import AttendanceMap from '@/components/attendance/AttendanceMap';
 import AttendanceScopeFilter from '@/components/attendance/AttendanceScopeFilter';
 import logo from '@/assets/todocerca-logo.jpeg.asset.json';
 import { NotificationBell } from '@/components/NotificationBell';
@@ -99,7 +96,6 @@ export function AttendanceManagement({ state }: { state: ReturnType<typeof useAt
   const [reason, setReason] = useState('');
   const [deactivate, setDeactivate] = useState<AttendanceEmployee | null>(null);
   const [editing, setEditing] = useState<AttendanceEmployee | null>(null);
-  const [lotName, setLotName] = useState('');
   const [missing, setMissing] = useState<{ employeeId: string; name: string; date: string }[]>([]);
   const [reportEmployees, setReportEmployees] = useState<AttendanceEmployee[]>([]);
   const [scope, setScope] = useState<AttendanceScope>(GLOBAL_ATTENDANCE_SCOPE);
@@ -165,7 +161,6 @@ export function AttendanceManagement({ state }: { state: ReturnType<typeof useAt
   }));
   const late = new Set(visibleEvents.filter(event => event.action === 'entry' && (lateMinutes(event.occurred_at, activeShifts.find(item => item.id === employees.find(employee => employee.id === event.employee_id)?.shift_id)) ?? 0) > 0).map(event => event.employee_id));
   const unrecorded = missingAttendance(present, visibleEvents, activeShifts, getHermosilloToday(), getHermosilloToday(), now);
-  const field = statuses.filter(item => item.status === 'remote' && item.last).flatMap(item => item.last ? [item.last] : []);
 
   const run = async (operation: string, payload: Record<string, unknown>) => {
     setBusy(true);
@@ -343,10 +338,6 @@ export function AttendanceManagement({ state }: { state: ReturnType<typeof useAt
     setEmployee({ name: employeeToEdit.name, rfc: employeeToEdit.rfc ?? '', position: employeeToEdit.position, department: employeeToEdit.department, shift_id: employeeToEdit.shift_id ?? '', personal_number: '' });
     setEmployeeOpen(true);
   };
-  const showEmployeeMovements = (selected: AttendanceEmployee) => {
-    setScope({ mode: 'employee', department: '', employeeId: selected.id });
-    setTab('movements');
-  };
   const editShift = (selected: AttendanceShift) => {
     setEditingShift(selected);
     setShift(shiftDraftFromShift(selected));
@@ -380,7 +371,7 @@ export function AttendanceManagement({ state }: { state: ReturnType<typeof useAt
       <TabsList className="w-full h-auto flex flex-wrap justify-start mb-5">
         {manager && <><TabsTrigger value="overview">Jornada</TabsTrigger><TabsTrigger value="employees">Empleados</TabsTrigger><TabsTrigger value="shifts">Turnos</TabsTrigger></>}
         <TabsTrigger value="team">Mi equipo</TabsTrigger>
-        {manager && <><TabsTrigger value="presence">Verificaciones</TabsTrigger><TabsTrigger value="reports">Reportes</TabsTrigger><TabsTrigger value="movements">Movimientos</TabsTrigger></>}
+        {manager && <><TabsTrigger value="presence">Verificaciones</TabsTrigger><TabsTrigger value="reports">Reportes</TabsTrigger></>}
       </TabsList>
 
       <TabsContent value="overview">
@@ -391,25 +382,6 @@ export function AttendanceManagement({ state }: { state: ReturnType<typeof useAt
           <div className="text-destructive"><strong>{unrecorded.length}</strong><span>Faltas sin entrada</span></div>
           <div className="text-muted-foreground"><strong>{statuses.filter(item => ['outside', 'break', 'automatic_break'].includes(item.status)).length}</strong><span>Fuera / descanso</span></div>
         </div>
-        <h2 className="font-bold text-xl mt-7 mb-3">Campo · Testigo Virtual</h2>
-        {field.length ? <>
-          <AttendanceMap points={field} employees={employees} />
-          <div className="attendance-table mt-3"><table><thead><tr><th>Empleado</th><th>Último registro GPS</th><th>Hora</th></tr></thead><tbody>
-            {field.map(point => <tr key={point.id}><td>{employees.find(employee => employee.id === point.employee_id)?.name}</td><td>{point.lot ?? [point.latitude?.toFixed(5), point.longitude?.toFixed(5)].join(', ')}</td><td>{attendanceTime(point.occurred_at)}</td></tr>)}
-          </tbody></table></div>
-        </> : <p className="text-muted-foreground">Sin registros remotos activos.</p>}
-        <section className="border-b border-border py-5">
-          <h2 className="font-bold text-xl mb-3">Lotes de campo</h2>
-          <form className="flex gap-3 flex-wrap" onSubmit={event => { event.preventDefault(); void run('save_lot', { name: lotName }).then(result => { if (result) setLotName(''); }); }}>
-            <Input aria-label="Nombre del lote" placeholder="Nombre del lote" maxLength={100} required value={lotName} onChange={event => setLotName(event.target.value)} className="flex-1 min-w-40" />
-            <Button disabled={busy} type="submit"><Plus className="mr-2 h-4 w-4" />Registrar lote</Button>
-          </form>
-          <div className="flex flex-wrap gap-3 mt-4">{snapshot.lots?.map(lot => <Button key={lot.id} variant="outline" disabled={busy} onClick={() => void file(() => downloadLotPdf(lot.name, lot.code))}><QrCode className="mr-2 h-4 w-4" />{lot.name} · PDF</Button>)}</div>
-        </section>
-        <h2 className="font-bold text-xl mt-7 mb-3">Marcas de hoy</h2>
-        {!visibleEvents.length ? <p className="text-muted-foreground">Sin registros de asistencia hoy.</p> : <div className="attendance-table"><table><thead><tr><th>Empleado</th><th>Acción</th><th>Hora</th></tr></thead><tbody>
-          {visibleEvents.slice().reverse().map(event => <tr key={event.id}><td>{event.employee_snapshot?.name ?? employees.find(employee => employee.id === event.employee_id)?.name ?? 'Empleado dado de baja'}</td><td>{actionLabel(event.action)}</td><td>{attendanceTime(event.occurred_at)}</td></tr>)}
-        </tbody></table></div>}
       </TabsContent>
 
       <TabsContent value="employees">
@@ -426,7 +398,7 @@ export function AttendanceManagement({ state }: { state: ReturnType<typeof useAt
         {available === 0 && <p className="text-muted-foreground mb-5">{snapshot.role === 'owner' ? 'No quedan espacios disponibles. Compra la cantidad que necesites arriba.' : 'Solicita espacios al dueño de la empresa.'}</p>}
         <AttendanceEmployeesPanel company={state.company} companyName={snapshot.name} companyAddress={snapshot.company_data?.address ?? snapshot.company_address ?? ''} employees={employees} slots={slots} shifts={shifts} available={available} busy={busy} page={page} search={search} refresh={snapshot.now} onPage={setPage} onSearch={setSearch} onError={state.setError}
           onCreate={async draft => { const result = await run('save_employee', draft); if (result) setNotice('QaRd de asistencia activada en tu espacio.'); return Boolean(result); }}
-          onImport={openImport} onEdit={editEmployee} onMovements={showEmployeeMovements} onDeactivate={setDeactivate}
+          onImport={openImport} onEdit={editEmployee} onDeactivate={setDeactivate}
           onToggle={employee => void run('set_employee_enabled', { id: employee.id, enabled: employee.enabled === false })}
           onPrint={employee => { const printable = employees.filter(item => item.status === 'active'); const start = Math.max(0, printable.findIndex(item => item.id === employee.id)); const ids = [...printable.slice(start), ...printable.slice(0, start)].slice(0, 4).map(item => item.id); void file(() => downloadEmployeeCards(ids, { companyName: snapshot.name, companyAddress: snapshot.company_data?.address ?? snapshot.company_address ?? '' })); }} />
       </TabsContent>
@@ -502,31 +474,6 @@ export function AttendanceManagement({ state }: { state: ReturnType<typeof useAt
         {reportReady && (visibleMissing.length ? <div className="attendance-table"><table><thead><tr><th>Empleado</th><th>Fecha</th></tr></thead><tbody>{visibleMissing.map(item => <tr key={`${item.employeeId}-${item.date}`}><td>{item.name}</td><td>{item.date}</td></tr>)}</tbody></table></div> : <p className="text-muted-foreground">Sin faltas detectadas en días programados.</p>)}
       </TabsContent>
 
-      <TabsContent value="movements">
-        <h2 className="text-xl font-bold mb-1">Movimientos de asistencia</h2>
-        {scope.mode === 'employee' && <p className="text-sm text-muted-foreground mb-4">Empleado: {employees.find(item => item.id === scope.employeeId)?.name ?? 'Seleccionado'}</p>}
-        <AttendanceScopeFilter id="movimientos" employees={employees} value={scope} onChange={setScope} />
-        <div className="rounded-2xl border bg-card p-4">
-          <div className="flex items-center gap-2 font-semibold mb-3"><ListOrdered className="h-5 w-5" /> Movimientos de hoy</div>
-          {!visibleEvents.length ? <p className="text-sm text-muted-foreground text-center py-3">Sin movimientos con este filtro.</p> : <ul className="divide-y">
-            {visibleEvents.slice().reverse().map(event => {
-              const employeeForEvent = employees.find(employee => employee.id === event.employee_id);
-              const name = event.employee_snapshot?.name ?? employeeForEvent?.name ?? 'Empleado dado de baja';
-              const department = event.employee_snapshot?.department ?? employeeForEvent?.department ?? 'Sin departamento';
-              return <li key={event.id} className="py-3 flex justify-between gap-3 text-sm">
-                <div className="min-w-0">
-                  <div className="font-medium">{actionLabel(event.action)}</div>
-                  <div className="text-xs text-muted-foreground break-words">{name} · {department || 'Sin departamento'}</div>
-                </div>
-                <div className="text-right shrink-0">
-                  <div className="font-semibold whitespace-nowrap">{attendanceTime(event.occurred_at)}</div>
-                  <div className="text-xs text-muted-foreground">{formatHermosillo(event.occurred_at).split(',')[0]}</div>
-                </div>
-              </li>;
-            })}
-          </ul>}
-        </div>
-      </TabsContent>
     </Tabs>
 
     <Dialog open={companyOpen} onOpenChange={setCompanyOpen}>
