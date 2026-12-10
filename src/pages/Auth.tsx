@@ -19,7 +19,6 @@ import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/
 import { InputOTP, InputOTPGroup, InputOTPSlot } from "@/components/ui/input-otp";
 import UbicacionSelector, { UbicacionValue } from "@/components/UbicacionSelector";
 import { CLAVE_LENGTH, claveToPassword, esClaveUniversal, passwordVariants } from "@/lib/claveUniversal";
-import CoinChallenge from '@/components/CoinChallenge';
 import { getDeviceFingerprint, getDeviceName, getDeviceType } from "@/lib/deviceFingerprint";
 import {
   isEmailConflictError,
@@ -52,7 +51,6 @@ const Auth = () => {
   const [apodo, setApodo] = useState("");
   const [loading, setLoading] = useState(false);
   const [isLogin, setIsLogin] = useState(() => new URLSearchParams(window.location.search).get('mode') !== 'register');
-  const [coinVerified, setCoinVerified] = useState(false);
   // Todos se registran como cliente, upgrade a proveedor desde perfil
   const userType = 'cliente';
   const [showProviderRegistration, setShowProviderRegistration] = useState(false);
@@ -106,7 +104,6 @@ const Auth = () => {
 
   const handleAuth = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!coinVerified) return;
     console.log('🚀 handleAuth called!');
     console.log('📋 Form state:', { 
       isLogin, 
@@ -754,7 +751,6 @@ const Auth = () => {
             </CardDescription>
           </CardHeader>
           <CardContent>
-            {!coinVerified ? <CoinChallenge onVerified={() => setCoinVerified(true)} /> : (
             <form onSubmit={handleAuth} className="space-y-4">
               {!isLogin && (
                 <>
@@ -1037,7 +1033,6 @@ const Auth = () => {
                 )}
               </div>
             </form>
-            )}
           </CardContent>
         </Card>
         <Button
