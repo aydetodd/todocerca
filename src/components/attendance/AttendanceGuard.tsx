@@ -29,15 +29,8 @@ export default function AttendanceGuard({company,companyName,onRevoked}:{company
   if(busyRef.current||pending.current)return;const qr=raw.trim(),now=Date.now();if(!qr||(last.current.qr===qr&&now-last.current.at<3000))return;last.current={qr,at:now};setHolder('');
   const payload:Record<string,unknown>={qr,action:actionRef.current};
   if(actionRef.current==='presence'){const round=roundRef.current;if(!round){setFeedback({id:++id.current,text:'Elige la hora de revisión.',success:false});return;}Object.assign(payload,{shift_id:round.shift_id,scheduled_at:round.scheduled_at});}
-  if(actionRef.current==='remote'){const p=position.current;if(!p||now-p.at>30000){setFeedback({id:++id.current,text:'Remoto requiere ubicación GPS reciente. Revisa el permiso de ubicación.',success:false});beep(false);return;}Object.assign(payload,p,{gps_age_ms:now-p.at,lot:lot.current||null});}
   const request={key:crypto.randomUUID(),payload};pending.current=request;void perform(request);
- },[perform,beep,company]);
- useEffect(()=>{
-  if(action!=='remote'){position.current=null;return;}
-  if(!navigator.geolocation){setFeedback({id:++id.current,text:'GPS no disponible en este teléfono.',success:false});return;}
-  const watcher=navigator.geolocation.watchPosition(p=>{position.current={latitude:p.coords.latitude,longitude:p.coords.longitude,gps_accuracy:p.coords.accuracy,at:p.timestamp};},()=>{position.current=null;setFeedback({id:++id.current,text:'Permite la ubicación para registrar Remoto.',success:false});},{enableHighAccuracy:true,maximumAge:10000,timeout:15000});
-  return()=>navigator.geolocation.clearWatch(watcher);
- },[action]);
+ },[perform]);
  const [fence,setFence]=useState<{radius_m:number|null;distance_m:number|null}|null>(null);
  useEffect(()=>{
   if(!navigator.geolocation)return;let latest:GeolocationPosition|null=null;const send=()=>{const p=latest;void supabase.rpc('attendance_terminal_position' as never,{_company:company,_lat:p?.coords.latitude??null,_lng:p?.coords.longitude??null,_accuracy:p?.coords.accuracy??null} as never).then(({data})=>{if(alive.current)setFence((data as {radius_m:number|null;distance_m:number|null}|null)??null);});};

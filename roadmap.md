@@ -264,6 +264,9 @@
 - [x] Pantallas aisladas 390/1280px: reposo ajustable, cobertura 3/4, riesgo y siete botones, sin desbordamientos ni errores.
 - [ ] Comprobar guardado/escaneo desde la pantalla con cuenta real y cámara física: Supabase externo no permite sesión administrada; prueba aislada y comandos SQL no equivalen al recorrido autenticado.
 
+## Simplificación del lector y Jornada
+- [x] Quitar Remoto y lectura de lotes; retirar Movimientos y sus accesos en tarjetas; ocultar Campo · Testigo Virtual, Lotes de campo y Marcas de hoy, conservando geocerca, reportes, filtros e historial remoto anterior. 83 pruebas, compilación y revisión visual aislada móvil/escritorio correctas; cuenta real pendiente por sesión externa no disponible.
+
 ## Precio y promoción de asistencia
 - [x] Precio normal $150, oferta automática $75 del 8 al 31 diciembre 2026 (UTC-7), Stripe y acreditación compatibles con compras previas y código de pruebas.
 - [x] 19 pruebas de importes, fechas límite, compras previas y cupón aprobadas; función desplegada y permiso de acreditación exclusivo del servicio comprobado. Sin cargos.

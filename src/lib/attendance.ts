@@ -12,10 +12,10 @@ export const companySchema = z.object({
 }).strict();
 export type AttendanceCompanyData = z.infer<typeof companySchema>;
 export type AttendanceRole = 'owner' | 'executive_terminal' | 'supervisor' | 'guard_terminal';
-export type AttendanceAction = 'entry' | 'break' | 'return' | 'exit' | 'remote' | 'rest_start' | 'rest_end';
-export type EventAction = AttendanceAction | 'extra_exit' | 'remote_start' | 'remote_end';
-export const actions: { id: AttendanceAction; label: string }[] = [{ id:'entry',label:'Entrada' },{ id:'exit',label:'Salida' },{ id:'break',label:'Descanso' },{ id:'return',label:'Regreso' },{ id:'remote',label:'Remoto' },{ id:'rest_start',label:'Inicio de Reposo' },{ id:'rest_end',label:'Fin de Reposo' }];
-export const actionLabel = (value: string) => value === 'extra_exit' ? 'Salida extra' : value === 'remote_start' ? 'Inicio remoto' : value === 'remote_end' ? 'Fin remoto' : actions.find(a=>a.id===value)?.label ?? value;
+export type AttendanceAction = 'entry' | 'break' | 'return' | 'exit' | 'rest_start' | 'rest_end';
+export type EventAction = AttendanceAction | 'extra_exit' | 'remote' | 'remote_start' | 'remote_end';
+export const actions: { id: AttendanceAction; label: string }[] = [{ id:'entry',label:'Entrada' },{ id:'exit',label:'Salida' },{ id:'break',label:'Descanso' },{ id:'return',label:'Regreso' },{ id:'rest_start',label:'Inicio de Reposo' },{ id:'rest_end',label:'Fin de Reposo' }];
+export const actionLabel = (value: string) => value === 'extra_exit' ? 'Salida extra' : value === 'remote' ? 'Remoto' : value === 'remote_start' ? 'Inicio remoto' : value === 'remote_end' ? 'Fin remoto' : actions.find(a=>a.id===value)?.label ?? value;
 export const employeeSchema = z.object({
  name:z.string().trim().min(1,'Escribe el nombre completo').max(120),
  rfc:z.string().trim().toUpperCase().regex(/^[A-ZÑ&]{3,4}[0-9]{6}[A-Z0-9]{3}$/,'Ingresa un RFC válido de 12 o 13 caracteres'),
