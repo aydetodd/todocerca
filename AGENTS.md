@@ -44,3 +44,6 @@
 
 - Pages load with React.lazy (main.tsx and AppWrapper routes inside one Suspense); never import pages eagerly, because eager imports made the first download ~3.5 MB and slowed app opening.
 - Use AppLoading for boot, lazy-route and root-session waits so React never replaces the initial loading label with a blank screen. Every loading surface (the `#root` placeholder in index.html and AppLoading) shows the official TodoCerca icon on a solid white background, never colored text or a spinner; keep both markup blocks in sync.
+- Checkout/onboarding return URLs use supabase/functions/_shared/safeOrigin.ts (allowlisted origins, relative paths only) so callers cannot redirect payments to other sites.
+- Text inserted into HTML strings (Leaflet popups, print windows, SVG) goes through src/lib/html.ts escapeHtml/jsArg; CSV exports use src/lib/csvCell.ts to neutralize formulas.
+- Sensitive columns (profiles.consecutive_number, unidades_empresa.is_verified, cuentas_conectadas payout fields, contract acceptance) are guarded by sec_* triggers that ignore or reject direct app writes; server functions keep full access.
