@@ -28,6 +28,24 @@ serve(async (req) => {
     const fuente = String(body.fuente || "chofer");
     const onlyConsult = !!body.solo_consulta;
 
+    // Only a signed-in active driver may charge or consult a balance QR, and only for a unit of their company.
+    const jwt = (req.headers.get("Authorization") || "").replace("Bearer ", "");
+    const { data: authData } = jwt ? await admin.auth.getUser(jwt) : { data: { user: null } } as any;
+    const caller = authData?.user;
+    if (!caller) {
+      return new Response(JSON.stringify({ error: "No autorizado" }), { status: 401, headers: { ...corsHeaders, "Content-Type": "application/json" } });
+    }
+    const { data: chofer } = await admin.from("choferes_empresa").select("id, proveedor_id").eq("user_id", caller.id).eq("is_active", true).limit(1).maybeSingle();
+    if (!chofer) {
+      return new Response(JSON.stringify({ error: "Solo choferes activos pueden cobrar" }), { status: 403, headers: { ...corsHeaders, "Content-Type": "application/json" } });
+    }
+    if (!onlyConsult) {
+      if (!unidadId) throw new Error("Falta la unidad");
+      const { data: unidad } = await admin.from("unidades_empresa").select("id").eq("id", unidadId).eq("proveedor_id", chofer.proveedor_id).maybeSingle();
+      if (!unidad) throw new Error("La unidad no pertenece a tu empresa");
+      if (monto != null && (!Number.isFinite(monto) || monto > 500)) throw new Error("Monto inválido");
+    }
+
     if (!tokenOrFolio) throw new Error("Falta QR");
 
     // Resolver sub-QR por token o por folio_corto

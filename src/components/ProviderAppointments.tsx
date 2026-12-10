@@ -47,7 +47,7 @@ export function ProviderAppointments({ proveedorId }: ProviderAppointmentsProps)
           filter: `proveedor_id=eq.${proveedorId}`,
         },
         (payload) => {
-          console.log('Realtime citas payload:', payload);
+          
 
           if (payload.eventType === 'INSERT') {
             const newId = (payload as any).new?.id as string | undefined;

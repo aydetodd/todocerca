@@ -1,3 +1,4 @@
+import { safeOrigin, safePath } from "../_shared/safeOrigin.ts";
 import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
 import Stripe from "https://esm.sh/stripe@18.5.0";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.57.2";
@@ -143,10 +144,10 @@ serve(async (req) => {
         stripe_fee: 0,
       });
 
-      console.log(`[PURCHASE-TICKETS] Generated ${quantity} FREE ${validatedType} tickets for user ${user.email}`);
+      console.log(`[PURCHASE-TICKETS] Generated ${quantity} FREE ${validatedType} tickets for user ${user.id}`);
 
       // Return redirect URL directly (no Stripe checkout)
-      const origin = req.headers.get("origin") || "";
+      const origin = safeOrigin(req);
       return new Response(JSON.stringify({
         url: `${origin}/wallet/qr-boletos?purchase=success&qty=${quantity}`,
         free: true,
@@ -186,8 +187,8 @@ serve(async (req) => {
         },
       ],
       mode: "payment",
-      success_url: `${req.headers.get("origin")}/wallet/qr-boletos?purchase=success&qty=${quantity}`,
-      cancel_url: `${req.headers.get("origin")}/wallet/qr-boletos?purchase=cancelled`,
+      success_url: `${safeOrigin(req)}/wallet/qr-boletos?purchase=success&qty=${quantity}`,
+      cancel_url: `${safeOrigin(req)}/wallet/qr-boletos?purchase=cancelled`,
       metadata: {
         user_id: user.id,
         ticket_quantity: String(quantity),
@@ -198,7 +199,7 @@ serve(async (req) => {
       },
     });
 
-    console.log(`[PURCHASE-TICKETS] Session created for ${quantity} ${validatedType} tickets @ $${(unitPrice / 100).toFixed(2)}, user: ${user.email}`);
+    console.log(`[PURCHASE-TICKETS] Session created for ${quantity} ${validatedType} tickets @ $${(unitPrice / 100).toFixed(2)}, user: ${user.id}`);
 
     return new Response(JSON.stringify({ url: session.url }), {
       headers: { ...corsHeaders, "Content-Type": "application/json" },

@@ -42,12 +42,28 @@ serve(async (req) => {
 
     const { data: choferRecord } = await supabaseAdmin
       .from("choferes_empresa")
-      .select("id")
+      .select("id, proveedor_id")
       .eq("user_id", driver.id)
       .eq("is_active", true)
+      .limit(1)
       .maybeSingle();
 
-    if (choferRecord?.id && (!resolvedUnidadId || !resolvedRutaId)) {
+    // Only an active driver can validate employee passes, and only on their own company's units/routes.
+    if (!choferRecord?.id) {
+      return new Response(JSON.stringify({ valid: false, error_type: "unauthorized", message: "Solo choferes activos pueden validar" }), {
+        headers: { ...corsHeaders, "Content-Type": "application/json" }, status: 403,
+      });
+    }
+    if (resolvedUnidadId) {
+      const { data: u } = await supabaseAdmin.from("unidades_empresa").select("id").eq("id", resolvedUnidadId).eq("proveedor_id", choferRecord.proveedor_id).maybeSingle();
+      if (!u) resolvedUnidadId = null;
+    }
+    if (resolvedRutaId) {
+      const { data: r } = await supabaseAdmin.from("productos").select("id").eq("id", resolvedRutaId).eq("proveedor_id", choferRecord.proveedor_id).maybeSingle();
+      if (!r) resolvedRutaId = null;
+    }
+
+    if (!resolvedUnidadId || !resolvedRutaId) {
       const { data: asignacion } = await supabaseAdmin
         .from("asignaciones_chofer")
         .select("unidad_id, producto_id")
@@ -133,7 +149,7 @@ serve(async (req) => {
     // 4. Get employee info
     const { data: empleado } = await supabaseAdmin
       .from("empleados_empresa")
-      .select("id, nombre, numero_nomina, departamento, turno, is_active, empresa_id")
+      .select("id, nombre, numero_nomina, departamento, turno, is_active, empresa_id, user_id")
       .eq("id", qrEmpleado.empleado_id)
       .single();
 
@@ -145,6 +161,19 @@ serve(async (req) => {
       }), {
         headers: { ...corsHeaders, "Content-Type": "application/json" },
         status: 200,
+      });
+    }
+
+    // The company owner cannot ride as their own employee.
+    const { data: empresaOwner } = await supabaseAdmin.from("empresas_transporte").select("user_id").eq("id", empleado.empresa_id).maybeSingle();
+    if ((empleado as any).user_id && empresaOwner?.user_id === (empleado as any).user_id) {
+      return new Response(JSON.stringify({ valid: false, error_type: "invalid", message: "QR de empleado no válido" }), {
+        headers: { ...corsHeaders, "Content-Type": "application/json" }, status: 200,
+      });
+    }
+    if (!resolvedRutaId) {
+      return new Response(JSON.stringify({ valid: false, error_type: "wrong_scanner", message: "Selecciona tu ruta asignada antes de validar." }), {
+        headers: { ...corsHeaders, "Content-Type": "application/json" }, status: 200,
       });
     }
 
@@ -179,6 +208,7 @@ serve(async (req) => {
           .eq("empresa_id", empleado.empresa_id)
           .eq("concesionario_id", rutaInfo.proveedor_id)
           .eq("is_active", true)
+          .eq("estado", "aceptado")
           .maybeSingle();
 
         if (!contratoMatch) {
@@ -299,7 +329,7 @@ serve(async (req) => {
       .eq("id", empleado.empresa_id)
       .single();
 
-    console.log(`[VALIDAR-QR-EMPLEADO] Valid! Employee: ${empleado.nombre} Company: ${empresa?.nombre} Unit: ${resolvedUnidadId} Daily: ${dailyCount}`);
+    console.log(`[VALIDAR-QR-EMPLEADO] Valid! Employee: ${empleado.id} Unit: ${resolvedUnidadId} Daily: ${dailyCount}`);
 
     return new Response(JSON.stringify({
       valid: true,

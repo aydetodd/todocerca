@@ -42,7 +42,7 @@ serve(async (req) => {
 
     const { data: choferRecords } = await supabaseAdmin
       .from("choferes_empresa")
-      .select("id")
+      .select("id, proveedor_id")
       .eq("user_id", driver.id)
       .eq("is_active", true)
       .order("created_at", { ascending: false });
@@ -90,6 +90,16 @@ serve(async (req) => {
         resolvedUnidadId = resolvedUnidadId || asignacion.unidad_id || null;
         resolvedRutaId = resolvedRutaId || asignacion.producto_id || null;
       }
+    }
+
+    // The unit and route must belong to the driver's own company, whatever the request says.
+    if (resolvedUnidadId && resolvedRutaId) {
+      const provIds = (choferRecords || []).map((record: any) => record.proveedor_id).filter(Boolean);
+      const [{ data: uOk }, { data: rOk }] = await Promise.all([
+        supabaseAdmin.from("unidades_empresa").select("id").eq("id", resolvedUnidadId).in("proveedor_id", provIds).maybeSingle(),
+        supabaseAdmin.from("productos").select("id").eq("id", resolvedRutaId).in("proveedor_id", provIds).maybeSingle(),
+      ]);
+      if (!uOk || !rOk) { resolvedUnidadId = null; resolvedRutaId = null; }
     }
 
     if (!resolvedUnidadId || !resolvedRutaId) {

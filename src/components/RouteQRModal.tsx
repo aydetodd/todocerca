@@ -1,4 +1,5 @@
 import { openInternalComposer } from "@/lib/internalCompose";
+import { escapeHtml, jsArg } from '@/lib/html';
 import { useState } from 'react';
 import { QRCodeSVG } from 'qrcode.react';
 import { Button } from '@/components/ui/button';
@@ -47,11 +48,11 @@ export default function RouteQRModal({ routeName, inviteToken, triggerLabel = 'Q
     const svg = document.getElementById('route-qr-svg');
     if (!svg) return;
     w.document.write(`
-      <!DOCTYPE html><html><head><title>QR Ruta - ${routeName}</title>
+      <!DOCTYPE html><html><head><title>QR Ruta - ${escapeHtml(routeName)}</title>
       <style>body{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:100vh;margin:0;padding:40px;font-family:Arial}
       .c{text-align:center;border:4px solid #000;padding:40px;border-radius:20px}
       h1{font-size:32px;margin:0 0 16px}p{font-size:20px;color:#444;margin:16px 0 0}svg{width:380px;height:380px}</style>
-      </head><body><div class="c"><h1>${routeName}</h1>${svg.outerHTML}<p>Escanea para ver mi ruta en tiempo real</p></div></body></html>
+      </head><body><div class="c"><h1>${escapeHtml(routeName)}</h1>${svg.outerHTML}<p>Escanea para ver mi ruta en tiempo real</p></div></body></html>
     `);
     w.document.close();
     setTimeout(() => { w.print(); w.close(); }, 250);

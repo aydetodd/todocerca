@@ -1,3 +1,4 @@
+import { safeOrigin, safePath } from "../_shared/safeOrigin.ts";
 import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
 import Stripe from "https://esm.sh/stripe@18.5.0";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.57.2";
@@ -26,7 +27,7 @@ serve(async (req) => {
     const user = data.user;
     if (!user?.email) throw new Error("User not authenticated or email not available");
 
-    console.log("[CREATE-CHECKOUT] User authenticated:", user.email);
+    console.log("[CREATE-CHECKOUT] User authenticated:", user.id);
 
     // Get optional coupon code and priceId from request body
     const { couponCode, priceId, planType } = await req.json().catch(() => ({}));
@@ -71,8 +72,8 @@ serve(async (req) => {
         },
       ],
       mode: "subscription",
-      success_url: `${req.headers.get("origin")}/dashboard?subscription=success`,
-      cancel_url: `${req.headers.get("origin")}/dashboard?subscription=cancelled`,
+      success_url: `${safeOrigin(req)}/dashboard?subscription=success`,
+      cancel_url: `${safeOrigin(req)}/dashboard?subscription=cancelled`,
       metadata: {
         plan_type: planType || 'basico',
         user_id: user.id,

@@ -61,7 +61,7 @@ Deno.serve(async (req) => {
     const normalizedPhone = phone.replace(/\+/g, '').replace(/\s/g, '')
     const emailPattern = `%${normalizedPhone}%`
 
-    console.log(`Looking for ghost user with phone: ${normalizedPhone}`)
+    console.log('Looking for ghost user')
 
     // Buscar usuarios en auth.users con ese email pattern
     const { data: authUsers, error: listError } = await supabaseClient.auth.admin.listUsers()
@@ -96,7 +96,7 @@ Deno.serve(async (req) => {
 
       // Si es usuario fantasma (sin perfil), eliminarlo
       if (!profile) {
-        console.log(`Deleting ghost user: ${authUser.id} (${authUser.email})`)
+        console.log(`Deleting ghost user: ${authUser.id}`)
         
         // Limpiar cualquier dato residual
         await supabaseClient.from('clientes').delete().eq('user_id', authUser.id)
@@ -119,7 +119,7 @@ Deno.serve(async (req) => {
           deletedUsers.push(authUser.email || authUser.id)
         }
       } else {
-        console.log(`User ${authUser.email} has a profile, not a ghost user`)
+        console.log(`User ${authUser.id} has a profile, not a ghost user`)
       }
     }
 

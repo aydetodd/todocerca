@@ -86,6 +86,7 @@ serve(async (req) => {
       }
     }
 
+    const sesionPropia = !!targetUserId;
     // Reenvío después de cerrar sesión temporal en el registro
     if (!targetUserId) {
       if (!requestedUserId) return json({ error: "No se pudo identificar tu registro." }, 400);
@@ -129,12 +130,15 @@ serve(async (req) => {
 
     const code = generarCodigo6();
 
-    await supabase
-      .from("device_verification_codes")
-      .update({ used: true })
-      .eq("user_id", targetUserId)
-      .eq("device_fingerprint", "registro_email")
-      .eq("used", false);
+    // Only a signed-in owner can retire earlier codes; an anonymous resend must not cancel a code the person already has.
+    if (sesionPropia) {
+      await supabase
+        .from("device_verification_codes")
+        .update({ used: true })
+        .eq("user_id", targetUserId)
+        .eq("device_fingerprint", "registro_email")
+        .eq("used", false);
+    }
 
     const { error: insertErr } = await supabase
       .from("device_verification_codes")

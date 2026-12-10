@@ -2,6 +2,9 @@ import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
 import Stripe from "https://esm.sh/stripe@18.5.0";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.57.2";
 
+const SLOT_PRICE_ID = "price_1U7oz7GyH05pxWZzKuy89YQK";
+const SLOT_COUPON_ID = "EVENTOS100";
+
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
@@ -39,7 +42,7 @@ serve(async (req) => {
       apiVersion: "2025-08-27.basil",
     });
 
-    const session = await stripe.checkout.sessions.retrieve(sessionId);
+    const session = await stripe.checkout.sessions.retrieve(sessionId, { expand: ["line_items", "total_details.breakdown"] });
     if (session.metadata?.tipo !== "slot_evento") return json({ error: "Sesión no corresponde a slots" }, 400);
     if (session.metadata?.user_id !== user.id) return json({ error: "Esta sesión no te pertenece" }, 403);
     if (session.status !== "complete") return json({ error: "El pago no se completó" }, 400);
@@ -50,6 +53,23 @@ serve(async (req) => {
     const lugarId = session.metadata?.lugar_id;
     const cantidad = Math.floor(Number(session.metadata?.cantidad || "0"));
     if (!lugarId || cantidad < 1) return json({ error: "Sesión sin datos de slots" }, 400);
+    // Confirm with Stripe's own line items (not metadata) that the slots were bought at the official price.
+    const items = session.line_items?.data ?? [];
+    const slotItem = items.length === 1 ? items[0] : null;
+    if (!slotItem || slotItem.price?.id !== SLOT_PRICE_ID || slotItem.quantity !== cantidad || session.mode !== "payment") {
+      return json({ error: "La compra no coincide con los slots" }, 400);
+    }
+    const discounts = session.total_details?.breakdown?.discounts ?? [];
+    if (discounts.some((d: any) => d.discount?.coupon?.id !== SLOT_COUPON_ID)) {
+      return json({ error: "Descuento no autorizado" }, 400);
+    }
+    if (session.payment_status === "no_payment_required" && (session.amount_total ?? 0) !== 0) {
+      return json({ error: "El pago no fue confirmado" }, 400);
+    }
+    // Only the venue owner can receive slots for it.
+    const { data: lugarOwner } = await createClient(Deno.env.get("SUPABASE_URL") ?? "", Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "")
+      .from("ev_lugares").select("owner_id").eq("id", lugarId).maybeSingle();
+    if (!lugarOwner || lugarOwner.owner_id !== user.id) return json({ error: "Este lugar no te pertenece" }, 403);
 
     const service = createClient(
       Deno.env.get("SUPABASE_URL") ?? "",
@@ -92,6 +112,6 @@ serve(async (req) => {
     return json({ ok: true, creados: cantidad });
   } catch (error) {
     console.error("[VERIFY-SLOT] Error:", error);
-    return json({ error: error instanceof Error ? error.message : String(error) }, 500);
+    return json({ error: "No se pudo verificar el pago" }, 500);
   }
 });

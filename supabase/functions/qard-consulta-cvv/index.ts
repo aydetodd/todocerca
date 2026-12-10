@@ -74,7 +74,8 @@ Deno.serve(async (req) => {
       return json({ terminacion, movimientos: movs ?? [] });
     }
 
-    // bloquear
+    // bloquear: only the card's owner can turn it off.
+    if (!esMia) return json({ error: "Solo el titular puede bloquear esta QaRd desde su cuenta" }, 403);
     if (sub.estado === "cancelada") return json({ error: "Esta QaRd ya está cancelada" }, 400);
     if (sub.estado !== "apagada") {
       await admin.from("qard_sub_qr").update({ estado: "apagada", updated_at: new Date().toISOString() }).eq("id", sub.id);

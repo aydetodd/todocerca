@@ -1,3 +1,4 @@
+import { safeOrigin, safePath } from "../_shared/safeOrigin.ts";
 import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
 import Stripe from "https://esm.sh/stripe@14.21.0";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.0";
@@ -60,8 +61,8 @@ serve(async (req) => {
         },
       ],
       mode: 'subscription',
-      success_url: `${req.headers.get('origin')}/tracking-gps?success=true&devices=${quantity}`,
-      cancel_url: `${req.headers.get('origin')}/tracking-gps?cancelled=true`,
+      success_url: `${safeOrigin(req)}/tracking-gps?success=true&devices=${quantity}`,
+      cancel_url: `${safeOrigin(req)}/tracking-gps?cancelled=true`,
       metadata: {
         user_id: user.id,
         product_type: 'additional_tracking_devices',

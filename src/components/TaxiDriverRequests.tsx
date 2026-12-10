@@ -139,7 +139,7 @@ export default function TaxiDriverRequests() {
             filter: `driver_id=eq.${driverId}`
           },
           (payload) => {
-            console.log('🔔 Nueva solicitud de taxi recibida:', payload);
+            
             // Resetear estado de silenciado para nuevas solicitudes
             setAlertMuted(false);
             // Iniciar loop de sonido continuo en INSERT
@@ -160,7 +160,6 @@ export default function TaxiDriverRequests() {
             filter: `driver_id=eq.${driverId}`
           },
           (payload) => {
-            console.log('📝 Actualización de solicitud de taxi:', payload);
             fetchRequests();
           }
         )

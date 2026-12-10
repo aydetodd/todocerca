@@ -23,7 +23,8 @@ type Codigo = {
 const generarCodigo = () => {
   const abc = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
   let s = "";
-  for (let i = 0; i < 6; i++) s += abc[Math.floor(Math.random() * abc.length)];
+  const rnd = crypto.getRandomValues(new Uint32Array(10));
+  for (let i = 0; i < 10; i++) s += abc[rnd[i] % abc.length];
   return `TODO-${s}`;
 };
 

@@ -47,7 +47,7 @@ serve(async (req) => {
       throw new Error('No se encontró el número de teléfono en tu perfil');
     }
 
-    console.log('User profile phone:', profile.telefono);
+    
 
     // Verificar que la invitación existe y es válida
     const { data: invitation, error: inviteError } = await supabaseClient
@@ -69,7 +69,7 @@ serve(async (req) => {
     const userPhone = normalizePhone(profile.telefono);
     const invitePhone = normalizePhone(invitation.phone_number);
 
-    console.log('Comparing phones:', { userPhone, invitePhone });
+    
 
     if (userPhone !== invitePhone) {
       throw new Error('Esta invitación no corresponde a tu número de teléfono');

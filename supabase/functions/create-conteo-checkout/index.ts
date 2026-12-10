@@ -1,3 +1,4 @@
+import { safeOrigin, safePath } from "../_shared/safeOrigin.ts";
 import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
 import Stripe from "https://esm.sh/stripe@18.5.0";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.57.2";
@@ -38,7 +39,7 @@ serve(async (req) => {
 
     const body = await req.json().catch(() => ({}));
     const unit_id: string | undefined = body?.unit_id;
-    const returnTo: string | undefined = body?.returnTo;
+    const returnTo: string = safePath(body?.returnTo, '/panel-concesionario');
     if (!unit_id || typeof unit_id !== 'string') {
       throw new Error('unit_id requerido');
     }
@@ -81,8 +82,8 @@ serve(async (req) => {
       customer_email: customerId ? undefined : user.email,
       line_items: [{ price: CONTEO_PRICE_ID, quantity: 1 }],
       mode: 'subscription',
-      success_url: `${req.headers.get('origin')}${returnTo || '/panel-concesionario'}${(returnTo || '').includes('?') ? '&' : '?'}conteo_success=true&unit_id=${unit_id}`,
-      cancel_url: `${req.headers.get('origin')}${returnTo || '/panel-concesionario'}${(returnTo || '').includes('?') ? '&' : '?'}conteo_cancelled=true`,
+      success_url: `${safeOrigin(req)}${returnTo || '/panel-concesionario'}${(returnTo || '').includes('?') ? '&' : '?'}conteo_success=true&unit_id=${unit_id}`,
+      cancel_url: `${safeOrigin(req)}${returnTo || '/panel-concesionario'}${(returnTo || '').includes('?') ? '&' : '?'}conteo_cancelled=true`,
       metadata: {
         user_id: user.id,
         product_type: 'conteo_inteligente',

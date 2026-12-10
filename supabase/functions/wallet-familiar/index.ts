@@ -1,3 +1,4 @@
+import { safeOrigin, safePath } from "../_shared/safeOrigin.ts";
 // Wallet Familiar QR — operaciones del titular
 // Acciones: ensure_wallet, recargar (Stripe checkout), crear_sub_qr, asignar_saldo, cancelar_sub_qr
 import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
@@ -15,7 +16,8 @@ function genFolio(): string {
   // TC-XXXX-XX  (8 chars alfanuméricos sin confusos)
   const alphabet = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
   let s = "";
-  for (let i = 0; i < 8; i++) s += alphabet[Math.floor(Math.random() * alphabet.length)];
+  const rnd = crypto.getRandomValues(new Uint32Array(8));
+  for (let i = 0; i < 8; i++) s += alphabet[rnd[i] % alphabet.length];
   return `TC-${s.slice(0, 4)}-${s.slice(4, 8)}`;
 }
 
@@ -92,8 +94,8 @@ serve(async (req) => {
           quantity: 1,
         }],
         mode: "payment",
-        success_url: `${req.headers.get("origin")}/wallet/familiar?recarga=success&monto=${monto}`,
-        cancel_url: `${req.headers.get("origin")}/wallet/familiar?recarga=cancelled`,
+        success_url: `${safeOrigin(req)}/wallet/familiar?recarga=success&monto=${monto}`,
+        cancel_url: `${safeOrigin(req)}/wallet/familiar?recarga=cancelled`,
         metadata: {
           type: "wallet_recarga",
           user_id: user.id,

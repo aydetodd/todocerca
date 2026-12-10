@@ -1,3 +1,4 @@
+import { safeOrigin, safePath } from "../_shared/safeOrigin.ts";
 import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
 import Stripe from "https://esm.sh/stripe@18.5.0";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.57.2";
@@ -47,7 +48,7 @@ serve(async (req) => {
     if (userError) throw new Error(`Authentication error: ${userError.message}`);
     const user = userData.user;
     if (!user?.email) throw new Error("User not authenticated or email not available");
-    logStep("User authenticated", { email: user.email });
+    logStep("User authenticated", { userId: user.id });
 
     const { action, transportType, uiTransportType, returnTo, quantity: qtyRaw } = await req.json().catch(() => ({ action: 'add', transportType: 'privada', uiTransportType: 'privado' }));
     const routeType = transportType || 'privada';
@@ -66,8 +67,8 @@ serve(async (req) => {
       logStep("Creating checkout session for new unit");
 
       // Build success/cancel URLs — allow returnTo override (e.g., /panel-concesionario)
-      const origin = req.headers.get("origin");
-      const basePath = returnTo || `/mis-rutas?tipo=${uiTransportType || 'privado'}`;
+      const origin = safeOrigin(req);
+      const basePath = safePath(returnTo, `/mis-rutas?tipo=${encodeURIComponent(uiTransportType || 'privado')}`);
       const separator = basePath.includes('?') ? '&' : '?';
       const successUrl = `${origin}${basePath}${separator}private_route=success`;
       const cancelUrl = `${origin}${basePath}${separator}private_route=cancelled`;

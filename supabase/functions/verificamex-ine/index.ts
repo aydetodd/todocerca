@@ -346,6 +346,19 @@ serve(async (req) => {
     const reverso = normalizarImagen(body?.reverso ?? body?.reverse ?? "");
     if (!frente || !reverso) return json({ error: "Necesitamos la foto del frente y del reverso de tu INE." }, 400);
 
+    // Accept only real JPEG, PNG or WebP photos (checked by their first bytes, not the declared type).
+    const esImagen = (b: string) => {
+      const h = bytesDeBase64(base64Puro(b)).slice(0, 12);
+      const jpg = h[0] === 0xff && h[1] === 0xd8 && h[2] === 0xff;
+      const png = h[0] === 0x89 && h[1] === 0x50 && h[2] === 0x4e && h[3] === 0x47;
+      const webp = h[0] === 0x52 && h[1] === 0x49 && h[2] === 0x46 && h[3] === 0x46 && h[8] === 0x57 && h[9] === 0x45 && h[10] === 0x42 && h[11] === 0x50;
+      return jpg ? "image/jpeg" : png ? "image/png" : webp ? "image/webp" : null;
+    };
+    try {
+      if (!esImagen(frente) || !esImagen(reverso)) return json({ error: "Sube una foto de tu INE en formato JPG, PNG o WebP." }, 400);
+    } catch {
+      return json({ error: "Sube una foto de tu INE en formato JPG, PNG o WebP." }, 400);
+    }
     const peso = (b: string) => Math.floor((base64Puro(b).length * 3) / 4);
     for (const [nombre, img] of [["frente", frente], ["reverso", reverso]] as const) {
       const kb = peso(img) / 1024;
@@ -387,7 +400,7 @@ serve(async (req) => {
       const subir = async (nombre: string, b64: string) => {
         const ruta = `${userId}/${sello}-${nombre}.jpg`;
         const { error } = await admin.storage.from("ine-documentos")
-          .upload(ruta, bytesDeBase64(base64Puro(b64)), { contentType: "image/jpeg", upsert: true });
+          .upload(ruta, bytesDeBase64(base64Puro(b64)), { contentType: esImagen(b64) ?? "image/jpeg", upsert: true });
         return error ? null : ruta;
       };
       urlFrente = await subir("frente", frente);

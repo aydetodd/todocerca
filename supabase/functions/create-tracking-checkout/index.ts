@@ -1,3 +1,4 @@
+import { safeOrigin, safePath } from "../_shared/safeOrigin.ts";
 import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
 import Stripe from "https://esm.sh/stripe@18.5.0";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.57.2";
@@ -36,7 +37,7 @@ serve(async (req) => {
       throw new Error('Usuario no autenticado');
     }
 
-    logStep("Usuario autenticado", { email: user.email });
+    logStep("Usuario autenticado", { userId: user.id });
 
     const stripe = new Stripe(Deno.env.get('STRIPE_SECRET_KEY') || '', {
       apiVersion: '2025-08-27.basil',
@@ -68,8 +69,8 @@ serve(async (req) => {
         },
       ],
       mode: 'subscription',
-      success_url: `${req.headers.get('origin')}/tracking-gps?success=true`,
-      cancel_url: `${req.headers.get('origin')}/tracking-gps?cancelled=true`,
+      success_url: `${safeOrigin(req)}/tracking-gps?success=true`,
+      cancel_url: `${safeOrigin(req)}/tracking-gps?cancelled=true`,
       metadata: {
         user_id: user.id,
         product_type: 'tracking_gps'

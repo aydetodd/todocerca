@@ -1,0 +1,1 @@
+REVOKE EXECUTE ON FUNCTION public.sec_asignacion_guard(), public.sec_contrato_guard(), public.sec_ev_evento_slot(), public.sec_route_token_revoke(), public.sec_profiles_lock_number(), public.sec_unidad_verified_lock(), public.sec_ev_pases_no_client_insert(), public.sec_cuenta_conectada_lock() FROM PUBLIC, anon, authenticated;

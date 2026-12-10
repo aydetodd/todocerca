@@ -88,7 +88,6 @@ export const useGlobalNotifications = () => {
               filter: `proveedor_id=eq.${proveedor.id}`,
             },
             (payload) => {
-              console.log('🛒 [GlobalNotifications] Nuevo pedido recibido:', payload);
               playOrderSound();
               toastRef.current({
                 title: "🛒 ¡Nuevo Apartado!",
@@ -115,7 +114,6 @@ export const useGlobalNotifications = () => {
               filter: `proveedor_id=eq.${proveedor.id}`,
             },
             (payload) => {
-              console.log('📅 [GlobalNotifications] Nueva cita recibida:', payload);
               playAppointmentSound();
               toastRef.current({
                 title: "📅 ¡Nueva Cita!",
@@ -153,7 +151,6 @@ export const useGlobalNotifications = () => {
               filter: `driver_id=eq.${user.id}`,
             },
             (payload) => {
-              console.log('🚕 [GlobalNotifications] Nueva solicitud de taxi:', payload);
               startTaxiAlertLoop();
               toastRef.current({
                 title: "🚕 ¡Solicitud de Viaje!",

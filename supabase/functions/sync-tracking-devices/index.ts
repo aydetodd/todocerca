@@ -34,7 +34,7 @@ serve(async (req) => {
       throw new Error('Usuario no autenticado');
     }
 
-    logStep("User authenticated", { email: user.email });
+    logStep("User authenticated", { userId: user.id });
 
     const stripe = new Stripe(Deno.env.get('STRIPE_SECRET_KEY') || '', {
       apiVersion: '2023-10-16',

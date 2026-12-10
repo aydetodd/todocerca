@@ -120,7 +120,7 @@ serve(async (req) => {
       if (existingOwner && existingOwner !== user.id) {
         return json({ error: "Ese correo ya pertenece a otra cuenta. Usa otro correo." }, 400);
       }
-      const token = String(Math.floor(100000 + Math.random() * 900000));
+      const token = String(100000 + (crypto.getRandomValues(new Uint32Array(1))[0] % 900000));
       const { error: insErr } = await admin.from("email_verification_tokens").insert({
         user_id: user.id,
         email,
@@ -133,11 +133,7 @@ serve(async (req) => {
         "Código para verificar tu correo — QaRd",
         plantilla("Código para verificar tu correo", `<p style="font-size:34px;font-weight:800;letter-spacing:4px;margin:8px 0">${token}</p><p style="color:#666">Vence en 7 días.</p>`),
       );
-      await admin.from("messages").insert({
-        sender_id: CANAL_OFICIAL,
-        receiver_id: user.id,
-        message: `Código de verificación de tu correo (${email}): ${token}. Vence en 7 días.`,
-      });
+      // The code travels only by email; showing it in the app would let anyone "verify" an address they do not own.
       return json({ success: true, correo: enviado });
     }
 

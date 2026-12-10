@@ -101,7 +101,7 @@ export default function PassengerActiveTrip() {
             filter: `passenger_id=eq.${passengerId}`
           },
           (payload) => {
-            console.log('📝 Actualización de viaje para pasajero:', payload);
+            
             const newData = payload.new as any;
             
             if (newData.status === 'completed') {

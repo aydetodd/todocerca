@@ -1,3 +1,4 @@
+import { csvCell } from '@/lib/csvCell';
 import { openInternalComposer } from "@/lib/internalCompose";
 import { useEffect, useState } from 'react';
 import { supabase } from '@/integrations/supabase/client';
@@ -108,7 +109,7 @@ export const OrdersManagement = ({ proveedorId, proveedorNombre }: OrdersManagem
         },
         (payload) => {
           // Nuevo pedido recibido - reproducir alerta
-          console.log('🔔 Nuevo pedido recibido:', payload);
+          
           playOrderSound();
           toast({
             title: '🛒 ¡Nuevo Pedido!',
@@ -333,7 +334,7 @@ export const OrdersManagement = ({ proveedorId, proveedorNombre }: OrdersManagem
         order.entregado ? 'Sí' : 'No',
         order.items_pedido.map(item => `${item.cantidad}x ${item.productos.nombre}`).join('; ')
       ])
-    ].map(row => row.join(',')).join('\n');
+    ].map(row => row.map(csvCell).join(',')).join('\n');
 
     const blob = new Blob(['\uFEFF' + csvContent], { type: 'text/csv;charset=utf-8;' });
     const link = document.createElement('a');

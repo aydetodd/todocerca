@@ -151,6 +151,7 @@ export type Database = {
           pin_hash: string
           updated_at: string
           user_id: string
+          verificado_hasta: string | null
         }
         ComputedFields: never
         Insert: {
@@ -160,6 +161,7 @@ export type Database = {
           pin_hash: string
           updated_at?: string
           user_id: string
+          verificado_hasta?: string | null
         }
         Update: {
           bloqueado_hasta?: string | null
@@ -168,6 +170,7 @@ export type Database = {
           pin_hash?: string
           updated_at?: string
           user_id?: string
+          verificado_hasta?: string | null
         }
         Relationships: []
       }
@@ -10406,6 +10409,7 @@ export type Database = {
         }
         Returns: string[]
       }
+      sec_is_client: { Args: Record<PropertyKey, never>; Returns: boolean }
       set_tipo_proveedor: { Args: { _tipo: string }; Returns: undefined }
       terminal_accept: { Args: { _id: string }; Returns: undefined }
       terminal_accept_invite: { Args: { _token: string }; Returns: undefined }

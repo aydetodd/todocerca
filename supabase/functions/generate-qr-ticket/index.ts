@@ -58,6 +58,16 @@ serve(async (req) => {
       throw new Error("Has alcanzado el límite de 20 QR por día.");
     }
 
+    // Reserve one ticket first; the compare-and-set prevents double spending on concurrent requests.
+    const { data: reserved } = await supabaseAdmin
+      .from("cuentas_boletos")
+      .update({ ticket_count: account.ticket_count - 1 })
+      .eq("user_id", user.id)
+      .eq("ticket_count", account.ticket_count)
+      .gt("ticket_count", 0)
+      .select("user_id");
+    if (!reserved || reserved.length !== 1) throw new Error("Intenta de nuevo.");
+
     // Generate unique token
     const token_qr = crypto.randomUUID();
 
@@ -76,19 +86,8 @@ serve(async (req) => {
 
     if (insertError) {
       console.error("[GENERATE-QR] Insert error:", insertError);
+      await supabaseAdmin.from("cuentas_boletos").update({ ticket_count: account.ticket_count }).eq("user_id", user.id).eq("ticket_count", account.ticket_count - 1);
       throw new Error("Error al generar QR boleto");
-    }
-
-    // Decrement ticket_count by 1 (total_usado only increments on validation, not generation)
-    const { error: updateError } = await supabaseAdmin
-      .from("cuentas_boletos")
-      .update({ 
-        ticket_count: account.ticket_count - 1,
-      })
-      .eq("user_id", user.id);
-
-    if (updateError) {
-      console.error("[GENERATE-QR] Update balance error:", updateError);
     }
 
     // Log movement

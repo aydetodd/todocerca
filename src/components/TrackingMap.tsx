@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { escapeHtml, jsArg } from '@/lib/html';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 import { MemberLocation } from '@/hooks/useTrackingLocations';
@@ -131,7 +132,7 @@ const TrackingMap = ({
       const popupContent = `
         <div style="font-family: system-ui; min-width: 150px;">
           <strong style="font-size: 16px; color: ${iconColor};">
-            ${loc.member?.nickname || 'Miembro'}
+            ${escapeHtml(loc.member?.nickname || 'Miembro')}
           </strong>
           ${isOwner ? '<div style="font-size: 11px; color: #ea580c;">👑 Dueño del Grupo</div>' : ''}
           <div style="margin-top: 8px; font-size: 12px; color: #666;">
@@ -263,14 +264,14 @@ const TrackingMap = ({
       const popupContent = `
         <div style="font-family: system-ui; min-width: 180px;">
           <strong style="font-size: 16px; color: ${iconColor};">
-            📡 ${tracker.name}
+            📡 ${escapeHtml(tracker.name)}
           </strong>
           <div style="font-size: 11px; color: ${online ? '#22c55e' : '#6b7280'}; margin-top: 2px;">
             ${online ? '🟢 En línea' : '⚫ Offline'}
           </div>
           <div style="margin-top: 8px; font-size: 12px; color: #666;">
-            <div><strong>IMEI:</strong> ${tracker.imei}</div>
-            <div><strong>Modelo:</strong> ${tracker.model || 'GPS'}</div>
+            <div><strong>IMEI:</strong> ${escapeHtml(tracker.imei)}</div>
+            <div><strong>Modelo:</strong> ${escapeHtml(tracker.model || 'GPS')}</div>
             ${tracker.speed !== undefined ? `<div><strong>Velocidad:</strong> ${tracker.speed.toFixed(0)} km/h</div>` : ''}
             ${tracker.battery_level !== null ? `<div><strong>Batería:</strong> ${tracker.battery_level}%</div>` : ''}
             <div style="margin-top: 4px; font-size: 11px; color: #888;">

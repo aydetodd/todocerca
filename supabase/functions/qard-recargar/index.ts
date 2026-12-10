@@ -1,3 +1,4 @@
+import { safeOrigin, safePath } from "../_shared/safeOrigin.ts";
 // QaRd — Stripe Checkout; comisión $15 y activación principal $150 pendiente.
 import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
 import Stripe from "https://esm.sh/stripe@18.5.0";
@@ -80,8 +81,8 @@ serve(async (req) => {
       }],
       mode: "payment",
       allow_promotion_codes: false,
-      success_url: `${req.headers.get("origin")}/qard?recarga=success&monto=${monto}`,
-      cancel_url: `${req.headers.get("origin")}/qard?recarga=cancelled`,
+      success_url: `${safeOrigin(req)}/qard?recarga=success&monto=${monto}`,
+      cancel_url: `${safeOrigin(req)}/qard?recarga=cancelled`,
       metadata: {
         type: "qard_recarga",
         user_id: user.id,

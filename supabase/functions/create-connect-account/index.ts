@@ -1,3 +1,4 @@
+import { safeOrigin, safePath } from "../_shared/safeOrigin.ts";
 import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
 import Stripe from "https://esm.sh/stripe@18.5.0";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.57.2";
@@ -173,8 +174,8 @@ serve(async (req) => {
     // Create onboarding link with Spanish locale
     const accountLink = await stripe.accountLinks.create({
       account: accountId,
-      refresh_url: `${req.headers.get("origin")}/panel-concesionario?stripe=refresh`,
-      return_url: `${req.headers.get("origin")}/panel-concesionario?stripe=success`,
+      refresh_url: `${safeOrigin(req)}/panel-concesionario?stripe=refresh`,
+      return_url: `${safeOrigin(req)}/panel-concesionario?stripe=success`,
       type: "account_onboarding",
       collection_options: {
         fields: "eventually_due",

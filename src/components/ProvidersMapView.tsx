@@ -1,4 +1,5 @@
 import { openInternalComposer } from "@/lib/internalCompose";
+import { escapeHtml, jsArg } from '@/lib/html';
 import { bonoPorCat } from '@/lib/qardBonos';
 import React, { useEffect, useRef, useState } from 'react';
 import L from 'leaflet';
@@ -28,7 +29,7 @@ L.Icon.Default.mergeOptions({
 
 const sellosHtml = (cats?: string[]) => (cats ?? []).map(c => {
   const b = bonoPorCat(c); if (!b) return '';
-  return `<span class="sello-bono">${b.emoji} Acepta ${b.nombre}</span>`;
+  return `<span class="sello-bono">${escapeHtml(b.emoji)} Acepta ${escapeHtml(b.nombre)}</span>`;
 }).join('');
 
 interface Provider {
@@ -120,7 +121,7 @@ const createBusIcon = (routeName: string, rotation: number = 0, routeType?: stri
       <circle cx="22.5" cy="6.5" r="1.3" fill="#FFFF99" stroke="#666" stroke-width="0.4"/>
       <rect x="11.5" y="51" width="3" height="1.8" rx="0.5" fill="#FF4444" stroke="#333" stroke-width="0.3"/>
       <rect x="21.5" y="51" width="3" height="1.8" rx="0.5" fill="#FF4444" stroke="#333" stroke-width="0.3"/>
-      ${carLabel ? `<text x="18" y="34" font-family="Arial, sans-serif" font-size="6" font-weight="700" fill="#111827" text-anchor="middle">${carLabel}</text>` : ''}
+      ${carLabel ? `<text x="18" y="34" font-family="Arial, sans-serif" font-size="6" font-weight="700" fill="#111827" text-anchor="middle">${escapeHtml(carLabel)}</text>` : ''}
     </svg>
   `;
     return L.divIcon({
@@ -182,7 +183,7 @@ const createBusIcon = (routeName: string, rotation: number = 0, routeType?: stri
       <rect x="23" y="70" width="3" height="2" rx="0.5" fill="#FF4444" stroke="#333" stroke-width="0.3"/>
       
       <!-- Route name on roof -->
-      ${routeName ? `<text x="18" y="42" font-family="Arial, sans-serif" font-size="7" font-weight="700" fill="${fill === '#FFFFFF' ? '#111827' : '#FFFFFF'}" text-anchor="middle">${routeName}</text>` : ''}
+      ${routeName ? `<text x="18" y="42" font-family="Arial, sans-serif" font-size="7" font-weight="700" fill="${fill === '#FFFFFF' ? '#111827' : '#FFFFFF'}" text-anchor="middle">${escapeHtml(routeName)}</text>` : ''}
     </svg>
   `;
 
@@ -588,7 +589,7 @@ function ProvidersMap({ providers, onOpenChat, vehicleFilter = 'all', routeOverl
               (producto) => `
         <div style="display:flex;align-items:center;gap:6px;padding:6px 0;">
           <span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:#22c55e;flex-shrink:0;"></span>
-          <span style="font-weight:700;font-size:0.95rem;color:#fafafa;">${producto.nombre}</span>
+          <span style="font-weight:700;font-size:0.95rem;color:#fafafa;">${escapeHtml(producto.nombre)}</span>
         </div>
       `
             )
@@ -597,7 +598,7 @@ function ProvidersMap({ providers, onOpenChat, vehicleFilter = 'all', routeOverl
             .map(
               (producto, idx) => `
         <div style="display: flex; justify-content: space-between; align-items: center; padding: 4px 0; border-bottom: 1px solid #e5e7eb;">
-          <span style="font-size: 0.875rem;">${producto.nombre}</span>
+          <span style="font-size: 0.875rem;">${escapeHtml(producto.nombre)}</span>
           <button onclick="window.showProductDetails('${provider.id}', ${idx})" style="color: #3b82f6; font-size: 0.75rem; text-decoration: underline; background: none; border: none; cursor: pointer;">Ver más...</button>
         </div>
       `
@@ -634,29 +635,29 @@ function ProvidersMap({ providers, onOpenChat, vehicleFilter = 'all', routeOverl
         ? `
         <div style="padding: 12px; min-width: 250px; position: relative;">
           ${providerFavBtn}
-          <h3 style="font-weight: 600; font-size: 1.125rem; margin-bottom: 8px; padding-right: 30px;">${provider.business_name}</h3>
+          <h3 style="font-weight: 600; font-size: 1.125rem; margin-bottom: 8px; padding-right: 30px;">${escapeHtml(provider.business_name)}</h3>
           <p style="font-size: 0.85rem; color: #6b7280; margin-bottom: 12px;">💰 Tarifa: $${tarifaKm.toFixed(2)} MXN/km</p>
           <div style="display: flex; gap: 8px; margin-bottom: 12px;">
-            <button onclick='window.makeCall(${JSON.stringify(provider.business_phone || "")})' style="flex: 1; background-color: #3b82f6; color: white; padding: 8px; border-radius: 6px; border: none; cursor: pointer;">📞</button>
-            <button onclick='window.openInternal(${JSON.stringify(provider.business_phone || "")})' style="flex: 1; background-color: #22c55e; color: white; padding: 8px; border-radius: 6px; border: none; cursor: pointer;">💬</button>
-            <button onclick='window.openInternalChat(${JSON.stringify(provider.user_id)}, ${JSON.stringify(provider.business_name)})' style="flex: 1; background-color: #f59e0b; color: white; padding: 8px; border-radius: 6px; border: none; cursor: pointer;">✉️</button>
+            <button onclick='window.makeCall(${jsArg(provider.business_phone || "")})' style="flex: 1; background-color: #3b82f6; color: white; padding: 8px; border-radius: 6px; border: none; cursor: pointer;">📞</button>
+            <button onclick='window.openInternal(${jsArg(provider.business_phone || "")})' style="flex: 1; background-color: #22c55e; color: white; padding: 8px; border-radius: 6px; border: none; cursor: pointer;">💬</button>
+            <button onclick='window.openInternalChat(${jsArg(provider.user_id)}, ${jsArg(provider.business_name)})' style="flex: 1; background-color: #f59e0b; color: white; padding: 8px; border-radius: 6px; border: none; cursor: pointer;">✉️</button>
           </div>
-          <button id="hail-btn-${provider.user_id}" onclick='window.hailTaxi(${JSON.stringify(provider.user_id)}, ${JSON.stringify(provider.business_name)}, this)' style="width: 100%; background-color: #f59e0b; color: white; padding: 10px; border-radius: 8px; border: none; cursor: pointer; font-weight: 700; font-size: 0.95rem; margin-bottom: 8px;">🖐️ ¡Parada! — Hacerle la parada al taxi</button>
-          <button onclick='window.requestTaxi(${JSON.stringify(provider.user_id)}, ${JSON.stringify(provider.business_name)}, ${provider.latitude}, ${provider.longitude}, ${tarifaKm})' style="width: 100%; background-color: #22c55e; color: white; padding: 12px; border-radius: 8px; border: none; cursor: pointer; font-weight: 700; font-size: 1rem;">🚕 Solicitar Taxi</button>
+          <button id="hail-btn-${provider.user_id}" onclick='window.hailTaxi(${jsArg(provider.user_id)}, ${jsArg(provider.business_name)}, this)' style="width: 100%; background-color: #f59e0b; color: white; padding: 10px; border-radius: 8px; border: none; cursor: pointer; font-weight: 700; font-size: 0.95rem; margin-bottom: 8px;">🖐️ ¡Parada! — Hacerle la parada al taxi</button>
+          <button onclick='window.requestTaxi(${jsArg(provider.user_id)}, ${jsArg(provider.business_name)}, ${provider.latitude}, ${provider.longitude}, ${tarifaKm})' style="width: 100%; background-color: #22c55e; color: white; padding: 12px; border-radius: 8px; border: none; cursor: pointer; font-weight: 700; font-size: 1rem;">🚕 Solicitar Taxi</button>
         </div>
       `
         : `
         <div style="padding: 12px; min-width: 250px; background: hsl(215, 30%, 22%); border-radius: 8px; position: relative;">
           ${providerFavBtn}
-          <h3 style="font-weight: 600; font-size: 1.125rem; margin-bottom: 12px; color: #f8fafc; padding-right: 30px;">${provider.business_name}</h3>
+          <h3 style="font-weight: 600; font-size: 1.125rem; margin-bottom: 12px; color: #f8fafc; padding-right: 30px;">${escapeHtml(provider.business_name)}</h3>
           <div data-sellos></div>
           <div style="display: flex; gap: 8px; margin-bottom: 12px;">
-            <button onclick='window.makeCall(${JSON.stringify(provider.business_phone || "")})' style="flex: 1; background-color: hsl(215, 70%, 48%); color: white; padding: 8px; border-radius: 6px; border: none; cursor: pointer;">📞</button>
-            <button onclick='window.openInternal(${JSON.stringify(provider.business_phone || "")})' style="flex: 1; background-color: #22c55e; color: white; padding: 8px; border-radius: 6px; border: none; cursor: pointer;">💬</button>
-            <button onclick='window.openInternalChat(${JSON.stringify(provider.user_id)}, ${JSON.stringify(provider.business_name)})' style="flex: 1; background-color: hsl(215, 65%, 50%); color: white; padding: 8px; border-radius: 6px; border: none; cursor: pointer;">✉️</button>
+            <button onclick='window.makeCall(${jsArg(provider.business_phone || "")})' style="flex: 1; background-color: hsl(215, 70%, 48%); color: white; padding: 8px; border-radius: 6px; border: none; cursor: pointer;">📞</button>
+            <button onclick='window.openInternal(${jsArg(provider.business_phone || "")})' style="flex: 1; background-color: #22c55e; color: white; padding: 8px; border-radius: 6px; border: none; cursor: pointer;">💬</button>
+            <button onclick='window.openInternalChat(${jsArg(provider.user_id)}, ${jsArg(provider.business_name)})' style="flex: 1; background-color: hsl(215, 65%, 50%); color: white; padding: 8px; border-radius: 6px; border: none; cursor: pointer;">✉️</button>
           </div>
-          <button onclick='window.goToProviderProfile(${JSON.stringify(provider.id)})' style="width: 100%; background-color: hsl(215, 70%, 48%); color: white; padding: 10px; border-radius: 6px; border: none; cursor: pointer; font-weight: 600; margin-bottom: 8px;">🛒 Ver productos y hacer pedido</button>
-          <button onclick='window.bookAppointment(${JSON.stringify(provider.id)}, ${JSON.stringify(provider.business_name)}, ${JSON.stringify(provider.business_phone || "")})' style="width: 100%; background-color: hsl(215, 65%, 55%); color: white; padding: 10px; border-radius: 6px; border: none; cursor: pointer; font-weight: 600;">📅 Agendar Cita</button>
+          <button onclick='window.goToProviderProfile(${jsArg(provider.id)})' style="width: 100%; background-color: hsl(215, 70%, 48%); color: white; padding: 10px; border-radius: 6px; border: none; cursor: pointer; font-weight: 600; margin-bottom: 8px;">🛒 Ver productos y hacer pedido</button>
+          <button onclick='window.bookAppointment(${jsArg(provider.id)}, ${jsArg(provider.business_name)}, ${jsArg(provider.business_phone || "")})' style="width: 100%; background-color: hsl(215, 65%, 55%); color: white; padding: 10px; border-radius: 6px; border: none; cursor: pointer; font-weight: 600;">📅 Agendar Cita</button>
         </div>
       `;
       

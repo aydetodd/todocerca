@@ -246,7 +246,7 @@ const ProviderProfile = () => {
           .single();
         
         if (profileData?.telefono) {
-          console.log('📱 Teléfono encontrado en profiles:', profileData.telefono);
+          
           finalProviderData.telefono = profileData.telefono;
         }
       }

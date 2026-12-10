@@ -31,6 +31,20 @@ Deno.serve(async (req) => {
       Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!,
     );
 
+    // Caller must be a signed-in active driver of the company that owns the unit.
+    const jwt = (req.headers.get("Authorization") || "").replace("Bearer ", "");
+    const { data: authData } = jwt ? await supa.auth.getUser(jwt) : ({ data: { user: null } } as any);
+    if (!authData?.user) {
+      return new Response(JSON.stringify({ error: "No autorizado" }), { status: 401, headers: { ...corsHeaders, "Content-Type": "application/json" } });
+    }
+    const { data: unidad } = await supa.from("unidades_empresa").select("proveedor_id").eq("id", body.unidad_id).maybeSingle();
+    const { data: chofer } = unidad
+      ? await supa.from("choferes_empresa").select("id").eq("user_id", authData.user.id).eq("proveedor_id", unidad.proveedor_id).eq("is_active", true).limit(1).maybeSingle()
+      : { data: null };
+    if (!chofer) {
+      return new Response(JSON.stringify({ error: "Esta unidad no pertenece a tu empresa" }), { status: 403, headers: { ...corsHeaders, "Content-Type": "application/json" } });
+    }
+
     const { data, error } = await supa.rpc("rpc_cobro_qr_scan", {
       _unidad_id: body.unidad_id,
       _qr_token: body.qr_token,

@@ -55,7 +55,7 @@ serve(async (req) => {
 
     const body = await req.json();
     const deviceFingerprint: string = body.device_fingerprint;
-    const deviceName: string = body.device_name || "Este dispositivo";
+    const deviceName: string = String(body.device_name || "Este dispositivo").slice(0, 80).replace(/[&<>"'`]/g, (c) => `&#${c.charCodeAt(0)};`);
     const deviceType: string = body.device_type || "mobile";
     const correoManual: string | undefined = (body.email || "").toString().trim() || undefined;
 
@@ -70,10 +70,13 @@ serve(async (req) => {
       .eq("user_id", user.id)
       .maybeSingle();
 
-    const candidatos = [correoManual, (profile as any)?.email, user.email]
-      .map((value) => String(value || "").trim().toLowerCase())
-      .filter((value) => value.includes("@") && !value.endsWith("@todocerca.app"));
-    const destino = candidatos[0] || null;
+    const real = (value: unknown) => {
+      const v = String(value || "").trim().toLowerCase();
+      return /^[^\s@<>"']+@[^\s@<>"']+\.[a-z]{2,}$/.test(v) && !v.endsWith("@todocerca.app") ? v : "";
+    };
+    // A typed address is only used when the account has no real email yet, so codes cannot be sent to strangers.
+    const registrado = real((profile as any)?.email) || real(user.email);
+    const destino = registrado || real(correoManual) || null;
 
     const resendKey = Deno.env.get("RESEND_API_KEY");
     if (!destino) return json({ error: "No tienes un correo registrado. Escribe tu correo para recibir el código." }, 400);
@@ -143,7 +146,7 @@ serve(async (req) => {
       if (!res.ok) {
         const errText = await res.text();
         console.error("Resend err (fallback):", errText);
-        return json({ error: "No se pudo enviar el correo: " + errText }, 502);
+        return json({ error: "No se pudo enviar el correo" }, 502);
       }
     }
 

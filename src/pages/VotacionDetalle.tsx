@@ -1,3 +1,4 @@
+import { csvCell } from '@/lib/csvCell';
 import { openInternalComposer } from "@/lib/internalCompose";
 import { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
@@ -573,7 +574,7 @@ export default function VotacionDetalle() {
     rows.push(['Total votos:', votos.length.toString()]);
 
     const csvContent = [headers, ...rows]
-      .map(row => row.map(cell => `"${cell}"`).join(','))
+      .map(row => row.map(csvCell).join(','))
       .join('\n');
 
     const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });

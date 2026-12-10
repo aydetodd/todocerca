@@ -250,7 +250,7 @@ serve(async (req) => {
       if (!destino || destino.endsWith("@todocerca.app")) {
         return json({ error: "Tu cuenta no tiene un correo real verificado. Actualízalo primero." }, 400);
       }
-      const codigo = String(Math.floor(100000 + Math.random() * 900000));
+      const codigo = String(100000 + (crypto.getRandomValues(new Uint32Array(1))[0] % 900000));
       await admin
         .from("device_verification_codes")
         .update({ used: true })

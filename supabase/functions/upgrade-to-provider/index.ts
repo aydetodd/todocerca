@@ -1,3 +1,4 @@
+import { safeOrigin, safePath } from "../_shared/safeOrigin.ts";
 import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
 import Stripe from "https://esm.sh/stripe@18.5.0";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.57.2";
@@ -35,7 +36,7 @@ serve(async (req) => {
     if (userError) throw new Error(`Authentication error: ${userError.message}`);
     const user = userData.user;
     if (!user?.email) throw new Error("User not authenticated or email not available");
-    logStep("User authenticated", { userId: user.id, email: user.email });
+    logStep("User authenticated", { userId: user.id });
 
     // Parse request body for optional coupon code
     let couponCode: string | undefined;
@@ -44,7 +45,6 @@ serve(async (req) => {
       const body = await req.json();
       couponCode = body.couponCode;
       if (typeof body.tipo === "string" && ["concesionario","anexo_escuela","oficios","gasolinera","otro"].includes(body.tipo)) tipoProveedor = body.tipo;
-      if (couponCode) logStep("Coupon code provided", { couponCode });
     } catch {
       // No body or invalid JSON, continue without coupon
     }
@@ -84,19 +84,12 @@ serve(async (req) => {
       ],
       mode: "subscription",
       subscription_data: { metadata: { tipo_proveedor: tipoProveedor, user_id: user.id } },
-      success_url: `${req.headers.get("origin")}/mi-perfil?upgrade=success`,
-      cancel_url: `${req.headers.get("origin")}/mi-perfil?upgrade=cancelled`,
+      success_url: `${safeOrigin(req)}/mi-perfil?upgrade=success`,
+      cancel_url: `${safeOrigin(req)}/mi-perfil?upgrade=cancelled`,
     };
 
-    // Apply coupon if provided, otherwise allow user to enter promo codes in Stripe UI
-    if (couponCode) {
-      sessionConfig.discounts = [{ coupon: couponCode }];
-      logStep("Applying coupon to session", { couponCode });
-    } else {
-      // Show promo code field in Stripe Checkout UI
-      sessionConfig.allow_promotion_codes = true;
-      logStep("Allowing promotion codes in checkout");
-    }
+    // Discounts are entered as Stripe promotion codes, which Stripe validates; caller-chosen coupons are never applied.
+    sessionConfig.allow_promotion_codes = true;
 
     const session = await stripe.checkout.sessions.create(sessionConfig);
 

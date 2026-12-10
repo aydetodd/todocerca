@@ -146,6 +146,12 @@ Deno.serve(async (req) => {
       .eq("fecha", today)
       .maybeSingle();
     const productoId = asignacion?.producto_id || null;
+    // Trips are only logged for a unit the driver is assigned to today.
+    if (!asignacion) {
+      return new Response(JSON.stringify({ skipped: true, reason: "no_assignment" }), {
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
 
     // 4. Viaje abierto actual
     const { data: viajeAbierto } = await supabase

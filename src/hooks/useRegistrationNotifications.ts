@@ -21,11 +21,11 @@ export const useRegistrationNotifications = () => {
           table: 'profiles'
         },
         (payload) => {
-          console.log('🆕 New registration detected:', payload);
+          
           const newProfile = payload.new as { role?: string; nombre?: string; apodo?: string; telefono?: string };
           
           if (newProfile.role === 'proveedor') {
-            console.log('🚕 New PROVEEDOR registered:', newProfile.nombre);
+            
             playProviderRegistrationSound();
           } else {
             console.log('👤 New CLIENTE registered:', newProfile.nombre);

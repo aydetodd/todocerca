@@ -1,4 +1,5 @@
 import { openInternalComposer } from "@/lib/internalCompose";
+import { escapeHtml, jsArg } from '@/lib/html';
 import { useEffect, useRef, useState } from 'react';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
@@ -574,7 +575,7 @@ export const RealtimeMap = ({ onOpenChat, filterType, privateRouteUserId, privat
                 <circle cx="22.5" cy="6.5" r="1.3" fill="#FFFF99" stroke="#666" stroke-width="0.4"/>
                 <rect x="11.5" y="51" width="3" height="1.8" rx="0.5" fill="#FF4444" stroke="#333" stroke-width="0.3"/>
                 <rect x="21.5" y="51" width="3" height="1.8" rx="0.5" fill="#FF4444" stroke="#333" stroke-width="0.3"/>
-                <text x="18" y="34" font-family="Arial" font-size="6" font-weight="bold" fill="#111827" text-anchor="middle">${carLabel}</text>
+                <text x="18" y="34" font-family="Arial" font-size="6" font-weight="bold" fill="#111827" text-anchor="middle">${escapeHtml(carLabel)}</text>
               </svg>
             </div>
           </div>
@@ -725,7 +726,7 @@ export const RealtimeMap = ({ onOpenChat, filterType, privateRouteUserId, privat
                   <circle cx="22.5" cy="6.5" r="1.3" fill="#FFFF99" stroke="#666" stroke-width="0.4"/>
                   <rect x="11.5" y="51" width="3" height="1.8" rx="0.5" fill="#FF4444" stroke="#333" stroke-width="0.3"/>
                   <rect x="21.5" y="51" width="3" height="1.8" rx="0.5" fill="#FF4444" stroke="#333" stroke-width="0.3"/>
-                  <text x="18" y="34" font-family="Arial" font-size="6" font-weight="bold" fill="#111827" text-anchor="middle">${carLabel}</text>
+                  <text x="18" y="34" font-family="Arial" font-size="6" font-weight="bold" fill="#111827" text-anchor="middle">${escapeHtml(carLabel)}</text>
                 </svg>
               </div>
             </div>
@@ -851,7 +852,7 @@ export const RealtimeMap = ({ onOpenChat, filterType, privateRouteUserId, privat
             <div style="background:${cardBg};color:${cardFg};padding:14px;min-width:220px;border-radius:10px;position:relative;">
               
               <p style="font-size:12px;color:${primaryColor};font-weight:600;margin:0 0 4px 0;">Rutas de Transporte</p>
-              <h3 style="font-weight:bold;font-size:16px;margin:0 0 6px 0;padding-right:30px;">${displayRouteName}</h3>
+              <h3 style="font-weight:bold;font-size:16px;margin:0 0 6px 0;padding-right:30px;">${escapeHtml(displayRouteName)}</h3>
               <div style="display:flex;align-items:center;gap:6px;">
                 <span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:${color};"></span>
                 <span style="font-size:12px;color:${mutedFg};">${statusLabel}</span>
@@ -866,7 +867,7 @@ export const RealtimeMap = ({ onOpenChat, filterType, privateRouteUserId, privat
               
               <div style="margin-bottom:10px;">
                 <p style="font-size:12px;color:${isPrivateRoute ? amberColor : primaryColor};font-weight:600;margin:0 0 2px 0;">${isPrivateRoute ? 'Transporte Privado' : 'Ruta de Transporte'}</p>
-                <h3 style="font-weight:bold;font-size:16px;margin:0 0 2px 0;">${showEmpresa ? empresaLabel : (apodo || 'Tu ubicación')}</h3>
+                <h3 style="font-weight:bold;font-size:16px;margin:0 0 2px 0;">${escapeHtml(showEmpresa ? empresaLabel : (apodo || 'Tu ubicación'))}</h3>
               </div>
               ${routeLabel ? `
                 <div style="background:rgba(59,130,246,0.15);border:1px solid rgba(59,130,246,0.3);border-radius:6px;padding:8px;margin-bottom:8px;">
@@ -916,7 +917,7 @@ export const RealtimeMap = ({ onOpenChat, filterType, privateRouteUserId, privat
             <div style="background:${cardBg};color:${cardFg};padding:14px;min-width:260px;border-radius:10px;position:relative;">
               <div style="margin-bottom:10px;">
                 <p style="font-size:12px;color:#eab308;font-weight:600;margin:0 0 2px 0;">Taxi</p>
-                <h3 style="font-weight:bold;font-size:16px;margin:0 0 2px 0;">${apodo || 'Tu ubicación'}</h3>
+                <h3 style="font-weight:bold;font-size:16px;margin:0 0 2px 0;">${escapeHtml(apodo || 'Tu ubicación')}</h3>
               </div>
               ${hasUnitInfo ? `
                 <div style="background:rgba(253,184,19,0.15);border:1px solid rgba(253,184,19,0.3);border-radius:6px;padding:8px;margin-bottom:8px;">
@@ -951,7 +952,7 @@ export const RealtimeMap = ({ onOpenChat, filterType, privateRouteUserId, privat
         } else {
           popupContent = `
             <div style="background:${cardBg};color:${cardFg};padding:12px;min-width:200px;border-radius:8px;">
-              <h3 style="font-weight:bold;font-size:16px;margin-bottom:8px;">${apodo || 'Tu ubicación'}</h3>
+              <h3 style="font-weight:bold;font-size:16px;margin-bottom:8px;">${escapeHtml(apodo || 'Tu ubicación')}</h3>
               <p style="font-size:13px;color:${visibilityColor};font-weight:600;">${visibilityText}</p>
             </div>
           `;
@@ -969,7 +970,7 @@ export const RealtimeMap = ({ onOpenChat, filterType, privateRouteUserId, privat
               
               <div style="margin-bottom:10px;">
                 <p style="font-size:12px;color:${isPrivateRoute ? amberColor : primaryColor};font-weight:600;margin:0 0 2px 0;">${busTypeLabel}</p>
-                ${showEmpresa ? `<p style="font-size:14px;font-weight:700;color:${cardFg};margin:0;">${empresaLabel}</p>` : (apodo ? `<p style="font-size:14px;font-weight:700;color:${cardFg};margin:0;">${apodo}</p>` : '')}
+                ${showEmpresa ? `<p style="font-size:14px;font-weight:700;color:${cardFg};margin:0;">${escapeHtml(empresaLabel)}</p>` : (apodo ? `<p style="font-size:14px;font-weight:700;color:${cardFg};margin:0;">${escapeHtml(apodo)}</p>` : '')}
               </div>
               ${routeLabel ? `
                 <div style="background:rgba(59,130,246,0.15);border:1px solid rgba(59,130,246,0.3);border-radius:6px;padding:8px;margin-bottom:8px;">
@@ -1008,7 +1009,7 @@ export const RealtimeMap = ({ onOpenChat, filterType, privateRouteUserId, privat
               ` : ''}
               <div style="display:flex;align-items:center;gap:6px;">
                 <span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:${color};"></span>
-                <span style="font-size:12px;color:${mutedFg};">${estado === 'available' ? 'Disponible' : estado === 'busy' ? 'En servicio' : 'Fuera de línea'}</span>
+                <span style="font-size:12px;color:${mutedFg};">${escapeHtml(estado === 'available' ? 'Disponible' : estado === 'busy' ? 'En servicio' : 'Fuera de línea')}</span>
               </div>
             </div>
           `;
@@ -1022,7 +1023,7 @@ export const RealtimeMap = ({ onOpenChat, filterType, privateRouteUserId, privat
             <div style="background:${cardBg};color:${cardFg};padding:14px;min-width:220px;border-radius:10px;position:relative;">
               
               <p style="font-size:12px;color:${primaryColor};font-weight:600;margin:0 0 4px 0;">Rutas de Transporte</p>
-              <h3 style="font-weight:bold;font-size:16px;margin:0 0 6px 0;padding-right:30px;">${displayRouteName}</h3>
+              <h3 style="font-weight:bold;font-size:16px;margin:0 0 6px 0;padding-right:30px;">${escapeHtml(displayRouteName)}</h3>
               <div style="display:flex;align-items:center;gap:6px;">
                 <span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:${color};"></span>
                 <span style="font-size:12px;color:${mutedFg};">${statusLabel}</span>
@@ -1038,7 +1039,7 @@ export const RealtimeMap = ({ onOpenChat, filterType, privateRouteUserId, privat
             <div style="background:${cardBg};color:${cardFg};padding:14px;min-width:260px;border-radius:10px;position:relative;">
               <div style="margin-bottom:10px;">
                 <p style="font-size:12px;color:#eab308;font-weight:600;margin:0 0 2px 0;">Taxi</p>
-                ${showEmpresa ? `<p style="font-size:14px;font-weight:700;color:${cardFg};margin:0;">${empresaLabel}</p>` : (apodo ? `<p style="font-size:14px;font-weight:700;color:${cardFg};margin:0;">${apodo}</p>` : '')}
+                ${showEmpresa ? `<p style="font-size:14px;font-weight:700;color:${cardFg};margin:0;">${escapeHtml(empresaLabel)}</p>` : (apodo ? `<p style="font-size:14px;font-weight:700;color:${cardFg};margin:0;">${escapeHtml(apodo)}</p>` : '')}
               </div>
               ${hasUnitInfo ? `
                 <div style="background:rgba(253,184,19,0.15);border:1px solid rgba(253,184,19,0.3);border-radius:6px;padding:8px;margin-bottom:8px;">
@@ -1066,7 +1067,7 @@ export const RealtimeMap = ({ onOpenChat, filterType, privateRouteUserId, privat
               ` : ''}
               <div style="display:flex;align-items:center;gap:6px;">
                 <span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:${color};"></span>
-                <span style="font-size:12px;color:${mutedFg};">${estado === 'available' ? 'Disponible' : estado === 'busy' ? 'Ocupado' : 'Fuera de línea'}</span>
+                <span style="font-size:12px;color:${mutedFg};">${escapeHtml(estado === 'available' ? 'Disponible' : estado === 'busy' ? 'Ocupado' : 'Fuera de línea')}</span>
               </div>
             </div>
           `;
@@ -1075,15 +1076,15 @@ export const RealtimeMap = ({ onOpenChat, filterType, privateRouteUserId, privat
         popupContent = `
           <div style="background:${cardBg};color:${cardFg};padding:14px;min-width:220px;border-radius:10px;position:relative;">
             
-            <h3 style="font-weight:bold;font-size:16px;margin:0 0 4px 0;padding-right:30px;">${apodo || 'Taxi'} 🚕</h3>
+            <h3 style="font-weight:bold;font-size:16px;margin:0 0 4px 0;padding-right:30px;">${escapeHtml(apodo || 'Taxi')} 🚕</h3>
             <p style="font-size:12px;color:#eab308;font-weight:600;margin:0 0 8px 0;">Servicio de Taxi</p>
             <div style="display:flex;align-items:center;gap:6px;margin-bottom:10px;">
               <span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:${color};"></span>
-              <span style="font-size:12px;color:${mutedFg};">${estado === 'available' ? 'Disponible' : estado === 'busy' ? 'Ocupado' : 'Fuera de línea'}</span>
+              <span style="font-size:12px;color:${mutedFg};">${escapeHtml(estado === 'available' ? 'Disponible' : estado === 'busy' ? 'Ocupado' : 'Fuera de línea')}</span>
             </div>
             ${estado === 'available' ? `
             <button 
-              onclick='window.requestTaxi(${JSON.stringify(location.user_id)}, ${JSON.stringify(apodo || "Taxi")}, ${location.latitude}, ${location.longitude}, ${location.profiles?.tarifa_km || 15})'
+              onclick='window.requestTaxi(${jsArg(location.user_id)}, ${jsArg(apodo || "Taxi")}, ${location.latitude}, ${location.longitude}, ${location.profiles?.tarifa_km || 15})'
               style="width:100%;background:#eab308;color:#1a1a1a;border:none;padding:10px;border-radius:6px;font-weight:700;font-size:14px;cursor:pointer;"
             >
               🚕 Solicitar Taxi
@@ -1096,10 +1097,10 @@ export const RealtimeMap = ({ onOpenChat, filterType, privateRouteUserId, privat
         // Generic user popup
         popupContent = `
           <div style="background:${cardBg};color:${cardFg};padding:12px;min-width:180px;border-radius:8px;">
-            <h3 style="font-weight:bold;font-size:15px;margin:0 0 6px 0;">${apodo || 'Usuario'}</h3>
+            <h3 style="font-weight:bold;font-size:15px;margin:0 0 6px 0;">${escapeHtml(apodo || 'Usuario')}</h3>
             <div style="display:flex;align-items:center;gap:6px;">
               <span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:${color};"></span>
-              <span style="font-size:12px;color:${mutedFg};">${estado}</span>
+              <span style="font-size:12px;color:${mutedFg};">${escapeHtml(estado)}</span>
             </div>
           </div>
         `;

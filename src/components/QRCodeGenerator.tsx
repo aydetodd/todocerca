@@ -1,4 +1,5 @@
 import { openInternalComposer } from "@/lib/internalCompose";
+import { escapeHtml, jsArg } from '@/lib/html';
 import { useState } from 'react';
 import { useToast } from '@/hooks/use-toast';
 import { QRCodeSVG } from 'qrcode.react';
@@ -66,7 +67,7 @@ const QRCodeGenerator = ({ proveedorId, businessName }: QRCodeGeneratorProps) =>
       <!DOCTYPE html>
       <html>
         <head>
-          <title>Código QR - ${businessName}</title>
+          <title>Código QR - ${escapeHtml(businessName)}</title>
           <style>
             body {
               display: flex;
@@ -102,7 +103,7 @@ const QRCodeGenerator = ({ proveedorId, businessName }: QRCodeGeneratorProps) =>
         </head>
         <body>
           <div class="qr-container">
-            <h1>${businessName}</h1>
+            <h1>${escapeHtml(businessName)}</h1>
             ${svg.outerHTML}
             <p>Escanea para ver mi perfil</p>
           </div>
