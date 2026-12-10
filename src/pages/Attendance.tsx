@@ -376,7 +376,7 @@ export function AttendanceManagement({ state }: { state: ReturnType<typeof useAt
 
       <TabsContent value="overview">
         <AttendanceScopeFilter id="jornada" employees={employees} value={scope} onChange={setScope} />
-        <div className="attendance-stats">
+        <div className="attendance-stats at-stats">
           <div className="text-success"><strong>{statuses.filter(item => item.status === 'in_shift').length}</strong><span>En turno</span></div>
           <div className="text-primary"><strong>{late.size}</strong><span>Retardos</span></div>
           <div className="text-destructive"><strong>{unrecorded.length}</strong><span>Faltas sin entrada</span></div>
@@ -407,14 +407,14 @@ export function AttendanceManagement({ state }: { state: ReturnType<typeof useAt
         <section aria-label="Turnos guardados" className="mb-8">
           <h2 className="text-xl font-bold">Turnos guardados</h2>
           <p className="text-sm text-muted-foreground mt-1 mb-4">Modifica un turno o toca Eliminar. Si ya tiene información, se archivará sin borrar el historial.</p>
-          {!activeShifts.length ? <p className="text-muted-foreground">No hay turnos activos. Crea el primero en el formulario de abajo.</p> : <div className="space-y-5">{activeShifts.map(item => <section key={item.id} className="rounded-lg border border-border p-3">
-            <div className="flex flex-wrap items-center justify-between gap-3 mb-2"><h3 className="font-bold text-lg">{item.name}</h3><div className="flex flex-wrap gap-2"><Button type="button" variant="outline" disabled={busy} aria-label={`Modificar ${item.name}`} onClick={() => editShift(item)}><Pencil className="h-4 w-4 mr-2" />Modificar</Button><Button type="button" variant="outline" className="text-destructive" disabled={busy} aria-label={`Eliminar ${item.name}`} onClick={() => { setDeleteShift(item); state.setError(''); }}><Trash2 className="h-4 w-4 mr-2" />Eliminar</Button></div></div>
+          {!activeShifts.length ? <p className="text-muted-foreground">No hay turnos activos. Crea el primero en el formulario de abajo.</p> : <div className="space-y-5">{activeShifts.map(item => <section key={item.id} className="at-shift-card rounded-lg border border-border p-3">
+            <div className="flex flex-wrap items-center justify-between gap-3 mb-2"><h3 className="font-bold text-lg">{item.name}</h3><div className="flex flex-wrap gap-2"><Button type="button" variant="outline" disabled={busy} className="at-btn-edit" aria-label={`Modificar ${item.name}`} onClick={() => editShift(item)}><Pencil className="h-4 w-4 mr-2" />Modificar</Button><Button type="button" variant="outline" className="at-btn-delete text-destructive" disabled={busy} aria-label={`Eliminar ${item.name}`} onClick={() => { setDeleteShift(item); state.setError(''); }}><Trash2 className="h-4 w-4 mr-2" />Eliminar</Button></div></div>
             <div className="attendance-table"><table><thead><tr><th>Día</th><th>Entrada</th><th>Descanso</th><th>Salida</th></tr></thead><tbody>{shiftScheduleRows(item).map(schedule => <tr key={`${item.id}-${schedule.day}`}><td>{ATTENDANCE_DAYS[schedule.day]}</td><td>{schedule.start_time.slice(0, 5)}</td><td>{schedule.break_start && schedule.break_end ? `${schedule.break_start.slice(0, 5)} – ${schedule.break_end.slice(0, 5)}${item.automatic_break ? ' · Automático' : ''}` : 'Sin descanso'}</td><td>{schedule.end_time.slice(0, 5)}</td></tr>)}</tbody></table></div>
           </section>)}</div>}
           {archivedShifts.length > 0 && <details className="mt-5 rounded-lg border border-border p-3"><summary className="cursor-pointer font-semibold">Turnos archivados ({archivedShifts.length})</summary><p className="text-sm text-muted-foreground my-3">No se usan para checar ni generan faltas. Su información se conserva.</p><div className="space-y-3">{archivedShifts.map(item => <div key={item.id} className="flex flex-wrap items-center justify-between gap-3 border-t border-border pt-3"><span>{item.name}</span><Button type="button" variant="outline" disabled={busy} aria-label={`Restaurar ${item.name}`} onClick={() => void run('restore_shift', { id: item.id }).then(result => { if (result) setNotice('Turno restaurado; ya se puede usar.'); })}><RotateCcw className="h-4 w-4 mr-2" />Restaurar</Button></div>)}</div></details>}
         </section>
         <h2 className="text-xl font-bold mb-5">{editingShift ? `Modificar ${editingShift.name}` : 'Nuevo turno'}</h2>
-        <form ref={shiftFormRef} className="grid gap-4 scroll-mt-4" onSubmit={event => { event.preventDefault(); const current = editingShift; try { const payload = shiftCommandPayload(shift, current?.id); void run(current ? 'update_shift' : 'save_shift', payload).then(result => { if (result) { setShift(blankShiftDraft()); setEditingShift(null); setNotice(current ? 'Cambios guardados en el turno.' : 'Turno nuevo guardado.'); } }); } catch (error) { state.setError((error as Error).message); } }}>
+        <form ref={shiftFormRef} className="at-new-shift grid gap-4 scroll-mt-4" onSubmit={event => { event.preventDefault(); const current = editingShift; try { const payload = shiftCommandPayload(shift, current?.id); void run(current ? 'update_shift' : 'save_shift', payload).then(result => { if (result) { setShift(blankShiftDraft()); setEditingShift(null); setNotice(current ? 'Cambios guardados en el turno.' : 'Turno nuevo guardado.'); } }); } catch (error) { state.setError((error as Error).message); } }}>
           <div><Label htmlFor="shift-name">Nombre del turno</Label><Input id="shift-name" placeholder="Turno matutino" required maxLength={80} value={shift.name} onChange={event => setShift({ ...shift, name: event.target.value })} /></div>
           <div className="flex items-center gap-3"><Switch id="automatic-break" checked={shift.automatic_break} onCheckedChange={value => setShift({ ...shift, automatic_break: value })} /><Label htmlFor="automatic-break">Descanso y regreso automáticos en días con descanso</Label></div>
           <div className="sticky top-2 z-20 flex flex-wrap items-center gap-2 rounded-lg border border-border bg-background p-3 shadow-sm">
@@ -424,7 +424,7 @@ export function AttendanceManagement({ state }: { state: ReturnType<typeof useAt
           </div>
           <AttendanceProtocolConfig value={shift} onChange={setShift} />
           <AttendanceShiftDays value={shift} onChange={setShift} />
-          <Button type="submit" className="w-full" disabled={busy || !shift.days.some(day => day.enabled)}>{busy ? 'Guardando…' : editingShift ? 'Guardar cambios' : 'Guardar turno'}</Button>
+          <Button type="submit" className="at-save w-full" disabled={busy || !shift.days.some(day => day.enabled)}>{busy ? 'Guardando…' : editingShift ? 'Guardar cambios' : 'Guardar turno'}</Button>
         </form>
         <AttendanceCoverage shifts={activeShifts} />
       </TabsContent>

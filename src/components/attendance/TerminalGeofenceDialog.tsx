@@ -49,9 +49,9 @@ export default function TerminalGeofenceDialog({ company, terminal, current, onC
   };
 
   return <Dialog open={Boolean(terminal)} onOpenChange={open => { if (!open) onClose(); }}>
-    <DialogContent className="max-w-lg">
+    <DialogContent className="at-modal max-w-lg">
       <DialogHeader><DialogTitle>Geocerca · {terminal?.name}</DialogTitle><DialogDescription>Mueve el mapa hasta que la cruz quede en el lugar de la terminal. Fuera del círculo no se registran marcas.</DialogDescription></DialogHeader>
-      <div className="grid grid-cols-3 gap-2">{geofenceKinds.map(k => <Button key={k.id} type="button" variant={kind === k.id ? 'default' : 'outline'} onClick={() => { setKind(k.id); setRadius(k.radius); }}>{k.label}</Button>)}</div>
+      <div className="grid grid-cols-3 gap-2">{geofenceKinds.map(k => <Button key={k.id} type="button" variant={kind === k.id ? 'default' : 'outline'} data-active={kind === k.id} onClick={() => { setKind(k.id); setRadius(k.radius); }}>{k.label}</Button>)}</div>
       <div className="relative h-72 rounded-md border border-border overflow-hidden" style={{ isolation: 'isolate' }}>
         <div ref={box} className="absolute inset-0" />
         <Crosshair aria-hidden="true" className="pointer-events-none absolute left-1/2 top-1/2 z-[500] h-10 w-10 -translate-x-1/2 -translate-y-1/2 text-destructive" strokeWidth={2.5} />
@@ -63,7 +63,7 @@ export default function TerminalGeofenceDialog({ company, terminal, current, onC
       {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
       <div className="flex gap-2 justify-end">
         {current?.latitude != null && <Button variant="outline" disabled={busy} onClick={() => void save(true)}>Quitar geocerca</Button>}
-        <Button disabled={busy || !center} onClick={() => void save()}>Guardar geocerca</Button>
+        <Button className="at-save w-full" disabled={busy || !center} onClick={() => void save()}>Guardar geocerca</Button>
       </div>
     </DialogContent>
   </Dialog>;

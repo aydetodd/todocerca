@@ -37,3 +37,58 @@
 .attendance-guard .attendance-feedback:not(.attendance-feedback-success):not(.attendance-feedback-error){background:hsl(var(--attendance-dark));}
 .attendance-action[aria-pressed=true],.attendance-action[data-suggested=true]:not([aria-pressed=true]){border-color:hsl(var(--attendance-light));}
 .attendance-cards .qard-qr{min-height:0!important;white-space:nowrap!important;}
+
+/* Tema visual TodoCerca del Reloj checador (solo presentación) */
+.attendance-page,.attendance-embedded,.at-modal{--at-navy:#1E3A5F;--at-sky:#0EA5E9;--at-orange:#F97316;--at-orange-dark:#EA580C;--at-line:#CBD5E1;--at-text:#334155;--at-soft:#94A3B8;}
+.attendance-page{background:#F1F5F9;color:var(--at-text);max-width:none;}
+.attendance-page>*{max-width:1100px;margin-left:auto;margin-right:auto;}
+.attendance-page .attendance-header,.attendance-embedded .attendance-header{background:var(--at-navy);padding:16px 24px;border-radius:12px;border-bottom:0;box-shadow:0 2px 8px rgba(30,58,95,.15);}
+.attendance-header h1{color:#FFFFFF;font-size:22px;font-weight:700;}
+.attendance-header p{color:var(--at-sky)!important;font-size:14px;}
+.attendance-header a,.attendance-header button{background:#FFFFFF;}
+.attendance-page select,.attendance-embedded select{background:#FFFFFF;border:1px solid var(--at-line);border-radius:8px;color:var(--at-navy);font-weight:500;}
+:is(.attendance-page,.attendance-embedded,.at-modal) :is(input,select,textarea):focus{outline:none;border-color:var(--at-sky);box-shadow:0 0 0 3px rgba(14,165,233,.1);}
+:is(.attendance-page,.attendance-embedded,.at-modal) input{background:#FFFFFF;border:1px solid var(--at-line);border-radius:8px;}
+:is(.attendance-page,.attendance-embedded,.at-modal) input::placeholder{color:var(--at-soft);}
+:is(.attendance-page,.attendance-embedded,.at-modal) label{color:var(--at-navy);font-weight:500;}
+.attendance-page [role=tablist],.attendance-embedded [role=tablist]{background:transparent;gap:8px;}
+:is(.attendance-page,.attendance-embedded) [role=tablist]>[role=tab]{background:#FFFFFF;border:1px solid var(--at-line);color:var(--at-text);border-radius:8px;padding:10px 18px;transition:all .2s ease;}
+:is(.attendance-page,.attendance-embedded) [role=tablist]>[role=tab]:hover{background:#E0F2FE;border-color:var(--at-sky);}
+:is(.attendance-page,.attendance-embedded) [role=tablist]>[role=tab][data-state=active]{background:var(--at-navy);border-color:var(--at-navy);color:#FFFFFF;font-weight:600;}
+.at-shift-card{background:#FFFFFF;border:0!important;border-top:4px solid var(--at-navy)!important;box-shadow:0 2px 8px rgba(30,58,95,.08);border-radius:12px!important;padding:20px!important;}
+.at-shift-card h3{color:var(--at-navy);font-weight:700;font-size:18px;}
+.at-btn-edit{background:#FFFFFF;border:1px solid var(--at-sky)!important;color:var(--at-sky);border-radius:6px;}
+.at-btn-edit:hover{background:var(--at-sky)!important;color:#FFFFFF!important;}
+.at-btn-delete{background:#FFFFFF;border:1px solid #EF4444!important;color:#EF4444!important;border-radius:6px;}
+.at-btn-delete:hover{background:#EF4444!important;color:#FFFFFF!important;}
+.at-shift-card .attendance-table th{background:#F0F9FF;color:var(--at-sky);font-weight:600;font-size:13px;text-transform:uppercase;padding:12px 16px;}
+:is(.attendance-page,.attendance-embedded) .attendance-table th{background:#F0F9FF;color:var(--at-navy);font-weight:600;}
+:is(.attendance-page,.attendance-embedded) .attendance-table td{background:#FFFFFF;border-bottom:1px solid #E2E8F0;}
+:is(.attendance-page,.attendance-embedded) .attendance-table tr:hover td{background:#F0F9FF;}
+.at-shift-card .attendance-table th{color:var(--at-sky);}
+.at-new-shift{background:#FFFFFF;border-left:4px solid var(--at-orange);border-radius:12px;padding:24px;box-shadow:0 2px 8px rgba(30,58,95,.08);}
+:is(.attendance-page,.attendance-embedded) h2{color:var(--at-navy);font-weight:700;}
+[aria-label="Plantilla de turno"] button{background:#FFFFFF;border:1px solid var(--at-line);color:var(--at-text);border-radius:8px;padding:10px 20px;}
+[aria-label="Plantilla de turno"] button:hover{border-color:var(--at-orange);color:var(--at-orange);background:#FFFFFF;}
+[aria-label="Plantilla de turno"] button[aria-pressed=true]{background:var(--at-orange);border-color:var(--at-orange);color:#FFFFFF;font-weight:600;}
+:is(.attendance-page,.attendance-embedded,.at-modal) [role=switch][data-state=checked]{background:var(--at-orange);}
+:is(.attendance-page,.attendance-embedded,.at-modal) [role=switch][data-state=unchecked]{background:var(--at-line);}
+.at-save{background:var(--at-orange)!important;color:#FFFFFF!important;font-weight:600;border-radius:8px;padding:12px 32px;}
+.at-save:hover{background:var(--at-orange-dark)!important;}
+section[aria-label="Calculadora de Cobertura"]{background:#FFFFFF;border-top:4px solid var(--at-sky);border-radius:12px;padding:24px;box-shadow:0 2px 8px rgba(30,58,95,.08);}
+section[aria-label="Calculadora de Cobertura"] select{border-radius:8px;padding:10px 14px;}
+section[aria-label="Calculadora de Cobertura"] [aria-live]{background:#E0F2FE;border-left:4px solid var(--at-sky);padding:12px 16px;border-radius:6px;}
+.attendance-cards>*{background:#FFFFFF;border-radius:12px;padding:16px;box-shadow:0 2px 8px rgba(30,58,95,.08);}
+.at-modal{background:#FFFFFF;border-radius:16px!important;box-shadow:0 8px 32px rgba(30,58,95,.2);}
+.at-modal h2{color:var(--at-navy);font-weight:700;font-size:20px;}
+.at-modal [role=group] button[aria-pressed=true],.at-modal button[data-active=true]{background:var(--at-orange);color:#FFFFFF;}
+.at-stats{border-bottom:0;}
+.at-stats strong{font-size:36px;font-weight:700;}
+.at-stats span{color:#64748B;font-size:13px;font-weight:500;}
+.at-stats>:nth-child(1) strong{color:#10B981;}.at-stats>:nth-child(2) strong{color:var(--at-orange);}.at-stats>:nth-child(3) strong{color:#EF4444;}.at-stats>:nth-child(4) strong{color:var(--at-sky);}
+:is(.attendance-page,.attendance-embedded)>p[role=status],:is(.attendance-page,.attendance-embedded) p[role=status].text-success{background:#ECFDF5;border-left:4px solid #10B981;color:#065F46!important;border-radius:6px;padding:12px 16px;}
+:is(.attendance-page,.attendance-embedded) p[role=alert].text-destructive{background:#FEF2F2;border:0;border-left:4px solid #EF4444;color:#991B1B!important;border-radius:6px;padding:12px 16px;}
+:is(.attendance-page,.attendance-embedded) ::-webkit-scrollbar-track{background:#F1F5F9;}
+:is(.attendance-page,.attendance-embedded) ::-webkit-scrollbar-thumb{background:var(--at-sky);border-radius:4px;}
+@media(max-width:480px){.attendance-stats strong.at-stats,.at-stats strong{font-size:28px;}}
+.at-modal button[data-active=false]{background:#FFFFFF;border:1px solid var(--at-line);color:var(--at-text);}

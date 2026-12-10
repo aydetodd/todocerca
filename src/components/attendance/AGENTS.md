@@ -18,3 +18,4 @@
 - AttendanceEmployeesPanel owns presentation-only creation fields and active/off/archive views; archived rows read company-scoped inactive employees with existing RLS, while all writes remain attendance_command and paid-slot checkout stays separate.
 
 - Attendance test discounts are validated in attendance-slot-checkout against the exact Stripe coupon, eligible product, subtotal and net total; zero-cost sessions require complete checkout and never bypass ownership or service-only slot crediting.
+- Attendance visual theme lives in attendance.css under at-* hooks and page-scoped variables; presentation only, never touches logic or QaRd card internals.
