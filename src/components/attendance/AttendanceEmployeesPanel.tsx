@@ -18,6 +18,7 @@ export default function AttendanceEmployeesPanel({ company, companyName, company
 }) {
   const [view, setView] = useState('active');
   const [draft, setDraft] = useState(blank);
+  const [saveError, setSaveError] = useState('');
   const [archived, setArchived] = useState<ArchivedEmployee[]>([]);
   const [archivedCount, setArchivedCount] = useState(0);
   const [loading, setLoading] = useState(false);
@@ -40,6 +41,13 @@ export default function AttendanceEmployeesPanel({ company, companyName, company
   const matching = (view === 'active' ? active : off).filter(employee => `${employee.name} ${employee.rfc ?? ''} ${employee.department} ${employee.position}`.toLocaleLowerCase().includes(search.trim().toLocaleLowerCase()));
   const displayed = matching.slice((page - 1) * 89, page * 89);
   const submit = async () => {
+    setSaveError('');
+    if (available <= 0) {
+      const message = 'No quedan espacios disponibles. Compra más espacios o solicítalos al dueño de la empresa. No se guardó el empleado.';
+      setSaveError(message);
+      onError(message);
+      return;
+    }
     const parsed = employeeSchema.safeParse(draft);
     if (!parsed.success) { onError(parsed.error.issues[0]?.message ?? 'Completa los datos.'); return; }
     if (await onCreate(parsed.data)) { setDraft(blank); setView('active'); onPage(1); onSearch(''); }
@@ -49,7 +57,8 @@ export default function AttendanceEmployeesPanel({ company, companyName, company
     <form className="grid grid-cols-2 lg:grid-cols-4 gap-3 mb-5" onSubmit={event => { event.preventDefault(); void submit(); }}>
       {(['name', 'rfc', 'department', 'position'] as const).map(field => <div key={field} className="min-w-0"><Label htmlFor={`new-employee-${field}`}>{({ name: 'Nombre completo', rfc: 'RFC', department: 'Departamento', position: 'Puesto' })[field]}</Label><Input id={`new-employee-${field}`} required disabled={busy} maxLength={field === 'rfc' ? 13 : field === 'department' ? 100 : 120} autoCapitalize={field === 'rfc' ? 'characters' : 'words'} value={draft[field]} onChange={event => setDraft({ ...draft, [field]: field === 'rfc' ? event.target.value.toUpperCase().replace(/\s/g, '') : event.target.value })} /></div>)}
       <div className="col-span-2 lg:col-span-3 min-w-0"><Label htmlFor="new-employee-shift">Turno</Label><select id="new-employee-shift" className="h-11 w-full rounded-md border border-input bg-background px-3 text-base" disabled={busy} value={draft.shift_id} onChange={event => setDraft({ ...draft, shift_id: event.target.value })}><option value="">Sin turno asignado</option>{shifts.filter(shift => !shift.archived_at).map(shift => <option key={shift.id} value={shift.id}>{shift.name}</option>)}</select></div>
-      <Button type="submit" size="icon" className="self-end h-11 w-11" title="Activar QaRd" aria-label="Activar QaRd de empleado" disabled={busy || available === 0}><Plus /></Button>
+      <Button type="submit" size="icon" className="self-end h-11 w-11" title="Activar QaRd" aria-label="Activar QaRd de empleado" disabled={busy}><Plus /></Button>
+      {saveError && <p role="alert" className="col-span-2 lg:col-span-4 text-sm text-destructive border border-destructive rounded-md p-3">{saveError}</p>}
     </form>
     <Tabs value={view} onValueChange={value => { setView(value); onPage(1); }}><TabsList className="grid grid-cols-3 h-auto w-full mb-4"><TabsTrigger className="px-1 py-3 text-xs sm:text-sm data-[state=active]:bg-primary data-[state=active]:text-primary-foreground" value="active">Activas ({active.length})</TabsTrigger><TabsTrigger className="px-1 py-3 text-xs sm:text-sm data-[state=active]:bg-primary data-[state=active]:text-primary-foreground" value="off">Apagadas ({off.length + available})</TabsTrigger><TabsTrigger className="px-1 py-3 text-xs sm:text-sm data-[state=active]:bg-primary data-[state=active]:text-primary-foreground" value="archived">Archivadas ({archivedCount})</TabsTrigger></TabsList></Tabs>
     <Input aria-label="Buscar empleado" placeholder="Buscar empleado" value={search} onChange={event => { onSearch(event.target.value); onPage(1); }} maxLength={120} className="mb-4" />

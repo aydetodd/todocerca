@@ -271,3 +271,7 @@
 - [x] Precio normal $150, oferta automática $75 del 8 al 31 diciembre 2026 (UTC-7), Stripe y acreditación compatibles con compras previas y código de pruebas.
 - [x] 19 pruebas de importes, fechas límite, compras previas y cupón aprobadas; función desplegada y permiso de acreditación exclusivo del servicio comprobado. Sin cargos.
 - [ ] Comprobar compra y regreso desde la cuenta real: Supabase externo no permite sesión administrada; la verificación de importes no equivale a este recorrido. Pantalla nueva requiere Publicar → Actualizar.
+
+## Ajustes de registro del reloj checador
+- [x] Centrar el nombre en el selector de empresa.
+- [x] Mostrar el error al guardar dentro de la importación y avisar al intentar activar un empleado sin espacios; conservar datos capturados y reglas actuales. Prueba aislada móvil/escritorio y 64 pruebas correctas; cuenta real no comprobable por sesión externa no disponible.

@@ -103,6 +103,8 @@ export function AttendanceManagement({ state }: { state: ReturnType<typeof useAt
   const [importName, setImportName] = useState('');
   const [importRows, setImportRows] = useState<EmployeeImportRow[]>([]);
   const [importErrors, setImportErrors] = useState<string[]>([]);
+  const [importSaveError, setImportSaveError] = useState('');
+  const [employeeSaveError, setEmployeeSaveError] = useState('');
   const [importReading, setImportReading] = useState(false);
   const alive = useRef(true);
   const [shift, setShift] = useState(blankShiftDraft);
@@ -166,6 +168,8 @@ export function AttendanceManagement({ state }: { state: ReturnType<typeof useAt
     setBusy(true);
     setNotice('');
     state.setError('');
+    if (operation === 'import_employees') setImportSaveError('');
+    if (operation === 'save_employee') setEmployeeSaveError('');
     try {
       const result = await attendanceCommand(state.company, operation, payload);
       await state.refresh();
@@ -173,7 +177,10 @@ export function AttendanceManagement({ state }: { state: ReturnType<typeof useAt
       setNotice('Guardado.');
       return result;
     } catch (error) {
-      state.setError((error as { message?: string }).message ?? 'No se confirmó el cambio.');
+      const message = (error as { message?: string }).message ?? 'No se confirmó el cambio.';
+      state.setError(message);
+      if (operation === 'import_employees') setImportSaveError(message);
+      if (operation === 'save_employee') setEmployeeSaveError(message);
       return null;
     } finally {
       setBusy(false);
@@ -241,6 +248,7 @@ export function AttendanceManagement({ state }: { state: ReturnType<typeof useAt
     setImportName('');
     setImportRows([]);
     setImportErrors([]);
+    setImportSaveError('');
     setImportOpen(true);
   };
   const selectImport = async (file: File | undefined) => {
@@ -249,6 +257,7 @@ export function AttendanceManagement({ state }: { state: ReturnType<typeof useAt
     setImportName(file.name);
     setImportRows([]);
     setImportErrors([]);
+    setImportSaveError('');
     state.setError('');
     try {
       const result = await readEmployeeImport(file, activeShifts);
@@ -333,6 +342,7 @@ export function AttendanceManagement({ state }: { state: ReturnType<typeof useAt
   const manager = snapshot.role === 'owner' || snapshot.role === 'executive_terminal';
   const available = snapshot.available_slots ?? 0;
   const editEmployee = (employeeToEdit: AttendanceEmployee) => {
+    setEmployeeSaveError('');
     setEditing(employeeToEdit);
     setSlot(null);
     setEmployee({ name: employeeToEdit.name, rfc: employeeToEdit.rfc ?? '', position: employeeToEdit.position, department: employeeToEdit.department, shift_id: employeeToEdit.shift_id ?? '', personal_number: '' });
@@ -493,6 +503,7 @@ export function AttendanceManagement({ state }: { state: ReturnType<typeof useAt
           <div><Label htmlFor="employee-department">Departamento</Label><Input id="employee-department" required maxLength={100} value={employee.department} onChange={event => setEmployee({ ...employee, department: event.target.value })} /></div>
           <div><Label htmlFor="employee-shift">Turno</Label><select id="employee-shift" className={selectClass} value={employee.shift_id} onChange={event => setEmployee({ ...employee, shift_id: event.target.value })}><option value="">Sin turno asignado</option>{activeShifts.map(item => <option value={item.id} key={item.id}>{item.name}</option>)}{archivedShifts.filter(item => item.id === employee.shift_id).map(item => <option value={item.id} key={item.id}>{item.name} · Archivado, asigna otro para checar</option>)}</select></div>
           <p className="text-sm text-muted-foreground">Solo asistencia · Saldo 0.00 pesos</p>
+          {employeeSaveError && <p role="alert" className="text-sm text-destructive border border-destructive rounded-md p-3">{employeeSaveError}</p>}
           <Button type="submit" className="w-full" disabled={busy}>{!editing && <Plus className="h-4 w-4 mr-2" />}{editing ? 'Guardar cambios' : 'Activar QaRd'}</Button>
         </form>
       </DialogContent>
@@ -510,6 +521,7 @@ export function AttendanceManagement({ state }: { state: ReturnType<typeof useAt
           {importErrors.length > 0 && <div role="alert" className="text-sm text-destructive border border-destructive rounded-md p-3"><p className="font-semibold mb-2">Corrige el archivo. No se guardó ningún empleado.</p>{importErrors.slice(0, 8).map((error, index) => <p key={`${index}-${error}`}>{error}</p>)}{importErrors.length > 8 && <p>Y {importErrors.length - 8} errores más.</p>}</div>}
           {importRows.length > 0 && <div className="attendance-table border border-border rounded-md"><table><thead><tr><th>Fila</th><th>Nombre completo</th><th>RFC</th><th>Puesto</th><th>Departamento</th></tr></thead><tbody>{importRows.slice(0, 10).map((row, index) => <tr key={`${row.rfc}-${index}`}><td>{index + 2}</td><td>{row.name}</td><td>{row.rfc}</td><td>{row.position}</td><td>{row.department || 'Sin departamento'}</td></tr>)}</tbody></table></div>}
           {importRows.length > 10 && <p className="text-xs text-muted-foreground">Vista previa de 10 filas; se importarán las {importRows.length}.</p>}
+          {importSaveError && <p role="alert" className="text-sm text-destructive border border-destructive rounded-md p-3">{importSaveError}</p>}
           <Button className="w-full" disabled={busy || importReading || !importRows.length || importErrors.length > 0} onClick={() => void importEmployees()}><Upload className="mr-2 h-4 w-4" />Importar {importRows.length || ''} empleados</Button>
         </div>
       </DialogContent>
@@ -555,7 +567,7 @@ export default function Attendance({ embedded = false }: { embedded?: boolean })
     {!state.user ? <><p className="mb-5">Inicia sesión para consultar tus empresas e invitaciones.</p><Button asChild><a href="/auth?redirect=/asistencia">Iniciar sesión</a></Button></> : <>
       {state.error && <p role="alert" className="text-destructive border border-destructive rounded-md p-3 mb-5">{state.error}</p>}
       {state.companies.filter(company => company.status === 'pending').map(company => <section key={company.id} className="border-b border-border py-5 mb-4"><h2 className="font-bold">{company.name} · Invitación {roleLabel(company.role)}</h2><Button disabled={busy} className="mt-3" onClick={() => { setBusy(true); void attendanceCommand(company.id, 'accept_invite').then(() => state.directory()).then(() => state.setCompany(company.id)).catch(error => state.setError(error.message)).finally(() => setBusy(false)); }}>Aceptar invitación</Button></section>)}
-      {state.companies.filter(company => company.status === 'active').length > 1 && <select aria-label="Empresa" className={`${selectClass} mb-5`} value={state.company} onChange={event => state.setCompany(event.target.value)}>{state.companies.filter(company => company.status === 'active').map(company => <option key={company.id} value={company.id}>{company.name} · {roleLabel(company.role)}</option>)}</select>}
+      {state.companies.filter(company => company.status === 'active').length > 1 && <select aria-label="Empresa" className={`${selectClass} mb-5 text-center [text-align-last:center]`} value={state.company} onChange={event => state.setCompany(event.target.value)}>{state.companies.filter(company => company.status === 'active').map(company => <option key={company.id} value={company.id}>{company.name} · {roleLabel(company.role)}</option>)}</select>}
       {state.snapshot && state.snapshot.role !== 'guard_terminal' ? <AttendanceManagement key={state.company} state={state} /> : !state.company ? <section><h2 className="text-xl font-bold mb-4"><Building2 className="inline mr-2" />Mi empresa</h2><AttendanceCompanyForm busy={busy} submitLabel="Crear mi empresa" onSubmit={create} onError={state.setError} /></section> : <p role="status">Consultando empresa…</p>}
     </>}
   </main>;
