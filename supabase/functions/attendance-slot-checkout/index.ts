@@ -55,7 +55,10 @@ Deno.serve(async req => {
     const line = lines.data[0];
     if (!line || session.currency !== 'mxn' || lines.data.length !== 1 || lines.has_more || !line.price || ![ATTENDANCE_PRICE_ID, ATTENDANCE_PROMO_PRICE_ID].includes(line.price.id) || line.price.product !== ATTENDANCE_PRODUCT_ID || line.quantity !== quantity) throw new Error('El importe o la cantidad del pago no coincide.');
     const discounts = session.total_details?.breakdown?.discounts ?? [];
-    const coupon = discounts.length === 1 ? discounts[0]?.discount.coupon : undefined;
+    // Basil API: the discount names its coupon in source.coupon (an ID); fetch it for percent and eligible products.
+    const rawCoupon = discounts.length === 1 ? ((discounts[0]?.discount as any)?.source?.coupon ?? (discounts[0]?.discount as any)?.coupon) : undefined;
+    const couponId = typeof rawCoupon === 'string' ? rawCoupon : rawCoupon?.id;
+    const coupon = couponId ? await stripe.coupons.retrieve(couponId, { expand: ['applies_to'] }) : undefined;
     const amount = verifyAttendanceAmount({ quantity, priceId: line.price.id, created: session.created, subtotal: session.amount_subtotal, total: session.amount_total, discount: session.total_details?.amount_discount ?? 0, lineSubtotal: line.amount_subtotal, lineTotal: line.amount_total, couponId: coupon?.id, percentOff: coupon?.percent_off, productEligible: coupon?.applies_to?.products?.includes(ATTENDANCE_PRODUCT_ID) });
     const service = createClient(url, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? '');
     const { data, error } = await service.rpc('attendance_credit_slots', { _company: body.company, _owner: user.id, _session: session.id, _quantity: quantity, _amount: amount });
