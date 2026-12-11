@@ -10409,6 +10409,10 @@ export type Database = {
         }
         Returns: string[]
       }
+      sec_can_view_proveedor: {
+        Args: { _id: string; _owner: string }
+        Returns: boolean
+      }
       sec_is_client: { Args: Record<PropertyKey, never>; Returns: boolean }
       set_tipo_proveedor: { Args: { _tipo: string }; Returns: undefined }
       terminal_accept: { Args: { _id: string }; Returns: undefined }
