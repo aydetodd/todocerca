@@ -47,4 +47,3 @@
 - Checkout/onboarding return URLs use supabase/functions/_shared/safeOrigin.ts (allowlisted origins, relative paths only) so callers cannot redirect payments to other sites.
 - Text inserted into HTML strings (Leaflet popups, print windows, SVG) goes through src/lib/html.ts escapeHtml/jsArg; CSV exports use src/lib/csvCell.ts to neutralize formulas.
 - Sensitive columns (profiles.consecutive_number, unidades_empresa.is_verified, cuentas_conectadas payout fields, contract acceptance) are guarded by sec_* triggers that ignore or reject direct app writes; server functions keep full access.
-- QR camera readers decode with zxing-wasm via src/lib/qrCameraReader.ts (wasm bundled locally, no CDN); html5-qrcode failed on real phone frames that zxing reads.
