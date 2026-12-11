@@ -17,11 +17,6 @@ export function InternalComposeHost() {
   useEffect(() => {
     if (!user) return;
     void initializeMessagingKeys(user.id).catch(() => {});
-    const sync = () => { if (document.visibilityState === 'visible') void supabase.rpc('attendance_refresh_notices'); };
-    sync();
-    const interval = window.setInterval(sync, 60000);
-    document.addEventListener('visibilitychange', sync);
-    return () => { clearInterval(interval); document.removeEventListener('visibilitychange', sync); };
   }, [user?.id]);
   useEffect(() => {
     const receive = (event: Event) => {

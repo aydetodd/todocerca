@@ -1,3 +1,8 @@
+# Banco de Tiempo y avisos del Reloj
+- [ ] Aplicar las cuatro políticas de tiempo, saldo real y columna final en Excel/CSV: plan preparado; bloqueado por respuesta sobre conservar o cerrar saldos al terminar la semana y aprobación del plan.
+- [x] Desactivar exclusivamente los avisos automáticos de checadas y descansos del Reloj en servidor; disparador desconectado y funciones heredadas inertes. Invitaciones, correo solicitado y otros módulos conservados; prueba SQL aislada confirmó registro sin mensajes y aviso del chofer intacto.
+- [ ] Probar los saldos y las nuevas políticas cuando se defina el cierre semanal. Regresión actual: 97 pruebas pasaron; SQL confirmó que no se generan avisos de marcas y se conserva el disparador del chofer. No se probó con cuenta real.
+
 # Auditoría integral del Reloj, publicación Android y TCB
 - [ ] Auditar cada apartado del Reloj con evidencia de código, pruebas, base y pantalla; distinguir funcionamiento comprobado, errores y faltantes, y calcular avance sin inflarlo.
 - [ ] Entregar guía actualizada y específica para generar, firmar y publicar TodoCerca en Google Play, con requisitos, políticas, costos, comandos y URLs oficiales.
