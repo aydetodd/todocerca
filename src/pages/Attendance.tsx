@@ -56,6 +56,7 @@ import AttendanceCoverage from '@/components/attendance/AttendanceCoverage';
 import AttendancePresencePanel from '@/components/attendance/AttendancePresencePanel';
 import AttendanceScopeFilter from '@/components/attendance/AttendanceScopeFilter';
 import AttendanceCalendarPanel from '@/components/attendance/AttendanceCalendarPanel';
+import AttendanceTestsPanel from '@/components/attendance/AttendanceTestsPanel';
 import AttendanceTimeBankConfig from '@/components/attendance/AttendanceTimeBankConfig';
 import AttendanceTimeBankApprovals from '@/components/attendance/AttendanceTimeBankApprovals';
 import { formatTimeBalance, TIME_BANK_POLICIES } from '@/lib/attendanceTimeBank';
@@ -121,6 +122,7 @@ export function AttendanceManagement({ state }: { state: ReturnType<typeof useAt
   const [to, setTo] = useState(getHermosilloToday());
   const [rows, setRows] = useState<PayrollRow[]>([]);
   const [reportReady, setReportReady] = useState(false);
+  useEffect(() => { setReportReady(false); setRows([]); setMissing([]); setReportEmployees([]); }, [snapshot?.test_epoch]);
   const [classificationFilter, setClassificationFilter] = useState('');
   const [clock, setClock] = useState(Date.now());
   const origin = useRef({ server: Date.parse(snapshot?.now ?? new Date().toISOString()), local: Date.now() });
@@ -386,6 +388,7 @@ export function AttendanceManagement({ state }: { state: ReturnType<typeof useAt
         <Button variant="outline" size="icon" title="Actualizar" aria-label="Actualizar asistencia" onClick={() => void state.refresh()}><RefreshCw /></Button>
       </div>
     </div>
+    <p role="status" className="mb-4 font-semibold text-primary">{snapshot.test_mode ? 'Modo de pruebas' : 'Datos reales · Registro protegido'}</p>
     {notice && <p role="status" className="text-sm text-success mb-4">{notice}</p>}
     {paymentPending && <Button variant="outline" disabled={busy} onClick={() => void verifyPurchase()}><RefreshCw className="h-4 w-4 mr-2" />Comprobar pago sin volver a comprar</Button>}
 
@@ -394,8 +397,10 @@ export function AttendanceManagement({ state }: { state: ReturnType<typeof useAt
         {manager && <><TabsTrigger value="overview">Jornada</TabsTrigger><TabsTrigger value="shifts">Turnos</TabsTrigger><TabsTrigger value="calendar">Calendario</TabsTrigger><TabsTrigger value="employees">Empleados</TabsTrigger></>}
         <TabsTrigger value="team">Mi equipo</TabsTrigger>
         {manager && <><TabsTrigger value="presence">Verificaciones</TabsTrigger><TabsTrigger value="reports">Reportes</TabsTrigger></>}
+        {snapshot.role === 'owner' && <TabsTrigger value="tests">Pruebas</TabsTrigger>}
       </TabsList>
 
+      {snapshot.role === 'owner' && <TabsContent value="tests"><AttendanceTestsPanel company={state.company} name={snapshot.name} epoch={snapshot.test_epoch ?? 0} onSaved={state.refresh} /></TabsContent>}
       <TabsContent value="overview">
         <AttendanceScopeFilter id="jornada" employees={employees} value={scope} onChange={setScope} />
         <div className="attendance-stats at-stats">

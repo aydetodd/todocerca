@@ -10,10 +10,10 @@ import { attendanceDay } from '@/lib/attendance';
 import { getHermosilloToday } from '@/lib/utils';
 import { presenceRoundKey, presenceRoundState, type PresenceRound } from '@/lib/attendancePresence';
 import { useAttendancePresence } from './useAttendancePresence';
-type Pending={key:string;payload:Record<string,unknown>};
+type Pending={epoch:number;key:string;payload:Record<string,unknown>};
 type Feedback={id:number;text:string;success:boolean};
 type RecentScan={name:string;lastAction:EventAction;actions:Set<AttendanceAction>};
-export default function AttendanceGuard({company,companyName,onRevoked}:{company:string;companyName:string;onRevoked:()=>void}) {
+export default function AttendanceGuard({company,companyName,testMode=false,testEpoch=0,onRevoked}:{company:string;companyName:string;testMode?:boolean;testEpoch?:number;onRevoked:()=>void}) {
  const [action,setAction]=useState<AttendanceAction|'presence'>('entry');const [suggestion,setSuggestion]=useState<string>('');const [feedback,setFeedback]=useState<Feedback|null>(null);const [holder,setHolder]=useState('');const [cameraError,setCameraError]=useState('');const [retry,setRetry]=useState(false);const [busy,setBusy]=useState(false);
  const [day,setDay]=useState(getHermosilloToday);const presence=useAttendancePresence(company,day);const [roundKey,setRoundKey]=useState('');const roundRef=useRef<PresenceRound|undefined>(undefined);roundRef.current=presence.rounds.find(round=>presenceRoundKey(round)===roundKey);
  useEffect(()=>{setDay(attendanceDay(new Date(presence.now).toISOString()));},[presence.now]);
@@ -21,10 +21,11 @@ export default function AttendanceGuard({company,companyName,onRevoked}:{company
  const pending=useRef<Pending|null>(null);const busyRef=useRef(false);const alive=useRef(true);const audio=useRef<AudioContext|null>(null);const last=useRef({qr:'',at:0});const recent=useRef(new Map<string,RecentScan>());const id=useRef(0);
  const beep=useCallback((ok:boolean)=>{try{const ctx=audio.current??new AudioContext();audio.current=ctx;void ctx.resume();const start=ctx.currentTime;[ok?1046:220,ok?1318:155].forEach((f,i)=>{const oscillator=ctx.createOscillator(),gain=ctx.createGain();oscillator.frequency.value=f;oscillator.type=ok?'sine':'triangle';gain.gain.setValueAtTime(.2,start+i*.13);gain.gain.exponentialRampToValueAtTime(.001,start+i*.13+.18);oscillator.connect(gain);gain.connect(ctx.destination);oscillator.start(start+i*.13);oscillator.stop(start+i*.13+.2);});}catch{/* Sound needs a user gesture. */}},[]);
  const perform=useCallback(async(request:Pending,automatic=false)=>{
+  if(request.epoch!==testEpoch)return;
   if(busyRef.current)return;busyRef.current=true;setBusy(true);setRetry(false);
   let timeout=0;
   try{const result=await Promise.race([
-    attendanceCommand(company,request.payload.action==='presence'?'verify_presence':'scan',request.payload,request.key),
+    attendanceCommand(company,request.payload.action==='presence'?'verify_presence':'scan',{...request.payload,_test_epoch:request.epoch},request.key),
     new Promise<never>((_,reject)=>{timeout=window.setTimeout(()=>reject(new Error('La confirmación tardó demasiado.')),12000);}),
   ]).finally(()=>window.clearTimeout(timeout));pending.current=null;if(!alive.current)return;
     const record=result as {name:string;action:string;occurred_at:string;suggestion:string};
@@ -35,15 +36,16 @@ export default function AttendanceGuard({company,companyName,onRevoked}:{company
     setSuggestion(record.suggestion);setHolder(record.name);setFeedback({id:++id.current,text:`${record.action==='presence'?'Presencia verificada':`${actionLabel(record.action)} registrada`} · ${attendanceTime(record.occurred_at)}`,success:true});beep(true);
   }catch(error){if(!alive.current)return;const err=error as {code?:string;message?:string};const uncertain=!err.code||err.message?.includes('Failed to fetch');if(!uncertain)pending.current=null;setRetry(uncertain);setFeedback({id:++id.current,text:uncertain?'Sin conexión. Reintentando el mismo registro…':err.message??'No se confirmó el registro.',success:false});if(!automatic||!uncertain)beep(false);if(err.code==='42501')onRevoked();
   }finally{busyRef.current=false;if(alive.current)setBusy(false);}
- },[company,onRevoked,beep]);
+ },[company,onRevoked,beep,testEpoch]);
  useEffect(()=>{if(!retry)return;const timer=window.setTimeout(()=>{if(pending.current&&!busyRef.current)void perform(pending.current,true);},2000);return()=>window.clearTimeout(timer);},[retry,perform]);
  const scan=useCallback(async(raw:string)=>{
   if(busyRef.current||pending.current)return;const qr=raw.trim(),now=Date.now();if(!qr||(last.current.qr===qr&&now-last.current.at<3000))return;last.current={qr,at:now};setHolder('');
   const payload:Record<string,unknown>={qr,action:actionRef.current};
   if(actionRef.current==='presence'){const round=roundRef.current;if(!round){setFeedback({id:++id.current,text:'Elige la hora de revisión.',success:false});return;}Object.assign(payload,{shift_id:round.shift_id,scheduled_at:round.scheduled_at});}
   else{const prior=recent.current.get(qr);const error=attendanceScanSequenceError(actionRef.current,prior?.lastAction,prior?.actions.has(actionRef.current));if(error){setFeedback({id:++id.current,text:`${prior?.name?`${prior.name} · `:''}${error}`,success:false});setSuggestion('');beep(false);return;}}
-  const request={key:crypto.randomUUID(),payload};pending.current=request;void perform(request);
- },[perform,beep]);
+  const request={epoch:testEpoch,key:crypto.randomUUID(),payload};pending.current=request;void perform(request);
+ },[perform,beep,testEpoch]);
+ useEffect(()=>{pending.current=null;recent.current.clear();last.current={qr:'',at:0};setRetry(false);setFeedback(null);setHolder('');setSuggestion('');},[testEpoch]);
  const [fence,setFence]=useState<{radius_m:number|null;distance_m:number|null}|null>(null);
  useEffect(()=>{
   if(!navigator.geolocation)return;let latest:GeolocationPosition|null=null;const send=()=>{const p=latest;void supabase.rpc('attendance_terminal_position' as never,{_company:company,_lat:p?.coords.latitude??null,_lng:p?.coords.longitude??null,_accuracy:p?.coords.accuracy??null} as never).then(({data})=>{if(alive.current)setFence((data as {radius_m:number|null;distance_m:number|null}|null)??null);});};
@@ -59,7 +61,7 @@ export default function AttendanceGuard({company,companyName,onRevoked}:{company
   return()=>{alive.current=false;cancelled=true;clearTimeout(timer);window.removeEventListener('pointerdown',unlock);stopCamera?.();if(audio.current){void audio.current.close();audio.current=null;}pending.current=null;};
  },[]);
  return <main className="attendance-guard" aria-label="Terminal de asistencia">
-  <header><h1 className="attendance-guard-company">{companyName}</h1><div className="px-3 pb-2 flex flex-wrap gap-2 items-center"><Button variant={action==='presence'?'default':'outline'} className="flex-1" disabled={busy||retry} onClick={()=>{setAction(current=>current==='presence'?'entry':'presence');setSuggestion('');setFeedback(null);setHolder('');}}>{action==='presence'?'Volver a asistencia':'Verificar presencia'}</Button>{action==='presence'&&<select disabled={busy||retry} aria-label="Hora de revisión" className="h-11 min-w-0 flex-1 rounded-md border border-input bg-background text-foreground px-2 text-sm" value={roundKey} onChange={event=>{setRoundKey(event.target.value);setFeedback(null);setHolder('');}}><option value="">Hora de revisión</option>{presence.rounds.filter(round=>presenceRoundState(round,presence.now)==='open').map(round=><option key={presenceRoundKey(round)} value={presenceRoundKey(round)}>{attendanceTime(round.scheduled_at)} · {round.shift_name}</option>)}</select>}{action!=='presence'&&presence.rounds.some(round=>presenceRoundState(round,presence.now)==='open')&&<span role="status" className="text-sm">Revisión de presencia disponible</span>}{presence.error&&<span role="alert" className="text-sm">{presence.error}</span>}</div></header>
+  <header><h1 className="attendance-guard-company">{companyName}</h1><p className="px-3 pb-2 text-sm font-semibold" role="status">{testMode?'Modo de pruebas':'Datos reales · Registro protegido'}</p><div className="px-3 pb-2 flex flex-wrap gap-2 items-center"><Button variant={action==='presence'?'default':'outline'} className="flex-1" disabled={busy||retry} onClick={()=>{setAction(current=>current==='presence'?'entry':'presence');setSuggestion('');setFeedback(null);setHolder('');}}>{action==='presence'?'Volver a asistencia':'Verificar presencia'}</Button>{action==='presence'&&<select disabled={busy||retry} aria-label="Hora de revisión" className="h-11 min-w-0 flex-1 rounded-md border border-input bg-background text-foreground px-2 text-sm" value={roundKey} onChange={event=>{setRoundKey(event.target.value);setFeedback(null);setHolder('');}}><option value="">Hora de revisión</option>{presence.rounds.filter(round=>presenceRoundState(round,presence.now)==='open').map(round=><option key={presenceRoundKey(round)} value={presenceRoundKey(round)}>{attendanceTime(round.scheduled_at)} · {round.shift_name}</option>)}</select>}{action!=='presence'&&presence.rounds.some(round=>presenceRoundState(round,presence.now)==='open')&&<span role="status" className="text-sm">Revisión de presencia disponible</span>}{presence.error&&<span role="alert" className="text-sm">{presence.error}</span>}</div></header>
   <section className="attendance-camera"><div className="attendance-camera-view"><div id="attendance-reader"><video ref={videoRef} playsInline muted autoPlay/></div><div className="attendance-frame" aria-hidden="true"><i/><i/><i/><i/></div></div>
    <div aria-live="polite" aria-atomic="true" className={`attendance-feedback ${feedback?`attendance-feedback-${feedback.success?'success':'error'}`:''}`} key={feedback?.id??0}>
     {cameraError?<span role="alert">{cameraError}</span>:busy?'Registrando…':feedback?<>{feedback.success?<CheckCircle2/>:<XCircle/>}<span>{feedback.text}</span></>:<span>{action==='presence'?'Verificación de presencia':actionLabel(action)} · Esperando QR</span>}

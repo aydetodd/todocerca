@@ -1,0 +1,12 @@
+DROP FUNCTION attendance_private.adopt_confirmed_legacy_tests();
+ALTER TABLE public.attendance_test_history ADD COLUMN request_hash text;
+CREATE OR REPLACE FUNCTION public.attendance_immutable() RETURNS trigger LANGUAGE plpgsql SET search_path=public AS $$
+BEGIN
+ IF TG_TABLE_NAME IN ('attendance_events','attendance_presence_checks','attendance_time_bank','attendance_receipts','attendance_audit') AND OLD.is_test AND current_user=(SELECT pg_get_userbyid(proowner) FROM pg_proc WHERE oid='attendance_private.test_stamp()'::regprocedure) AND EXISTS(SELECT 1 FROM attendance_private.test_cleanup_scope s JOIN public.attendance_companies c ON c.id=s.company_id WHERE s.company_id=OLD.company_id AND s.transaction_id=txid_current() AND NOT s.adopt AND c.test_mode AND c.owner_id=auth.uid() AND public.attendance_role(c.id)='owner' AND ((TG_OP='DELETE' AND NOT s.promote) OR (TG_OP='UPDATE' AND s.promote AND to_jsonb(NEW)-'is_test'=to_jsonb(OLD)-'is_test' AND NOT NEW.is_test))) THEN IF TG_OP='DELETE' THEN RETURN OLD; END IF; RETURN NEW; END IF;
+ RAISE EXCEPTION 'Attendance history is immutable'; END $$;
+DO $$ DECLARE d text; BEGIN SELECT pg_get_functiondef('attendance_private.dispatch(uuid,text,jsonb,uuid)'::regprocedure) INTO d;
+ d:=replace(d,'old.operation<>_operation THEN','old.operation<>_operation OR old.request_hash IS DISTINCT FROM md5(_payload::text) THEN');
+ d:=replace(d,'INSERT INTO public.attendance_test_history(company_id,actor_id,operation_key,operation,counts) VALUES(_company,auth.uid(),_key,_operation,result);','INSERT INTO public.attendance_test_history(company_id,actor_id,operation_key,operation,counts,request_hash) VALUES(_company,auth.uid(),_key,_operation,result,md5(_payload::text));');
+ d:=replace(d,'IF _operation=''finalize_tests'' THEN','IF _operation=''finalize_tests'' THEN\n  IF coalesce((_payload->>''events'')::bigint,-1)<>(SELECT count(*) FROM public.attendance_events WHERE company_id=_company AND is_test) OR coalesce((_payload->>''presence'')::bigint,-1)<>(SELECT count(*) FROM public.attendance_presence_checks WHERE company_id=_company AND is_test) THEN RAISE EXCEPTION ''Las cantidades cambiaron. Revisa antes de confirmar datos reales.''; END IF;');
+ d:=replace(d,'THEN\n','THEN'||chr(10)); EXECUTE d;
+END $$;

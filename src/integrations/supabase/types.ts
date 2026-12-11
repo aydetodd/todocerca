@@ -1023,6 +1023,7 @@ export type Database = {
           id: string
           operation: string
           operation_key: string
+          request_hash: string | null
           updated_at: string
         }
         ComputedFields: never
@@ -1034,6 +1035,7 @@ export type Database = {
           id?: string
           operation: string
           operation_key: string
+          request_hash?: string | null
           updated_at?: string
         }
         Update: {
@@ -1044,6 +1046,7 @@ export type Database = {
           id?: string
           operation?: string
           operation_key?: string
+          request_hash?: string | null
           updated_at?: string
         }
         Relationships: [
