@@ -1,3 +1,8 @@
+# Auditoría integral del Reloj, publicación Android y TCB
+- [ ] Auditar cada apartado del Reloj con evidencia de código, pruebas, base y pantalla; distinguir funcionamiento comprobado, errores y faltantes, y calcular avance sin inflarlo.
+- [ ] Entregar guía actualizada y específica para generar, firmar y publicar TodoCerca en Google Play, con requisitos, políticas, costos, comandos y URLs oficiales.
+- [ ] Conciliar el estado real del TCB con código y documentación; precisar qué no puede prometerse todavía, riesgos, trabajo restante y estimación por fases.
+
 # Calendario corporativo de asistencia
 - [x] Calendario de 24 meses por empresa, siete festivos oficiales por año, cinco tipos configurables y descanso semanal por turno; turnos, horas y captura existentes conservados.
 - [x] Tipo de día sellado en marcas nuevas, columna/filtro en Reportes, Excel y CSV; días especiales sin checada clasificados sin duplicar faltas ni inventar ausencias futuras. Historial anterior intacto y sin reclasificar.
