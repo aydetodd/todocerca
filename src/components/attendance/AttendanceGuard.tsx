@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Html5Qrcode } from 'html5-qrcode';
+import { Html5Qrcode, Html5QrcodeSupportedFormats } from 'html5-qrcode';
 import { CheckCircle2, XCircle, RefreshCw } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { actions, actionLabel, attendanceTime, type AttendanceAction } from '@/lib/attendance';
@@ -47,7 +47,7 @@ export default function AttendanceGuard({company,companyName,onRevoked}:{company
   alive.current=true;let cancelled=false;let reader:Html5Qrcode|null=null;
   const unlock=()=>{try{const ctx=audio.current??new AudioContext();audio.current=ctx;void ctx.resume();}catch{/* ignore */}};
   window.addEventListener('pointerdown',unlock,{passive:true});
-  const timer=setTimeout(()=>{reader=new Html5Qrcode('attendance-reader',{verbose:false});void reader.start({facingMode:'environment'},{fps:12},raw=>{if(!cancelled)scanRef.current(raw);},()=>{}).then(()=>{if(cancelled&&reader?.isScanning)void reader.stop();}).catch(()=>{if(!cancelled)setCameraError('Cámara no disponible. Permite la cámara y vuelve a abrir el lector.');});},200);
+  const timer=setTimeout(()=>{reader=new Html5Qrcode('attendance-reader',{verbose:false,formatsToSupport:[Html5QrcodeSupportedFormats.QR_CODE],experimentalFeatures:{useBarCodeDetectorIfSupported:true}});void reader.start({facingMode:'environment'},{fps:15,qrbox:(w,h)=>{const side=Math.floor(Math.min(w,h)*0.8);return{width:side,height:side};},videoConstraints:{facingMode:'environment',width:{ideal:1280},height:{ideal:720}}},raw=>{if(!cancelled)scanRef.current(raw);},()=>{}).then(()=>{if(cancelled&&reader?.isScanning)void reader.stop();}).catch(()=>{if(!cancelled)setCameraError('Cámara no disponible. Permite la cámara y vuelve a abrir el lector.');});},200);
   return()=>{alive.current=false;cancelled=true;clearTimeout(timer);window.removeEventListener('pointerdown',unlock);if(reader?.isScanning)void reader.stop().then(()=>reader?.clear()).catch(()=>{});if(audio.current){void audio.current.close();audio.current=null;}pending.current=null;};
  },[]);
  return <main className="attendance-guard" aria-label="Terminal de asistencia">
