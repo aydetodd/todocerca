@@ -48,8 +48,27 @@ describe('Importación de empleados', () => {
     assert.match(result.errors[0] ?? '', /Fila 3:.*se repite/);
   });
 
-  test('exige los cuatro encabezados principales', () => {
-    assert.throws(() => prepareEmployeeImport([['Nombre', 'Puesto'], ['Ana', 'Operadora']], shifts), /Faltan encabezados/);
+  test('pide elegir la columna de los campos que no encuentra', () => {
+    const result = prepareEmployeeImport([['Nombre', 'Puesto'], ['Ana', 'Operadora']], shifts);
+    assert.equal(result.employees.length, 0);
+    assert.deepEqual(result.missing, ['rfc', 'department']);
+  });
+
+  test('lee la plantilla del cliente con sus propios encabezados y la memoriza', () => {
+    const rows = [['No. Nómina', 'Colaborador', 'R.F.C.', 'Cargo', 'Área', 'Horario', 'Banco'], ['77', 'Ana López', 'LOAA850101AB1', 'Operadora', 'Producción', 'Matutino', 'BBVA']];
+    const result = prepareEmployeeImport(rows, shifts);
+    assert.deepEqual(result.errors, []);
+    assert.equal(result.employees[0].name, 'Ana López');
+    assert.equal(result.employees[0].department, 'Producción');
+    assert.equal(result.employees[0].shift_id, shifts[0].id);
+    assert.deepEqual(result.template.headers, rows[0]);
+    assert.equal(result.template.sources[0].values['Banco'], 'BBVA');
+  });
+
+  test('respeta la columna que elige el administrador', () => {
+    const rows = [['A', 'B', 'C', 'D'], ['Ana', 'LOAA850101AB1', 'Operadora', 'Producción']];
+    const result = prepareEmployeeImport(rows, shifts, { name: 0, rfc: 1, position: 2, department: 3 });
+    assert.equal(result.employees[0].rfc, 'LOAA850101AB1');
   });
 
   test('limita cada archivo a 1,000 empleados', () => {

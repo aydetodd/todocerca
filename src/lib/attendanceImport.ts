@@ -1,5 +1,6 @@
 import { readSheet } from 'read-excel-file/browser';
 import { employeeSchema, type AttendanceShift } from './attendance';
+import { detectMirrorMapping, MIRROR_FIELD_LABELS, MIRROR_REQUIRED, uniqueHeaders, type MirrorField, type MirrorMapping } from './attendanceMirror';
 
 export type EmployeeImportRow = {
   name: string;
@@ -10,24 +11,10 @@ export type EmployeeImportRow = {
   personal_number: string;
 };
 
-type Column = 'name' | 'rfc' | 'position' | 'department' | 'shift' | 'personal_number';
+type Column = MirrorField;
 
-const aliases: Record<Column, string[]> = {
-  name: ['nombre', 'nombre completo', 'empleado'],
-  rfc: ['rfc', 'rfc del empleado'],
-  position: ['puesto', 'puesto del empleado'],
-  department: ['departamento', 'depto', 'area'],
-  shift: ['turno', 'nombre del turno'],
-  personal_number: ['qard personal 00', 'qard personal', 'qard', 'numero qard', 'numero qard personal 00', 'tarjeta'],
-};
-
-const normalizeHeader = (value: unknown) => String(value ?? '')
-  .normalize('NFD')
-  .replace(/[\u0300-\u036f]/g, '')
-  .trim()
-  .toLowerCase()
-  .replace(/[_-]+/g, ' ')
-  .replace(/\s+/g, ' ');
+export type EmployeeImportSource = { rfc: string; values: Record<string, string> };
+export type EmployeeImportTemplate = { headers: string[]; mapping: MirrorMapping; sources: EmployeeImportSource[] };
 
 export function parseAttendanceCsv(text: string): string[][] {
   const source = text.replace(/^\uFEFF/, '');
@@ -72,19 +59,20 @@ export function parseAttendanceCsv(text: string): string[][] {
   return rows.filter(cells => cells.some(value => value.trim() !== ''));
 }
 
-export function prepareEmployeeImport(rows: unknown[][], shifts: AttendanceShift[]) {
+export function prepareEmployeeImport(rows: unknown[][], shifts: AttendanceShift[], override?: MirrorMapping) {
   if (rows.length < 2) throw new Error('El archivo necesita encabezados y al menos un empleado.');
   if (rows.length > 1001) throw new Error('Importa hasta 1,000 empleados por archivo.');
 
-  const headers = (rows[0] ?? []).map(normalizeHeader);
+  // Se memorizan los encabezados exactos del cliente y su orden (Formato Espejo).
+  const headers = uniqueHeaders(rows[0] ?? []);
+  const mapping: MirrorMapping = override ?? detectMirrorMapping(rows[0] ?? []);
   const columns = {} as Record<Column, number>;
-  for (const key of Object.keys(aliases) as Column[]) {
-    columns[key] = headers.findIndex(header => aliases[key].includes(header));
-  }
-  const missing = (['name', 'rfc', 'position', 'department'] as Column[]).filter(key => columns[key] < 0);
+  for (const key of Object.keys(MIRROR_FIELD_LABELS) as Column[]) columns[key] = mapping[key] ?? -1;
+  const missing = MIRROR_REQUIRED.filter(key => columns[key] < 0);
   if (missing.length) {
-    throw new Error('Faltan encabezados obligatorios: Nombre completo, RFC, Puesto y Departamento.');
+    return { employees: [] as EmployeeImportRow[], errors: [`Elige qué columna de tu archivo es: ${missing.map(k => MIRROR_FIELD_LABELS[k]).join(', ')}.`], template: { headers, mapping, sources: [] } as EmployeeImportTemplate, missing };
   }
+  const sources: EmployeeImportSource[] = [];
 
   const employees: EmployeeImportRow[] = [];
   const errors: string[] = [];
@@ -125,18 +113,21 @@ export function prepareEmployeeImport(rows: unknown[][], shifts: AttendanceShift
     seenRfcs.add(draft.rfc);
     if (draft.personal_number) seenCards.add(draft.personal_number);
     employees.push(parsed.data);
+    sources.push({ rfc: draft.rfc, values: Object.fromEntries(headers.map((header, i) => [header, String(source[i] ?? '').trim()])) });
   });
 
   if (!employees.length && !errors.length) errors.push('El archivo no contiene empleados.');
-  return { employees, errors };
+  return { employees, errors, template: { headers, mapping, sources } as EmployeeImportTemplate, missing: [] as Column[] };
+}
+
+/** Lee las filas crudas del archivo para poder remapear columnas sin volver a subirlo. */
+export async function readImportSheet(file: File): Promise<unknown[][]> {
+  const name = file.name.toLowerCase();
+  if (name.endsWith('.csv')) return parseAttendanceCsv(await file.text());
+  if (name.endsWith('.xlsx')) return (await readSheet(file)).map(row => row.map(value => value ?? ''));
+  throw new Error('Elige un archivo Excel .xlsx o CSV.');
 }
 
 export async function readEmployeeImport(file: File, shifts: AttendanceShift[]) {
-  const name = file.name.toLowerCase();
-  if (name.endsWith('.csv')) return prepareEmployeeImport(parseAttendanceCsv(await file.text()), shifts);
-  if (name.endsWith('.xlsx')) {
-    const sheet = await readSheet(file);
-    return prepareEmployeeImport(sheet.map(row => row.map(value => value ?? '')), shifts);
-  }
-  throw new Error('Elige un archivo Excel .xlsx o CSV.');
+  return prepareEmployeeImport(await readImportSheet(file), shifts);
 }

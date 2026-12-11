@@ -23,6 +23,8 @@ const Attendance = lazy(() => import('./pages/Attendance'));
 const AttendanceAccess = lazy(() => import('./components/attendance/AttendanceAccess'));
 const AttendanceMessagingBoundary = lazy(() => import('./components/attendance/AttendanceMessagingBoundary'));
 const attendancePath = ['/asistencia', '/terminal-asistencia'].includes(window.location.pathname.replace(/\/$/, ''));
+const GafeteQr = lazy(() => import('./pages/GafeteQr'));
+const gafeteQr = window.location.pathname.startsWith('/gafete-qr/');
 const driverTerminal = window.location.pathname.replace(/\/$/, '') === '/terminal-chofer';
 const publicDocument = ['/comparativa', '/landing', '/buscar-transporte', '/guia-formalizacion'].includes(window.location.pathname.replace(/\/$/, '')) || window.location.pathname.startsWith('/verificar/');
 
@@ -31,6 +33,6 @@ if (!rootElement) throw new Error("Root element not found");
 
 createRoot(rootElement).render(
   <StrictMode>
-    {driverTerminal ? <Suspense fallback={<AppLoading />}><DriverTerminal/></Suspense> : attendancePath ? <Suspense fallback={<AppLoading />}><AttendanceMessagingBoundary>{window.location.pathname.replace(/\/$/, '') === '/terminal-asistencia' ? <AttendanceAccess/> : <Attendance/>}</AttendanceMessagingBoundary></Suspense> : publicDocument ? <Suspense fallback={<AppLoading />}><BrowserRouter><Routes><Route path="/comparativa" element={<Comparativa/>}/><Route path="/landing" element={<Index/>}/><Route path="/buscar-transporte" element={<PublicTransport/>}/><Route path="/guia-formalizacion" element={<FormalizationGuide/>}/><Route path="/verificar/domicilio/:hash" element={<VerificarDomicilio/>}/><Route path="/verificar/:hash" element={<VerificarDocumento/>}/></Routes></BrowserRouter></Suspense> : <Suspense fallback={<AppLoading />}><AppWrapper /></Suspense>}
+    {gafeteQr ? <Suspense fallback={<AppLoading />}><GafeteQr/></Suspense> : driverTerminal ? <Suspense fallback={<AppLoading />}><DriverTerminal/></Suspense> : attendancePath ? <Suspense fallback={<AppLoading />}><AttendanceMessagingBoundary>{window.location.pathname.replace(/\/$/, '') === '/terminal-asistencia' ? <AttendanceAccess/> : <Attendance/>}</AttendanceMessagingBoundary></Suspense> : publicDocument ? <Suspense fallback={<AppLoading />}><BrowserRouter><Routes><Route path="/comparativa" element={<Comparativa/>}/><Route path="/landing" element={<Index/>}/><Route path="/buscar-transporte" element={<PublicTransport/>}/><Route path="/guia-formalizacion" element={<FormalizationGuide/>}/><Route path="/verificar/domicilio/:hash" element={<VerificarDomicilio/>}/><Route path="/verificar/:hash" element={<VerificarDocumento/>}/></Routes></BrowserRouter></Suspense> : <Suspense fallback={<AppLoading />}><AppWrapper /></Suspense>}
   </StrictMode>
 );

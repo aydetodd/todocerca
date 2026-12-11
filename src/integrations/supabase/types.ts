@@ -437,6 +437,46 @@ export type Database = {
         }
         Relationships: []
       }
+      attendance_employee_sources: {
+        Row: {
+          company_id: string
+          created_at: string
+          employee_id: string
+          source: NonNullable<Json>
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          company_id: string
+          created_at?: string
+          employee_id: string
+          source: NonNullable<Json>
+          updated_at?: string
+        }
+        Update: {
+          company_id?: string
+          created_at?: string
+          employee_id?: string
+          source?: NonNullable<Json>
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "attendance_employee_sources_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "attendance_companies"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "attendance_employee_sources_employee_id_fkey"
+            columns: ["employee_id"]
+            isOneToOne: true
+            referencedRelation: "attendance_employees"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       attendance_employees: {
         Row: {
           company_id: string
@@ -614,6 +654,42 @@ export type Database = {
             columns: ["employee_id"]
             isOneToOne: false
             referencedRelation: "attendance_employees"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      attendance_import_templates: {
+        Row: {
+          company_id: string
+          created_at: string
+          file_name: string | null
+          headers: NonNullable<Json>
+          mapping: NonNullable<Json>
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          company_id: string
+          created_at?: string
+          file_name?: string | null
+          headers: NonNullable<Json>
+          mapping?: NonNullable<Json>
+          updated_at?: string
+        }
+        Update: {
+          company_id?: string
+          created_at?: string
+          file_name?: string | null
+          headers?: NonNullable<Json>
+          mapping?: NonNullable<Json>
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "attendance_import_templates_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: true
+            referencedRelation: "attendance_companies"
             referencedColumns: ["id"]
           },
         ]
@@ -9711,6 +9787,17 @@ export type Database = {
       }
       attendance_lot_lookup: {
         Args: { _code: string; _company: string }
+        Returns: Json
+      }
+      attendance_mirror_page: { Args: { _company: string }; Returns: Json }
+      attendance_mirror_save: {
+        Args: {
+          _company: string
+          _file: string
+          _headers: Json
+          _mapping: Json
+          _rows: Json
+        }
         Returns: Json
       }
       attendance_official_holiday_name: {

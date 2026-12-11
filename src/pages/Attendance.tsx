@@ -42,11 +42,12 @@ import {
   type AttendanceShift,
   type PayrollRow,
 } from '@/lib/attendance';
-import { readEmployeeImport, type EmployeeImportRow } from '@/lib/attendanceImport';
+import { prepareEmployeeImport, readImportSheet, type EmployeeImportRow, type EmployeeImportTemplate } from '@/lib/attendanceImport';
+import { MIRROR_FIELD_LABELS, MIRROR_REQUIRED, type MirrorField, type MirrorPage } from '@/lib/attendanceMirror';
 import { attendancePurchaseTotal, attendancePricing, ATTENDANCE_BASE_PRICE_MXN } from '@/lib/attendancePurchase';
 import { attendanceCommand, useAttendance } from '@/components/attendance/useAttendance';
 import TerminalGeofenceDialog, { geofenceKindLabel, type TerminalGeofence } from '@/components/attendance/TerminalGeofenceDialog';
-import { downloadAttendanceCsv, downloadAttendanceExcel, downloadEmployeeCards } from '@/components/attendance/attendanceFiles';
+import { downloadAttendanceCsv, downloadAttendanceExcel, downloadEmployeeCards, downloadMirror } from '@/components/attendance/attendanceFiles';
 import AttendanceCard from '@/components/attendance/AttendanceCard';
 import AttendanceEmployeesPanel from '@/components/attendance/AttendanceEmployeesPanel';
 import AttendanceCompanyForm from '@/components/attendance/AttendanceCompanyForm';
@@ -113,6 +114,8 @@ export function AttendanceManagement({ state }: { state: ReturnType<typeof useAt
   const [importSaveError, setImportSaveError] = useState('');
   const [employeeSaveError, setEmployeeSaveError] = useState('');
   const [importReading, setImportReading] = useState(false);
+  const [importSheet, setImportSheet] = useState<unknown[][]>([]);
+  const [importTemplate, setImportTemplate] = useState<EmployeeImportTemplate | null>(null);
   const alive = useRef(true);
   const [shift, setShift] = useState(blankShiftDraft);
   const [editingShift, setEditingShift] = useState<AttendanceShift | null>(null);
@@ -256,6 +259,8 @@ export function AttendanceManagement({ state }: { state: ReturnType<typeof useAt
   };
   const openImport = () => {
     setImportName('');
+    setImportSheet([]);
+    setImportTemplate(null);
     setImportRows([]);
     setImportErrors([]);
     setImportSaveError('');
@@ -270,18 +275,36 @@ export function AttendanceManagement({ state }: { state: ReturnType<typeof useAt
     setImportSaveError('');
     state.setError('');
     try {
-      const result = await readEmployeeImport(file, activeShifts);
+      const sheet = await readImportSheet(file);
+      setImportSheet(sheet);
+      const result = prepareEmployeeImport(sheet, activeShifts);
       setImportRows(result.employees);
       setImportErrors(result.errors);
+      setImportTemplate(result.template);
     } catch (error) {
       setImportErrors([(error as Error).message]);
     } finally {
       setImportReading(false);
     }
   };
+  const remapImport = (field: MirrorField, column: string) => {
+    if (!importTemplate || !importSheet.length) return;
+    const mapping = { ...importTemplate.mapping };
+    for (const key of Object.keys(mapping) as MirrorField[]) if (String(mapping[key]) === column) delete mapping[key];
+    if (column === '') delete mapping[field]; else mapping[field] = Number(column);
+    const result = prepareEmployeeImport(importSheet, activeShifts, mapping);
+    setImportRows(result.employees);
+    setImportErrors(result.errors);
+    setImportTemplate(result.template);
+  };
   const importEmployees = async () => {
     if (!importRows.length || importErrors.length) return;
     const result = await run('import_employees', { employees: importRows });
+    if (result && importTemplate) {
+      // Memoriza la plantilla del cliente para el Formato Espejo; no toca empleados, turnos ni checadas.
+      const { error } = await supabase.rpc('attendance_mirror_save' as never, { _company: state.company, _headers: importTemplate.headers, _mapping: importTemplate.mapping, _file: importName, _rows: importTemplate.sources } as never);
+      if (error) state.setError('Los empleados se importaron, pero no se guardó tu formato de columnas. Vuelve a subir el archivo para el Formato Espejo.');
+    }
     if (result) {
       setImportOpen(false);
       setNotice(`${Number(result.imported)} empleados importados en tus espacios con QaRd activas.`);
@@ -344,6 +367,12 @@ export function AttendanceManagement({ state }: { state: ReturnType<typeof useAt
     } finally {
       setBusy(false);
     }
+  };
+  const mirror = async (format: 'xlsx' | 'csv') => {
+    const { data, error } = await supabase.rpc('attendance_mirror_page' as never, { _company: state.company } as never);
+    if (error) throw error;
+    const ids = scope.mode === 'global' ? undefined : new Set([...visibleRows.map(row => row.employeeId), ...visibleMissing.map(item => item.employeeId), ...visibleEmployees.map(item => item.id)]);
+    await downloadMirror(data as unknown as MirrorPage, visibleRows, visibleMissing, format, ids);
   };
   const file = async (task: () => Promise<void> | void) => {
     setBusy(true);
@@ -494,6 +523,8 @@ export function AttendanceManagement({ state }: { state: ReturnType<typeof useAt
         <div className="flex flex-wrap gap-3 mb-5">
           <Button className="min-h-16 text-lg" disabled={busy || !reportReady} onClick={() => void file(() => downloadAttendanceExcel(visibleRows))}><FileSpreadsheet className="mr-2" />Exportar a Excel</Button>
           <Button variant="outline" disabled={busy || !reportReady} onClick={() => void file(() => downloadAttendanceCsv(visibleRows))}><Download className="mr-2 h-4 w-4" />CSV</Button>
+          {manager && <Button variant="outline" disabled={busy || !reportReady} title="Tu plantilla original con las columnas de TodoCerca al final" onClick={() => void file(() => mirror('xlsx'))}><FileSpreadsheet className="mr-2 h-4 w-4" />Formato Espejo Excel</Button>}
+          {manager && <Button variant="outline" disabled={busy || !reportReady} onClick={() => void file(() => mirror('csv'))}><Download className="mr-2 h-4 w-4" />Formato Espejo CSV</Button>}
           {snapshot.role === 'owner' && <Button variant="outline" disabled={busy || !reportReady || scope.mode !== 'global'} title={scope.mode === 'global' ? 'Enviar reporte global' : 'El correo ejecutivo está disponible en vista Global'} onClick={() => void sendExecutiveReport()}>Enviar reporte ejecutivo por correo</Button>}
         </div>
         {reportReady && (!visibleRows.length ? <p className="text-muted-foreground">Sin movimientos de asistencia en este periodo y filtro.</p> : <>
@@ -538,11 +569,11 @@ export function AttendanceManagement({ state }: { state: ReturnType<typeof useAt
       <DialogContent className="max-w-2xl max-h-[90dvh] overflow-y-auto">
         <DialogHeader><DialogTitle>Importar empleados</DialogTitle></DialogHeader>
         <div className="space-y-4">
-          <p className="text-sm text-muted-foreground">El archivo debe tener estos encabezados. Turno es opcional.</p>
-          <code className="text-xs bg-muted p-2 rounded block overflow-x-auto">Nombre completo, RFC, Puesto, Departamento, Turno</code>
+          <p className="text-sm text-muted-foreground">Sube tu propia plantilla de Recursos Humanos, con tus columnas y en tu orden. Solo necesitamos encontrar Nombre, RFC, Puesto y Departamento; Turno es opcional. Al descargar el Formato Espejo te regresamos tu misma plantilla con los datos de asistencia al final.</p>
           <div><Label htmlFor="employee-import-file">Archivo Excel .xlsx o CSV</Label><Input id="employee-import-file" type="file" accept=".xlsx,.csv" disabled={busy || importReading} onChange={event => void selectImport(event.target.files?.[0])} /></div>
           {importReading && <p role="status" className="text-sm text-muted-foreground">Leyendo archivo…</p>}
           {importName && !importReading && <p className="text-sm">{importName} · {importRows.length} empleados listos</p>}
+          {importTemplate && !importReading && <div className="border border-border rounded-md p-3 space-y-2"><p className="text-sm font-semibold">Tus columnas → TodoCerca</p>{(Object.keys(MIRROR_FIELD_LABELS) as MirrorField[]).map(field => <div key={field} className="grid grid-cols-2 gap-2 items-center"><Label htmlFor={`map-${field}`}>{MIRROR_FIELD_LABELS[field]}{MIRROR_REQUIRED.includes(field) ? ' *' : ''}</Label><select id={`map-${field}`} className={selectClass} value={importTemplate.mapping[field] ?? ''} onChange={event => remapImport(field, event.target.value)}><option value="">{MIRROR_REQUIRED.includes(field) ? 'Elige una columna' : 'No usar'}</option>{importTemplate.headers.map((header, index) => <option key={`${index}-${header}`} value={index}>{header}</option>)}</select></div>)}<p className="text-xs text-muted-foreground">Se guardarán tus {importTemplate.headers.length} columnas en el mismo orden.</p></div>}
           {importErrors.length > 0 && <div role="alert" className="text-sm text-destructive border border-destructive rounded-md p-3"><p className="font-semibold mb-2">Corrige el archivo. No se guardó ningún empleado.</p>{importErrors.slice(0, 8).map((error, index) => <p key={`${index}-${error}`}>{error}</p>)}{importErrors.length > 8 && <p>Y {importErrors.length - 8} errores más.</p>}</div>}
           {importRows.length > 0 && <div className="attendance-table border border-border rounded-md"><table><thead><tr><th>Fila</th><th>Nombre completo</th><th>RFC</th><th>Puesto</th><th>Departamento</th></tr></thead><tbody>{importRows.slice(0, 10).map((row, index) => <tr key={`${row.rfc}-${index}`}><td>{index + 2}</td><td>{row.name}</td><td>{row.rfc}</td><td>{row.position}</td><td>{row.department || 'Sin departamento'}</td></tr>)}</tbody></table></div>}
           {importRows.length > 10 && <p className="text-xs text-muted-foreground">Vista previa de 10 filas; se importarán las {importRows.length}.</p>}
