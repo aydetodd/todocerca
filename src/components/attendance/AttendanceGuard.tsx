@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Html5Qrcode, Html5QrcodeSupportedFormats } from 'html5-qrcode';
+import { startQrCamera } from '@/lib/qrCameraReader';
 import { CheckCircle2, XCircle, RefreshCw } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { actions, actionLabel, attendanceTime, type AttendanceAction } from '@/lib/attendance';
@@ -42,17 +42,17 @@ export default function AttendanceGuard({company,companyName,onRevoked}:{company
   const w=navigator.geolocation.watchPosition(p=>{const first=!latest;latest=p;if(first)send();},()=>{},{enableHighAccuracy:true,maximumAge:15000,timeout:20000});
   send();const t=setInterval(send,45000);return()=>{navigator.geolocation.clearWatch(w);clearInterval(t);};
  },[company]);
- const scanRef=useRef(scan);scanRef.current=scan;
+ const videoRef=useRef<HTMLVideoElement>(null);const scanRef=useRef(scan);scanRef.current=scan;
  useEffect(()=>{
-  alive.current=true;let cancelled=false;let reader:Html5Qrcode|null=null;
+  alive.current=true;let cancelled=false;let stopCamera:(()=>void)|null=null;
   const unlock=()=>{try{const ctx=audio.current??new AudioContext();audio.current=ctx;void ctx.resume();}catch{/* ignore */}};
   window.addEventListener('pointerdown',unlock,{passive:true});
-  const timer=setTimeout(()=>{reader=new Html5Qrcode('attendance-reader',{verbose:false,formatsToSupport:[Html5QrcodeSupportedFormats.QR_CODE],experimentalFeatures:{useBarCodeDetectorIfSupported:true}});void reader.start({facingMode:'environment'},{fps:15,qrbox:(w,h)=>{const side=Math.floor(Math.min(w,h)*0.8);return{width:side,height:side};},videoConstraints:{facingMode:'environment',width:{ideal:1280},height:{ideal:720}}},raw=>{if(!cancelled)scanRef.current(raw);},()=>{}).then(()=>{if(cancelled&&reader?.isScanning)void reader.stop();}).catch(()=>{if(!cancelled)setCameraError('Cámara no disponible. Permite la cámara y vuelve a abrir el lector.');});},200);
-  return()=>{alive.current=false;cancelled=true;clearTimeout(timer);window.removeEventListener('pointerdown',unlock);if(reader?.isScanning)void reader.stop().then(()=>reader?.clear()).catch(()=>{});if(audio.current){void audio.current.close();audio.current=null;}pending.current=null;};
+  const timer=setTimeout(()=>{const video=videoRef.current;if(!video)return;startQrCamera(video,raw=>{if(!cancelled)scanRef.current(raw);}).then(stop=>{if(cancelled)stop();else stopCamera=stop;}).catch(()=>{if(!cancelled)setCameraError('Cámara no disponible. Permite la cámara y vuelve a abrir el lector.');});},200);
+  return()=>{alive.current=false;cancelled=true;clearTimeout(timer);window.removeEventListener('pointerdown',unlock);stopCamera?.();if(audio.current){void audio.current.close();audio.current=null;}pending.current=null;};
  },[]);
  return <main className="attendance-guard" aria-label="Terminal de asistencia">
   <header><h1 className="attendance-guard-company">{companyName}</h1><div className="px-3 pb-2 flex flex-wrap gap-2 items-center"><Button variant={action==='presence'?'default':'outline'} className="flex-1" disabled={busy||retry} onClick={()=>{setAction(current=>current==='presence'?'entry':'presence');setSuggestion('');setFeedback(null);setHolder('');}}>{action==='presence'?'Volver a asistencia':'Verificar presencia'}</Button>{action==='presence'&&<select disabled={busy||retry} aria-label="Hora de revisión" className="h-11 min-w-0 flex-1 rounded-md border border-input bg-background text-foreground px-2 text-sm" value={roundKey} onChange={event=>{setRoundKey(event.target.value);setFeedback(null);setHolder('');}}><option value="">Hora de revisión</option>{presence.rounds.filter(round=>presenceRoundState(round,presence.now)==='open').map(round=><option key={presenceRoundKey(round)} value={presenceRoundKey(round)}>{attendanceTime(round.scheduled_at)} · {round.shift_name}</option>)}</select>}{action!=='presence'&&presence.rounds.some(round=>presenceRoundState(round,presence.now)==='open')&&<span role="status" className="text-sm">Revisión de presencia disponible</span>}{presence.error&&<span role="alert" className="text-sm">{presence.error}</span>}</div></header>
-  <section className="attendance-camera"><div className="attendance-camera-view"><div id="attendance-reader"/><div className="attendance-frame" aria-hidden="true"><i/><i/><i/><i/></div></div>
+  <section className="attendance-camera"><div className="attendance-camera-view"><div id="attendance-reader"><video ref={videoRef} playsInline muted autoPlay/></div><div className="attendance-frame" aria-hidden="true"><i/><i/><i/><i/></div></div>
    <div aria-live="polite" aria-atomic="true" className={`attendance-feedback ${feedback?`attendance-feedback-${feedback.success?'success':'error'}`:''}`} key={feedback?.id??0}>
     {cameraError?<span role="alert">{cameraError}</span>:busy?'Registrando…':feedback?<>{feedback.success?<CheckCircle2/>:<XCircle/>}<span>{feedback.text}</span></>:<span>{action==='presence'?'Verificación de presencia':actionLabel(action)} · Esperando QR</span>}
     {holder&&feedback?.success&&<span className="attendance-scan-holder">Titular: {holder}</span>}
