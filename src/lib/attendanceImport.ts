@@ -59,6 +59,12 @@ export function parseAttendanceCsv(text: string): string[][] {
   return rows.filter(cells => cells.some(value => value.trim() !== ''));
 }
 
+const REPORT_HEADERS = ['hora entrada', 'hora salida', 'tipo de registro', 'fecha'];
+function isAttendanceReport(headers: string[]) {
+  const set = headers.map(h => h.trim().toLocaleLowerCase('es-MX'));
+  return REPORT_HEADERS.filter(h => set.includes(h)).length >= 2;
+}
+
 export function prepareEmployeeImport(rows: unknown[][], shifts: AttendanceShift[], override?: MirrorMapping) {
   if (rows.length < 2) throw new Error('El archivo necesita encabezados y al menos un empleado.');
   if (rows.length > 1001) throw new Error('Importa hasta 1,000 empleados por archivo.');
@@ -70,7 +76,7 @@ export function prepareEmployeeImport(rows: unknown[][], shifts: AttendanceShift
   for (const key of Object.keys(MIRROR_FIELD_LABELS) as Column[]) columns[key] = mapping[key] ?? -1;
   const missing = MIRROR_REQUIRED.filter(key => columns[key] < 0);
   if (missing.length) {
-    return { employees: [] as EmployeeImportRow[], errors: [`Elige qué columna de tu archivo es: ${missing.map(k => MIRROR_FIELD_LABELS[k]).join(', ')}.`], template: { headers, mapping, sources: [] } as EmployeeImportTemplate, missing };
+    return { employees: [] as EmployeeImportRow[], errors: [isAttendanceReport(headers) ? `Este archivo es el reporte de asistencia que descargaste de TodoCerca. No trae ${missing.map(k => MIRROR_FIELD_LABELS[k]).join(', ')}, por eso no aparecen en la lista. Sube tu lista de empleados de Recursos Humanos.` : `Tu archivo no tiene columna de ${missing.map(k => MIRROR_FIELD_LABELS[k]).join(', ')}. Agrégala al archivo o elígela en la lista si tiene otro nombre.`], template: { headers, mapping, sources: [] } as EmployeeImportTemplate, missing };
   }
   const sources: EmployeeImportSource[] = [];
 
