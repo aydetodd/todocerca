@@ -1,3 +1,8 @@
+# Modo de pruebas y datos definitivos del Reloj
+- [ ] Separar pruebas por empresa, limpieza seleccionada con cantidades y doble confirmación del Apoderado; conservar compras y espacios.
+- [ ] Cierre irreversible a datos reales, protección de historial real y sincronización de terminales; pruebas de aislamiento, permisos, reintentos y transición.
+- [ ] Determinar con Martín si las checadas actuales de Todocerca son pruebas; no reclasificar ni borrar antes de confirmación explícita.
+
 # Banco de Tiempo y avisos del Reloj
 - [x] Cuatro políticas por turno, registro inmutable adicional de minutos, aprobación única del supervisor/RH/Apoderado, saldo real junto al empleado y columna final numérica en Excel/CSV; lunes inicia en cero, cierre anterior conservado. Turnos existentes estrictos e historial sin recalcular.
 - [x] Desactivar exclusivamente los avisos automáticos de checadas y descansos del Reloj en servidor; disparador desconectado y funciones heredadas inertes. Invitaciones, correo solicitado y otros módulos conservados; prueba SQL aislada confirmó registro sin mensajes y aviso del chofer intacto.
