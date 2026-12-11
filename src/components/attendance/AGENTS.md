@@ -19,3 +19,4 @@
 
 - Attendance test discounts are validated in attendance-slot-checkout against the exact Stripe coupon, eligible product, subtotal and net total; zero-cost sessions require complete checkout and never bypass ownership or service-only slot crediting.
 - Attendance visual theme lives in attendance.css under at-* hooks and page-scoped variables; presentation only, never touches logic or QaRd card internals.
+- Corporate calendar configuration is company-scoped and server-classified into each new event's immutable day_type; weekly rest belongs to the shift snapshot, reports/export share attendanceCalendar helpers, special days never duplicate ordinary absences, and future dates never create unpaid absences.

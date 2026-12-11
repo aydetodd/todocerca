@@ -96,3 +96,25 @@ section[aria-label="Calculadora de Cobertura"] [aria-live]{background:#E0F2FE;bo
 
 body.corporate-background .attendance-page{background:transparent;}
 body.corporate-background :is(.attendance-page,.attendance-embedded) :is(.at-shift-card,.at-new-shift,.attendance-cards>*,section[aria-label="Calculadora de Cobertura"]){box-shadow:var(--corporate-card-shadow);}
+
+/* Calendario corporativo: clasificación visual sin alterar la operación */
+.at-calendar{--calendar-official:#FEE2E2;--calendar-rest:#E0F2FE;--calendar-unpaid:#E2E8F0;--calendar-custom:#F3E8FF;--calendar-extra:#FFEDD5;background:#FFFFFF;border-top:4px solid var(--at-navy);border-radius:12px;padding:20px;box-shadow:0 2px 8px rgba(30,58,95,.08);}
+.at-calendar-legend{display:flex;flex-wrap:wrap;gap:8px 14px;margin-bottom:20px;font-size:12px;}
+.at-calendar-legend span{display:inline-flex;align-items:center;gap:6px;}.at-calendar-legend i{width:14px;height:14px;border:1px solid var(--at-line);border-radius:4px;}
+.at-calendar-months{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:16px;}
+.at-calendar-month{border:1px solid var(--at-line);border-radius:10px;padding:12px;min-width:0;}
+.at-calendar-month h3{text-transform:capitalize;text-align:center;color:var(--at-navy);font-size:16px;margin-bottom:10px;}
+.at-calendar-weekdays,.at-calendar-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:3px;}
+.at-calendar-weekdays span{text-align:center;font-size:10px;color:#64748B;padding:3px 0;}
+.at-calendar-grid>button,.at-calendar-grid>span{min-width:0;min-height:42px!important;padding:3px!important;border:1px solid transparent;border-radius:5px;font-size:12px;background:transparent;color:var(--at-text);}
+.at-calendar-grid>button{display:flex;flex-direction:column;align-items:center;justify-content:flex-start;line-height:1.1;}
+.at-calendar-grid>button small{display:block;width:100%;font-size:8px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin-top:3px;}
+.at-calendar-grid>button:hover{border-color:var(--at-sky);}
+.at-calendar [data-type="official_holiday"] i,.at-calendar-grid>button[data-type="official_holiday"]{background:var(--calendar-official);}
+.at-calendar [data-type="mandatory_rest"] i,.at-calendar-grid>button[data-type="mandatory_rest"]{background:var(--calendar-rest);}
+.at-calendar [data-type="unpaid_leave"] i,.at-calendar-grid>button[data-type="unpaid_leave"]{background:var(--calendar-unpaid);}
+.at-calendar [data-type="custom_holiday"] i,.at-calendar-grid>button[data-type="custom_holiday"]{background:var(--calendar-custom);}
+.at-calendar [data-type="extraordinary_work"] i,.at-calendar-grid>button[data-type="extraordinary_work"]{background:var(--calendar-extra);}
+.at-calendar-type{display:flex;flex-direction:column;align-items:flex-start;text-align:left;width:100%;padding:12px;border:1px solid var(--at-line);border-radius:8px;background:#FFFFFF;}
+.at-calendar-type span{font-size:12px;color:#64748B;margin-top:3px;}
+@media(max-width:480px){.at-calendar{padding:12px;}.at-calendar-months{grid-template-columns:1fr;}.at-calendar-grid>button,.at-calendar-grid>span{min-height:44px!important;}}

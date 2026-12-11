@@ -346,6 +346,45 @@ export type Database = {
           },
         ]
       }
+      attendance_calendar_days: {
+        Row: {
+          company_id: string
+          created_at: string
+          day: string
+          day_type: string
+          id: string
+          name: string | null
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          company_id: string
+          created_at?: string
+          day: string
+          day_type: string
+          id?: string
+          name?: string | null
+          updated_at?: string
+        }
+        Update: {
+          company_id?: string
+          created_at?: string
+          day?: string
+          day_type?: string
+          id?: string
+          name?: string | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "attendance_calendar_days_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "attendance_companies"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       attendance_companies: {
         Row: {
           address: string | null
@@ -465,6 +504,7 @@ export type Database = {
           automatic_overtime_minutes: number | null
           company_id: string
           created_at: string
+          day_type: string | null
           effective_seconds: number | null
           employee_id: string
           employee_snapshot: NonNullable<Json>
@@ -485,6 +525,7 @@ export type Database = {
           automatic_overtime_minutes?: number | null
           company_id: string
           created_at?: string
+          day_type?: string | null
           effective_seconds?: number | null
           employee_id: string
           employee_snapshot?: NonNullable<Json>
@@ -504,6 +545,7 @@ export type Database = {
           automatic_overtime_minutes?: number | null
           company_id?: string
           created_at?: string
+          day_type?: string | null
           effective_seconds?: number | null
           employee_id?: string
           employee_snapshot?: NonNullable<Json>
@@ -762,6 +804,7 @@ export type Database = {
           free_rest: boolean | null
           id: string
           name: string
+          rest_weekday: number
           start_time: string
           template_hours: number | null
           updated_at: string
@@ -781,6 +824,7 @@ export type Database = {
           free_rest?: boolean | null
           id?: string
           name: string
+          rest_weekday?: number
           start_time: string
           template_hours?: number | null
           updated_at?: string
@@ -799,6 +843,7 @@ export type Database = {
           free_rest?: boolean | null
           id?: string
           name?: string
+          rest_weekday?: number
           start_time?: string
           template_hours?: number | null
           updated_at?: string
@@ -9442,6 +9487,23 @@ export type Database = {
           isSetofReturn: false
         }
       }
+      attendance_calendar_day_type: {
+        Args: { _company: string; _day: string; _shift?: string }
+        Returns: string
+      }
+      attendance_calendar_page: {
+        Args: { _company: string; _from: string; _to: string }
+        Returns: Json
+      }
+      attendance_calendar_set: {
+        Args: {
+          _company: string
+          _day: string
+          _day_type: string
+          _name?: string
+        }
+        Returns: Json
+      }
       attendance_card: { Args: { _employee: string }; Returns: Json }
       attendance_command: {
         Args: {
@@ -9470,6 +9532,10 @@ export type Database = {
       attendance_lot_lookup: {
         Args: { _code: string; _company: string }
         Returns: Json
+      }
+      attendance_official_holiday_name: {
+        Args: { _day: string }
+        Returns: string
       }
       attendance_presence_page: {
         Args: {

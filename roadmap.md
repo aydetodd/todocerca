@@ -1,7 +1,7 @@
 # Calendario corporativo de asistencia
-- [ ] Agregar calendario anual configurable por empresa y descanso semanal por turno, sin cambiar la captura de turnos ni marcas.
-- [ ] Sellar la clasificación del día en cada marca nueva y mostrarla/filtrarla en Reportes y exportaciones.
-- [ ] Probar reglas, permisos, exportación y pantallas; conservar intactos los registros anteriores.
+- [x] Calendario de 24 meses por empresa, siete festivos oficiales por año, cinco tipos configurables y descanso semanal por turno; turnos, horas y captura existentes conservados.
+- [x] Tipo de día sellado en marcas nuevas, columna/filtro en Reportes, Excel y CSV; días especiales sin checada clasificados sin duplicar faltas ni inventar ausencias futuras. Historial anterior intacto y sin reclasificar.
+- [x] 83 pruebas, typecheck, validación SQL reversible de 14 festivos/descanso/nocturno y revisión aislada escritorio/teléfono con guardado, reporte, CSV y Excel correctos; sin datos temporales retenidos ni nuevos avisos de seguridad. Cuenta real pendiente por sesión externa no disponible.
 
 # Evitar escaneos duplicados de asistencia
 - [x] Una segunda Entrada, Descanso, Regreso o Salida dentro de la misma jornada se rechaza en servidor con nombre y aviso; después de Salida puede iniciar otra jornada y se conserva el regreso automático. Historial intacto; 75 pruebas, typecheck y cámara aislada con secuencia completa/rechazo servidor correctos. Cuenta real pendiente por sesión externa no disponible.

@@ -1,0 +1,2 @@
+DROP POLICY "No direct calendar access" ON public.attendance_calendar_days;
+CREATE POLICY "Service manages company calendar" ON public.attendance_calendar_days FOR ALL TO service_role USING (true) WITH CHECK (true);

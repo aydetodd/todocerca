@@ -1,0 +1,1 @@
+CREATE POLICY "No direct calendar access" ON public.attendance_calendar_days FOR ALL TO authenticated USING (false) WITH CHECK (false);

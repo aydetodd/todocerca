@@ -55,6 +55,8 @@ import AttendanceProtocolConfig from '@/components/attendance/AttendanceProtocol
 import AttendanceCoverage from '@/components/attendance/AttendanceCoverage';
 import AttendancePresencePanel from '@/components/attendance/AttendancePresencePanel';
 import AttendanceScopeFilter from '@/components/attendance/AttendanceScopeFilter';
+import AttendanceCalendarPanel from '@/components/attendance/AttendanceCalendarPanel';
+import { calendarRowsWithoutWork, filterByDayClassification, withoutSpecialDayAbsences, type AttendanceCalendarDay } from '@/lib/attendanceCalendar';
 import logo from '@/assets/todocerca-logo.jpeg.asset.json';
 import { NotificationBell } from '@/components/NotificationBell';
 import { useCorporateBackground } from '@/hooks/useCorporateBackground';
@@ -116,6 +118,7 @@ export function AttendanceManagement({ state }: { state: ReturnType<typeof useAt
   const [to, setTo] = useState(getHermosilloToday());
   const [rows, setRows] = useState<PayrollRow[]>([]);
   const [reportReady, setReportReady] = useState(false);
+  const [classificationFilter, setClassificationFilter] = useState('');
   const [clock, setClock] = useState(Date.now());
   const origin = useRef({ server: Date.parse(snapshot?.now ?? new Date().toISOString()), local: Date.now() });
 
@@ -144,7 +147,8 @@ export function AttendanceManagement({ state }: { state: ReturnType<typeof useAt
   const now = useMemo(() => new Date(origin.current.server + Math.max(0, clock - origin.current.local)).toISOString(), [clock, snapshot?.now]);
   const visibleEmployees = useMemo(() => employees.filter(employee => employeeMatchesScope(employee, scope)), [employees, scope]);
   const visibleEvents = useMemo(() => events.filter(event => eventMatchesScope(event, employees, scope)), [events, employees, scope]);
-  const visibleRows = useMemo(() => filterPayrollRows(rows, scope), [rows, scope]);
+  const scopedRows = useMemo(() => filterPayrollRows(rows, scope), [rows, scope]);
+  const visibleRows = useMemo(() => filterByDayClassification(scopedRows, classificationFilter), [scopedRows, classificationFilter]);
   const filterEmployees = useMemo(() => {
     const unique = new Map<string, AttendanceEmployee>();
     [...reportEmployees, ...employees].forEach(employee => unique.set(employee.id, employee));
@@ -286,6 +290,8 @@ export function AttendanceManagement({ state }: { state: ReturnType<typeof useAt
     setReportEmployees([]);
     try {
       if (!from || !to || from > to || (Date.parse(to) - Date.parse(from)) / 86400000 > 31) throw new Error('Elige un periodo de hasta 31 días.');
+      const { data: calendarData, error: calendarError } = await supabase.rpc('attendance_calendar_page', { _company: state.company, _from: from, _to: to });
+      if (calendarError) throw calendarError;
       const collected: PayrollRow[] = [];
       const misses: { employeeId: string; name: string; date: string }[] = [];
       const employeeMap = new Map<string, AttendanceEmployee>();
@@ -304,8 +310,10 @@ export function AttendanceManagement({ state }: { state: ReturnType<typeof useAt
         if (currentPage > 1000) throw new Error('Reporte demasiado grande.');
       }
       if (alive.current) {
-        setRows(collected);
-        setMissing(misses);
+        const withoutWork = calendarRowsWithoutWork(Array.from(employeeMap.values()), collected, shifts, (calendarData ?? []) as AttendanceCalendarDay[], from, to, getHermosilloToday());
+        const allEmployees = Array.from(employeeMap.values());
+        setRows([...collected, ...withoutWork]);
+        setMissing(withoutSpecialDayAbsences(misses, allEmployees, shifts, (calendarData ?? []) as AttendanceCalendarDay[]));
         setReportEmployees(Array.from(employeeMap.values()));
         setReportReady(true);
       }
@@ -380,7 +388,7 @@ export function AttendanceManagement({ state }: { state: ReturnType<typeof useAt
 
     <Tabs value={tab} onValueChange={setTab}>
       <TabsList className="w-full h-auto flex flex-wrap justify-start mb-5">
-        {manager && <><TabsTrigger value="overview">Jornada</TabsTrigger><TabsTrigger value="shifts">Turnos</TabsTrigger><TabsTrigger value="employees">Empleados</TabsTrigger></>}
+        {manager && <><TabsTrigger value="overview">Jornada</TabsTrigger><TabsTrigger value="shifts">Turnos</TabsTrigger><TabsTrigger value="calendar">Calendario</TabsTrigger><TabsTrigger value="employees">Empleados</TabsTrigger></>}
         <TabsTrigger value="team">Mi equipo</TabsTrigger>
         {manager && <><TabsTrigger value="presence">Verificaciones</TabsTrigger><TabsTrigger value="reports">Reportes</TabsTrigger></>}
       </TabsList>
@@ -394,6 +402,8 @@ export function AttendanceManagement({ state }: { state: ReturnType<typeof useAt
           <div className="text-muted-foreground"><strong>{statuses.filter(item => ['outside', 'break', 'automatic_break'].includes(item.status)).length}</strong><span>Fuera / descanso</span></div>
         </div>
       </TabsContent>
+
+      <TabsContent value="calendar"><AttendanceCalendarPanel company={state.company} onError={state.setError} /></TabsContent>
 
       <TabsContent value="employees">
         {snapshot.role === 'owner' && <section className="mb-7 border-b border-border pb-5">
@@ -427,6 +437,7 @@ export function AttendanceManagement({ state }: { state: ReturnType<typeof useAt
         <h2 className="text-xl font-bold mb-5">{editingShift ? `Modificar ${editingShift.name}` : 'Nuevo turno'}</h2>
         <form ref={shiftFormRef} className="at-new-shift grid gap-4 scroll-mt-4" onSubmit={event => { event.preventDefault(); const current = editingShift; try { const payload = shiftCommandPayload(shift, current?.id); void run(current ? 'update_shift' : 'save_shift', payload).then(result => { if (result) { setShift(blankShiftDraft()); setEditingShift(null); setNotice(current ? 'Cambios guardados en el turno.' : 'Turno nuevo guardado.'); } }); } catch (error) { state.setError((error as Error).message); } }}>
           <div><Label htmlFor="shift-name">Nombre del turno</Label><Input id="shift-name" placeholder="Turno matutino" required maxLength={80} value={shift.name} onChange={event => setShift({ ...shift, name: event.target.value })} /></div>
+          <div><Label htmlFor="shift-rest-weekday">Descanso semanal obligatorio</Label><select id="shift-rest-weekday" className={selectClass} value={shift.rest_weekday} onChange={event => setShift({ ...shift, rest_weekday: Number(event.target.value) })}>{ATTENDANCE_DAYS.map((day, index) => <option key={day} value={index}>{day}</option>)}</select><p className="text-sm text-muted-foreground mt-1">Si el empleado trabaja ese día, el reporte lo marca como Descanso Obligatorio Trabajado.</p></div>
           <div className="flex items-center gap-3"><Switch id="automatic-break" checked={shift.automatic_break} onCheckedChange={value => setShift({ ...shift, automatic_break: value })} /><Label htmlFor="automatic-break">Descanso y regreso automáticos en días con descanso</Label></div>
           <div className="sticky top-2 z-20 flex flex-wrap items-center gap-2 rounded-lg border border-border bg-background p-3 shadow-sm">
             <Button type="submit" disabled={busy || !shift.days.some(day => day.enabled)}>{busy ? 'Guardando…' : editingShift ? 'Guardar cambios' : 'Guardar turno'}</Button>
@@ -466,6 +477,7 @@ export function AttendanceManagement({ state }: { state: ReturnType<typeof useAt
           <div><Label htmlFor="report-from">Desde</Label><Input id="report-from" type="date" value={from} onChange={event => { setFrom(event.target.value); setReportReady(false); }} /></div>
           <div><Label htmlFor="report-to">Hasta</Label><Input id="report-to" type="date" value={to} onChange={event => { setTo(event.target.value); setReportReady(false); }} /></div>
           <Button disabled={busy} onClick={() => void report()}>Consultar</Button>
+          <div><Label htmlFor="report-classification">Clasificación de día</Label><select id="report-classification" className={selectClass} value={classificationFilter} onChange={event => setClassificationFilter(event.target.value)}><option value="">Todas</option>{Array.from(new Set(scopedRows.map(row => row.dayClassification ?? 'Sin clasificar'))).sort().map(label => <option key={label} value={label}>{label}</option>)}</select></div>
         </div>
         <div className="flex flex-wrap gap-3 mb-5">
           <Button className="min-h-16 text-lg" disabled={busy || !reportReady} onClick={() => void file(() => downloadAttendanceExcel(visibleRows))}><FileSpreadsheet className="mr-2" />Exportar a Excel</Button>
@@ -473,7 +485,7 @@ export function AttendanceManagement({ state }: { state: ReturnType<typeof useAt
           {snapshot.role === 'owner' && <Button variant="outline" disabled={busy || !reportReady || scope.mode !== 'global'} title={scope.mode === 'global' ? 'Enviar reporte global' : 'El correo ejecutivo está disponible en vista Global'} onClick={() => void sendExecutiveReport()}>Enviar reporte ejecutivo por correo</Button>}
         </div>
         {reportReady && (!visibleRows.length ? <p className="text-muted-foreground">Sin movimientos de asistencia en este periodo y filtro.</p> : <>
-          <div className="attendance-table"><table><thead><tr><th>Empleado</th><th>Fecha</th><th>Entrada</th><th>Salida</th><th>Horas trabajadas</th><th>Tipo</th><th>Retardo (tarde)</th></tr></thead><tbody>{visibleRows.map((row, index) => <tr key={`${row.employeeId}-${index}`}><td>{row.name}</td><td>{row.date}</td><td>{row.entry}</td><td>{row.exit}</td><td>{row.hours === null ? 'Pendiente' : rowWorked(row)}</td><td>{row.type}</td><td>{row.late === null ? 'Sin turno' : row.late === 0 ? 'A tiempo' : rowLate(row)}</td></tr>)}</tbody></table></div>
+          <div className="attendance-table"><table><thead><tr><th>Empleado</th><th>Fecha</th><th>Entrada</th><th>Salida</th><th>Horas trabajadas</th><th>Tipo</th><th>Clasificación de Día</th><th>Retardo (tarde)</th></tr></thead><tbody>{visibleRows.map((row, index) => <tr key={`${row.employeeId}-${index}`}><td>{row.name}</td><td>{row.date}</td><td>{row.entry}</td><td>{row.exit}</td><td>{row.hours === null ? (row.entry === 'Sin checada' ? 'Sin jornada' : 'Pendiente') : rowWorked(row)}</td><td>{row.type}</td><td>{row.dayClassification ?? 'Sin clasificar'}</td><td>{row.late === null ? 'Sin turno' : row.late === 0 ? 'A tiempo' : rowLate(row)}</td></tr>)}</tbody></table></div>
           <h3 className="font-bold text-lg mt-7 mb-3">Puntualidad por departamento</h3>
           {Array.from(new Set(visibleRows.map(row => row.department))).map(department => {
             const group = visibleRows.filter(row => row.department === department && row.late !== null);
