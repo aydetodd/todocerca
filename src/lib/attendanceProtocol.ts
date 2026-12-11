@@ -1,4 +1,14 @@
+import { getHermosilloToday } from '@/lib/utils';
+
 export type ShiftProtocol = { template_hours?: 8 | 12 | 24 | null; free_rest?: boolean | null; weekly_limit_hours?: number };
+/** Tope semanal vigente en la fecha local de Hermosillo (YYYY-MM-DD). */
+export function attendanceWeeklyLimitCap(date = getHermosilloToday()) {
+  return date <= '2026-12-31' ? 48 : 46;
+}
+export function effectiveAttendanceWeeklyLimit(configured: number | undefined, date = getHermosilloToday()) {
+  const cap = attendanceWeeklyLimitCap(date);
+  return configured !== undefined && Number.isFinite(configured) && configured > 0 ? Math.min(configured, cap) : cap;
+}
 export function scheduledMinutes(start: string, end: string) {
   const minute = (value: string) => Number(value.slice(0, 2)) * 60 + Number(value.slice(3, 5));
   const difference = minute(end) - minute(start);

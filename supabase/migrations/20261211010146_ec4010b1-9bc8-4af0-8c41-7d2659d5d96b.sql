@@ -1,0 +1,1 @@
+ALTER FUNCTION attendance_private.weekly_limit_cap(date) SET search_path = public;

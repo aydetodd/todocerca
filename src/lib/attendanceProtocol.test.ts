@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import { strict as assert } from 'node:assert';
-import { coverageEstimate, scheduledMinutes } from './attendanceProtocol';
+import { attendanceWeeklyLimitCap, coverageEstimate, effectiveAttendanceWeeklyLimit, scheduledMinutes } from './attendanceProtocol';
 import { blankShiftDraft, shiftCommandPayload, shiftDraftFromShift, payrollRows, attendanceExportRow, attendanceCsv, type PayrollRow, type AttendanceShift, type AttendanceEvent } from './attendance';
 
 function configured(hours:8|12|24,free=true,rest=6) {
@@ -18,7 +18,15 @@ test('cobertura respeta otro máximo semanal sin prometer el mismo número',()=>
 test('no acepta reposo igual a jornada ni cobertura vacía',()=>{assert.throws(()=>coverageEstimate(168,24,0,46));assert.throws(()=>coverageEstimate(0,24,18,46));});
 test('editar conserva plantilla, libertad de reposo y límite semanal',()=>{const p=shiftCommandPayload(configured(24));const s:AttendanceShift={id:'s',...p};const d=shiftDraftFromShift(s);assert.equal(d.template_hours,24);assert.equal(d.free_rest,true);assert.equal(d.weekly_limit_hours,46);assert.equal(shiftCommandPayload(d,'s').id,'s');});
 test('plantilla 12 no acepta un horario de 8h',()=>{const d=configured(12);d.days=d.days.map(day=>({...day,end_time:'16:00'}));assert.throws(()=>shiftCommandPayload(d),/12 horas/);});
-test('el máximo confirmado de 46 horas no admite 47',()=>{const d=configured(24);d.weekly_limit_hours=47;assert.throws(()=>shiftCommandPayload(d),/46/);});
+test('el tope es 48 hasta el 31 de diciembre de 2026 y 46 desde el 1 de enero de 2027',()=>{
+ assert.equal(attendanceWeeklyLimitCap('2026-12-31'),48);assert.equal(attendanceWeeklyLimitCap('2027-01-01'),46);assert.equal(attendanceWeeklyLimitCap('2027-12-31'),46);
+ const d=configured(24);d.weekly_limit_hours=48;assert.equal(shiftCommandPayload(d,undefined,'2026-12-31').weekly_limit_hours,48);assert.throws(()=>shiftCommandPayload(d,undefined,'2027-01-01'),/46/);
+ d.weekly_limit_hours=49;assert.throws(()=>shiftCommandPayload(d,undefined,'2026-12-31'),/48/);
+});
+test('un límite menor se conserva y un turno con 48 queda en 46 durante 2027',()=>{
+ assert.equal(effectiveAttendanceWeeklyLimit(40,'2026-12-31'),40);assert.equal(effectiveAttendanceWeeklyLimit(40,'2027-01-01'),40);assert.equal(effectiveAttendanceWeeklyLimit(48,'2027-01-01'),46);
+ const p=shiftCommandPayload({...configured(24),weekly_limit_hours:48},undefined,'2026-12-31');const shift:AttendanceShift={id:'s',...p};assert.equal(shiftDraftFromShift(shift,'2027-01-01').weekly_limit_hours,46);
+});
 test('los exportadores conservan cero numérico y horas extra calculadas, sin inventar pendientes',()=>{const row:PayrollRow={employeeId:'e',name:'QA',department:'QA',date:'2026-12-07',entry:'08:00',exit:'08:00',hours:18,workSeconds:64800,type:'Extra',late:0,overtimeMinutes:480};assert.equal(attendanceExportRow(row)[9],480);assert.equal(attendanceExportRow({...row,overtimeMinutes:0})[9],0);assert.equal(attendanceExportRow({...row,overtimeMinutes:null})[9],'');assert.equal(attendanceExportRow(row)[6],'18:00:00');assert.ok(attendanceCsv([row]).includes('"480"'));});
 test('reposo fuera del turno se rechaza',()=>{const d=configured(12);d.days=d.days.map(day=>({...day,break_start:'19:00',break_end:'22:00'}));assert.throws(()=>shiftCommandPayload(d),/fuera/);});
 test('reporte utiliza los segundos y extras confirmados por servidor',()=>{

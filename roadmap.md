@@ -1,3 +1,7 @@
+# Reloj checador: orden y límite semanal por fecha
+- [x] Intercambiar los botones Turnos y Empleados: Jornada, Turnos, Empleados; comprobado visualmente en escritorio y teléfono.
+- [x] Permitir hasta 48 horas efectivas semanales hasta el 31 de diciembre de 2026 y hasta 46 desde el 1 de enero de 2027, conservando límites menores y aplicando el tope también en cálculos del servidor. 69 pruebas correctas; regla SQL y fechas límite verificadas, sin nueva advertencia de seguridad. Guardado autenticado no comprobado por sesión externa no disponible.
+
 # Productos estándar sin fotos
 ## Terminal exclusiva de chofer
 - [x] Lector QR en primera posición como foco al abrir/reanudar (`visibilitychange`, `pageshow`, `resume`) y entrada a `/terminal-chofer` con teléfono + clave de 5 dígitos (opción contraseña anterior) sin verificación por correo (permitiendo 0/3 en QaRd), manteniendo intactos los candados de la app principal. 19 pruebas locales y revisión móvil/escritorio sin errores ni desbordamiento; entrada real autenticada en Fully Kiosk pendiente de publicación y prueba con cuenta real (sesión externa no disponible).

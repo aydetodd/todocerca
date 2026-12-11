@@ -379,7 +379,7 @@ export function AttendanceManagement({ state }: { state: ReturnType<typeof useAt
 
     <Tabs value={tab} onValueChange={setTab}>
       <TabsList className="w-full h-auto flex flex-wrap justify-start mb-5">
-        {manager && <><TabsTrigger value="overview">Jornada</TabsTrigger><TabsTrigger value="employees">Empleados</TabsTrigger><TabsTrigger value="shifts">Turnos</TabsTrigger></>}
+        {manager && <><TabsTrigger value="overview">Jornada</TabsTrigger><TabsTrigger value="shifts">Turnos</TabsTrigger><TabsTrigger value="employees">Empleados</TabsTrigger></>}
         <TabsTrigger value="team">Mi equipo</TabsTrigger>
         {manager && <><TabsTrigger value="presence">Verificaciones</TabsTrigger><TabsTrigger value="reports">Reportes</TabsTrigger></>}
       </TabsList>
