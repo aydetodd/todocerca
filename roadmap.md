@@ -1,3 +1,6 @@
+# Evitar escaneos duplicados de asistencia
+- [x] Una segunda Entrada, Descanso, Regreso o Salida dentro de la misma jornada se rechaza en servidor con nombre y aviso; después de Salida puede iniciar otra jornada y se conserva el regreso automático. Historial intacto; 75 pruebas, typecheck y cámara aislada con secuencia completa/rechazo servidor correctos. Cuenta real pendiente por sesión externa no disponible.
+
 # Lector de asistencia se detiene después del primer empleado
 - [x] Reproducir la confirmación perdida y la espera congelada; reintento automático con la misma clave y segundo empleado leído correctamente, sin escrituras reales. 69 pruebas y typecheck correctos; falta publicación y prueba en teléfono físico.
 
