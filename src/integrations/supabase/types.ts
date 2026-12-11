@@ -272,6 +272,7 @@ export type Database = {
           created_at: string
           hash: string
           id: string
+          is_test: boolean
           operation: string
           payload: NonNullable<Json>
           previous_hash: string | null
@@ -284,6 +285,7 @@ export type Database = {
           created_at?: string
           hash: string
           id?: string
+          is_test?: boolean
           operation: string
           payload: NonNullable<Json>
           previous_hash?: string | null
@@ -295,6 +297,7 @@ export type Database = {
           created_at?: string
           hash?: string
           id?: string
+          is_test?: boolean
           operation?: string
           payload?: NonNullable<Json>
           previous_hash?: string | null
@@ -353,6 +356,7 @@ export type Database = {
           day: string
           day_type: string
           id: string
+          is_test: boolean
           name: string | null
           updated_at: string
         }
@@ -363,6 +367,7 @@ export type Database = {
           day: string
           day_type: string
           id?: string
+          is_test?: boolean
           name?: string | null
           updated_at?: string
         }
@@ -372,6 +377,7 @@ export type Database = {
           day?: string
           day_type?: string
           id?: string
+          is_test?: boolean
           name?: string | null
           updated_at?: string
         }
@@ -393,7 +399,11 @@ export type Database = {
           id: string
           name: string
           owner_id: string
+          production_confirmed_at: string | null
+          production_confirmed_by: string | null
           rfc: string | null
+          test_epoch: number
+          test_mode: boolean
           updated_at: string
         }
         ComputedFields: never
@@ -404,7 +414,11 @@ export type Database = {
           id?: string
           name: string
           owner_id: string
+          production_confirmed_at?: string | null
+          production_confirmed_by?: string | null
           rfc?: string | null
+          test_epoch?: number
+          test_mode?: boolean
           updated_at?: string
         }
         Update: {
@@ -414,7 +428,11 @@ export type Database = {
           id?: string
           name?: string
           owner_id?: string
+          production_confirmed_at?: string | null
+          production_confirmed_by?: string | null
           rfc?: string | null
+          test_epoch?: number
+          test_mode?: boolean
           updated_at?: string
         }
         Relationships: []
@@ -426,6 +444,7 @@ export type Database = {
           department: string
           enabled: boolean
           id: string
+          is_test: boolean
           name: string
           personal_card_id: string | null
           position: string
@@ -442,6 +461,7 @@ export type Database = {
           department?: string
           enabled?: boolean
           id?: string
+          is_test?: boolean
           name: string
           personal_card_id?: string | null
           position: string
@@ -457,6 +477,7 @@ export type Database = {
           department?: string
           enabled?: boolean
           id?: string
+          is_test?: boolean
           name?: string
           personal_card_id?: string | null
           position?: string
@@ -516,6 +537,7 @@ export type Database = {
           employee_snapshot: NonNullable<Json>
           gps_accuracy: number | null
           id: string
+          is_test: boolean
           latitude: number | null
           longitude: number | null
           lot: string | null
@@ -543,6 +565,7 @@ export type Database = {
           employee_snapshot?: NonNullable<Json>
           gps_accuracy?: number | null
           id?: string
+          is_test?: boolean
           latitude?: number | null
           longitude?: number | null
           lot?: string | null
@@ -569,6 +592,7 @@ export type Database = {
           employee_snapshot?: NonNullable<Json>
           gps_accuracy?: number | null
           id?: string
+          is_test?: boolean
           latitude?: number | null
           longitude?: number | null
           lot?: string | null
@@ -707,6 +731,7 @@ export type Database = {
           employee_id: string
           employee_snapshot: NonNullable<Json>
           id: string
+          is_test: boolean
           occurred_at: string
           scheduled_at: string
           shift_id: string
@@ -721,6 +746,7 @@ export type Database = {
           employee_id: string
           employee_snapshot: NonNullable<Json>
           id?: string
+          is_test?: boolean
           occurred_at?: string
           scheduled_at: string
           shift_id: string
@@ -734,6 +760,7 @@ export type Database = {
           employee_id?: string
           employee_snapshot?: NonNullable<Json>
           id?: string
+          is_test?: boolean
           occurred_at?: string
           scheduled_at?: string
           shift_id?: string
@@ -770,6 +797,7 @@ export type Database = {
           company_id: string
           created_at: string
           id: string
+          is_test: boolean
           operation: string
           operation_key: string
           payload: NonNullable<Json>
@@ -782,6 +810,7 @@ export type Database = {
           company_id: string
           created_at?: string
           id?: string
+          is_test?: boolean
           operation: string
           operation_key: string
           payload: NonNullable<Json>
@@ -793,6 +822,7 @@ export type Database = {
           company_id?: string
           created_at?: string
           id?: string
+          is_test?: boolean
           operation?: string
           operation_key?: string
           payload?: NonNullable<Json>
@@ -822,6 +852,7 @@ export type Database = {
           end_time: string
           free_rest: boolean | null
           id: string
+          is_test: boolean
           name: string
           rest_weekday: number
           start_time: string
@@ -843,6 +874,7 @@ export type Database = {
           end_time: string
           free_rest?: boolean | null
           id?: string
+          is_test?: boolean
           name: string
           rest_weekday?: number
           start_time: string
@@ -863,6 +895,7 @@ export type Database = {
           end_time?: string
           free_rest?: boolean | null
           id?: string
+          is_test?: boolean
           name?: string
           rest_weekday?: number
           start_time?: string
@@ -981,6 +1014,48 @@ export type Database = {
           },
         ]
       }
+      attendance_test_history: {
+        Row: {
+          actor_id: string
+          company_id: string
+          counts: NonNullable<Json>
+          created_at: string
+          id: string
+          operation: string
+          operation_key: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          actor_id: string
+          company_id: string
+          counts: NonNullable<Json>
+          created_at?: string
+          id?: string
+          operation: string
+          operation_key: string
+          updated_at?: string
+        }
+        Update: {
+          actor_id?: string
+          company_id?: string
+          counts?: NonNullable<Json>
+          created_at?: string
+          id?: string
+          operation?: string
+          operation_key?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "attendance_test_history_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "attendance_companies"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       attendance_time_bank: {
         Row: {
           approved_by: string | null
@@ -993,6 +1068,7 @@ export type Database = {
           event_id: string | null
           expected_exit: string
           id: string
+          is_test: boolean
           kind: string
           policy: string
           workday: string
@@ -1009,6 +1085,7 @@ export type Database = {
           event_id?: string | null
           expected_exit: string
           id?: string
+          is_test?: boolean
           kind: string
           policy: string
           workday: string
@@ -1024,6 +1101,7 @@ export type Database = {
           event_id?: string | null
           expected_exit?: string
           id?: string
+          is_test?: boolean
           kind?: string
           policy?: string
           workday?: string
