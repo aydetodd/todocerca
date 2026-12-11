@@ -1106,3 +1106,89 @@ Paleta: Azul marino profundo con acentos brillantes
 @media (prefers-reduced-motion: reduce) {
   .brand-loading-icon { animation: none; }
 }
+
+/* Fondo corporativo compartido: la imagen es la misma de la portada. */
+:root {
+  --corporate-overlay: 0 0% 100%;
+  --corporate-overlay-opacity: .85;
+  --corporate-card-shadow: 0 4px 16px hsl(222 47% 11% / .12);
+  --corporate-auth-ink: 0 0% 100%;
+}
+
+body.corporate-background {
+  min-height: 100vh;
+  min-height: 100dvh;
+  background-color: hsl(var(--background));
+  background-image: url('./assets/hero-gradient-background.jpg');
+  background-size: cover;
+  background-position: center;
+  background-repeat: no-repeat;
+  background-attachment: fixed;
+}
+body.corporate-background::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background: hsl(var(--corporate-overlay) / var(--corporate-overlay-opacity));
+}
+body.corporate-background[data-corporate-background='dashboard'] {
+  --corporate-overlay: 210 40% 96%;
+  --corporate-overlay-opacity: .9;
+}
+body.corporate-background[data-corporate-background='attendance'] {
+  --corporate-overlay: 210 40% 98%;
+  --corporate-overlay-opacity: .92;
+}
+body.corporate-background[data-corporate-background='auth'] {
+  --corporate-overlay: 210 52% 25%;
+  --corporate-overlay-opacity: .6;
+}
+body.corporate-background #root { position: relative; z-index: 1; }
+body.corporate-background #root > .min-h-screen,
+body.corporate-background #root > main.attendance-page {
+  background-color: transparent !important;
+  background-image: none !important;
+}
+body.corporate-background :is(.rounded-xl.border.bg-card, .rounded-lg.border.bg-card, [data-slot='card'], .card-elevated) {
+  position: relative;
+  z-index: 1;
+  border-radius: 12px !important;
+  background-color: hsl(var(--card)) !important;
+  box-shadow: var(--corporate-card-shadow) !important;
+}
+body.corporate-background [role='dialog'] {
+  background-color: hsl(var(--card));
+  background-image: none;
+}
+body.corporate-background[data-corporate-background='auth'] #root > .min-h-screen > .w-full.max-w-md > .rounded-xl.border.bg-card,
+body.corporate-background[data-corporate-background='auth'] #root > .min-h-screen > .rounded-xl.border.bg-card {
+  padding: clamp(16px, 3vw, 32px);
+  border-radius: 16px !important;
+  background-color: hsl(var(--card) / .95) !important;
+  backdrop-filter: blur(10px);
+}
+body.corporate-background[data-corporate-background='auth'] .auth-card > .p-6 { padding: 0 0 24px; }
+body.corporate-background[data-corporate-background='auth'] .auth-card > .p-6.pt-0 { padding: 0; }
+body.corporate-background[data-corporate-background='auth'] #root > .min-h-screen > .w-full.max-w-md > .text-center.mb-8 h1,
+body.corporate-background[data-corporate-background='auth'] #root > .min-h-screen > .w-full.max-w-md > .text-center.mb-8 > p {
+  color: hsl(var(--corporate-auth-ink)) !important;
+}
+body.corporate-background[data-corporate-background='auth'] #root > .min-h-screen > .w-full.max-w-md > .text-center.mb-8 button.w-full {
+  background-color: hsl(var(--card) / .95) !important;
+  backdrop-filter: blur(10px);
+}
+body.corporate-background[data-corporate-background='auth'] #root > .min-h-screen > .w-full.max-w-md > .text-center.mb-8 button.w-full p {
+  color: hsl(var(--text-primary)) !important;
+}
+body.corporate-background[data-corporate-background='auth'] #root > .min-h-screen > .w-full.max-w-md > .text-center.mb-8 button:not(.w-full),
+body.corporate-background[data-corporate-background='auth'] .auth-recovery-link {
+  color: hsl(var(--corporate-auth-ink)) !important;
+}
+@media (max-width: 767px) {
+  body.corporate-background:not([data-corporate-background='auth']) {
+    --corporate-overlay: 0 0% 100%;
+    --corporate-overlay-opacity: .9;
+  }
+}

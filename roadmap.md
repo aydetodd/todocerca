@@ -1,3 +1,7 @@
+# Fondo corporativo en pantallas internas
+- [x] Usar la imagen de la portada como fondo fijo en acceso, inicio, Reloj checador y demás rutas internas, con capas de legibilidad y tarjetas blancas con sombra; conservar la portada, los modales, los mapas y la terminal sin ese fondo.
+- [x] Comprobar acceso, inicio, Reloj, terminal y portada en escritorio y teléfono: fondo completo, textos legibles, sin desbordamiento ni errores de ejecución; compilación correcta. No se usaron cuentas reales ni se alteraron flujos.
+
 # Reloj checador: orden y límite semanal por fecha
 - [x] Intercambiar los botones Turnos y Empleados: Jornada, Turnos, Empleados; comprobado visualmente en escritorio y teléfono.
 - [x] Permitir hasta 48 horas efectivas semanales hasta el 31 de diciembre de 2026 y hasta 46 desde el 1 de enero de 2027, conservando límites menores y aplicando el tope también en cálculos del servidor. 69 pruebas correctas; regla SQL y fechas límite verificadas, sin nueva advertencia de seguridad. Guardado autenticado no comprobado por sesión externa no disponible.

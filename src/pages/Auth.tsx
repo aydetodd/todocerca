@@ -616,7 +616,7 @@ const Auth = () => {
   if (showVerification) {
     return (
       <div className="min-h-screen bg-background flex items-center justify-center p-4">
-        <Card className="w-full max-w-md">
+        <Card className="auth-card w-full max-w-md">
           <CardHeader className="text-center">
             <div className="mx-auto w-12 h-12 rounded-full bg-primary/10 flex items-center justify-center mb-2">
               <Mail className="h-6 w-6 text-primary" />
@@ -738,7 +738,7 @@ const Auth = () => {
           </div>
         </div>
 
-        <Card>
+        <Card className="auth-card">
           <CardHeader>
             <CardTitle>
               {isLogin ? "Iniciar Sesión" : "Registrarse"}
@@ -1037,7 +1037,7 @@ const Auth = () => {
         </Card>
         <Button
           variant="link"
-          className="w-full text-muted-foreground text-sm"
+          className="auth-recovery-link w-full text-muted-foreground text-sm"
           onClick={() => navigate("/rescate")}
         >
           ¿Perdiste tu teléfono? Bloquea tu cuenta

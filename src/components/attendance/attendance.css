@@ -93,3 +93,6 @@ section[aria-label="Calculadora de Cobertura"] [aria-live]{background:#E0F2FE;bo
 :is(.attendance-page,.attendance-embedded) ::-webkit-scrollbar-thumb{background:var(--at-sky);border-radius:4px;}
 @media(max-width:480px){.attendance-stats strong.at-stats,.at-stats strong{font-size:28px;}}
 .at-modal button[data-active=false]{background:#FFFFFF;border:1px solid var(--at-line);color:var(--at-text);}
+
+body.corporate-background .attendance-page{background:transparent;}
+body.corporate-background :is(.attendance-page,.attendance-embedded) :is(.at-shift-card,.at-new-shift,.attendance-cards>*,section[aria-label="Calculadora de Cobertura"]){box-shadow:var(--corporate-card-shadow);}

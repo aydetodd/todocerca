@@ -88,6 +88,7 @@ import { CuentaBloqueadaGate } from "@/components/CuentaBloqueadaGate";
 const Rescate = lazy(() => import("./pages/Rescate"));
 import { useDeviceVerification } from "@/hooks/useDeviceVerification";
 import { useSingleSession } from "@/hooks/useSingleSession";
+import { useCorporateBackground } from "@/hooks/useCorporateBackground";
 import AttendanceRedirect from "@/components/attendance/AttendanceRedirect";
 import { InternalComposeHost } from '@/components/InternalComposeHost';
 import { UnreadMessagesProvider } from '@/hooks/useUnreadMessages';
@@ -101,6 +102,12 @@ const GlobalNotificationsProvider = () => {
 
 // Rutas públicas exentas de verificación de dispositivo
 const PUBLIC_PATHS = ["/comparativa", "/auth", "/rescate", "/sos/", "/chofer-invitacion", "/empleado-invitacion", "/terminal-invitacion", "/join-group", "/proveedor/", "/privacidad", "/eliminar-cuenta", "/landing", "/como-funciona", "/pase/", "/saldo"];
+
+const CorporateBackgroundRoute = () => {
+  const { pathname } = useLocation();
+  useCorporateBackground(pathname);
+  return null;
+};
 
 const AccessGateProvider = () => {
   const location = useLocation();
@@ -157,6 +164,7 @@ export default function AppWrapper() {
     <QueryClientProvider client={queryClient}>
       <UnreadMessagesProvider>
       <BrowserRouter>
+        <CorporateBackgroundRoute />
         {/* Notificaciones globales (pedidos, citas, taxi, registros) */}
         <GlobalNotificationsProvider />
         <InternalComposeHost />

@@ -57,6 +57,7 @@ import AttendancePresencePanel from '@/components/attendance/AttendancePresenceP
 import AttendanceScopeFilter from '@/components/attendance/AttendanceScopeFilter';
 import logo from '@/assets/todocerca-logo.jpeg.asset.json';
 import { NotificationBell } from '@/components/NotificationBell';
+import { useCorporateBackground } from '@/hooks/useCorporateBackground';
 import '@/components/attendance/attendance.css';
 
 const selectClass = 'h-11 w-full rounded-md border border-input bg-background px-3 text-base';
@@ -541,6 +542,7 @@ export function AttendanceManagement({ state }: { state: ReturnType<typeof useAt
 }
 
 export default function Attendance({ embedded = false }: { embedded?: boolean }) {
+  useCorporateBackground(embedded ? null : '/asistencia');
   const state = useAttendance();
   const [busy, setBusy] = useState(false);
   useEffect(() => { if (state.snapshot?.role === 'guard_terminal') window.location.replace('/terminal-asistencia'); }, [state.snapshot?.role]);
