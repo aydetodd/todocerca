@@ -60,7 +60,7 @@ serve(async (req) => {
       return json({ error: "La compra no coincide con los slots" }, 400);
     }
     const discounts = session.total_details?.breakdown?.discounts ?? [];
-    if (discounts.some((d: any) => d.discount?.coupon?.id !== SLOT_COUPON_ID)) {
+    if (discounts.some((d: any) => ((d.discount?.source?.coupon ?? d.discount?.coupon?.id ?? d.discount?.coupon) !== SLOT_COUPON_ID))) {
       return json({ error: "Descuento no autorizado" }, 400);
     }
     if (session.payment_status === "no_payment_required" && (session.amount_total ?? 0) !== 0) {
