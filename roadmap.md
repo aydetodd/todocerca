@@ -1,3 +1,8 @@
+# Calendario corporativo de asistencia
+- [ ] Agregar calendario anual configurable por empresa y descanso semanal por turno, sin cambiar la captura de turnos ni marcas.
+- [ ] Sellar la clasificación del día en cada marca nueva y mostrarla/filtrarla en Reportes y exportaciones.
+- [ ] Probar reglas, permisos, exportación y pantallas; conservar intactos los registros anteriores.
+
 # Evitar escaneos duplicados de asistencia
 - [x] Una segunda Entrada, Descanso, Regreso o Salida dentro de la misma jornada se rechaza en servidor con nombre y aviso; después de Salida puede iniciar otra jornada y se conserva el regreso automático. Historial intacto; 75 pruebas, typecheck y cámara aislada con secuencia completa/rechazo servidor correctos. Cuenta real pendiente por sesión externa no disponible.
 
