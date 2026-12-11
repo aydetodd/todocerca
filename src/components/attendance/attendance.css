@@ -45,6 +45,7 @@
 .attendance-page .attendance-header,.attendance-embedded .attendance-header{background:var(--at-navy);padding:16px 24px;border-radius:12px;border-bottom:0;box-shadow:0 2px 8px rgba(30,58,95,.15);}
 .attendance-header h1{color:#FFFFFF;font-size:22px;font-weight:700;}
 .attendance-header p{color:var(--at-sky)!important;font-size:14px;}
+.attendance-header .at-head-text{text-align:center;}
 .attendance-header a,.attendance-header button{background:#FFFFFF;}
 .attendance-page select,.attendance-embedded select{background:#FFFFFF;border:1px solid var(--at-line);border-radius:8px;color:var(--at-navy);font-weight:500;}
 :is(.attendance-page,.attendance-embedded,.at-modal) :is(input,select,textarea):focus{outline:none;border-color:var(--at-sky);box-shadow:0 0 0 3px rgba(14,165,233,.1);}

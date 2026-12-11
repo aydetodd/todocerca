@@ -560,7 +560,7 @@ export default function Attendance({ embedded = false }: { embedded?: boolean })
   return <main className={embedded ? 'attendance-embedded' : 'attendance-page'}>
     <header className="attendance-header">
       <img src={logo.url} alt="TodoCerca" />
-      <div className="flex-1"><h1>Reloj checador digital</h1><p className="text-muted-foreground text-sm">{state.snapshot?.name ?? 'TodoCerca'}</p></div>
+      <div className="flex-1 at-head-text"><h1>Reloj checador digital</h1><p className="text-muted-foreground text-sm">{state.snapshot?.name ?? 'TodoCerca'}</p></div>
       {!embedded && <NotificationBell />}
       {!embedded && <Button variant="outline" size="icon" asChild title="Volver a Inicio"><a href="/" aria-label="Volver a Inicio"><ChevronLeft /></a></Button>}
     </header>
