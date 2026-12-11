@@ -18,13 +18,18 @@ export default function AttendanceGuard({company,companyName,onRevoked}:{company
  const actionRef=useRef(action);actionRef.current=action;
  const pending=useRef<Pending|null>(null);const busyRef=useRef(false);const alive=useRef(true);const audio=useRef<AudioContext|null>(null);const last=useRef({qr:'',at:0});const id=useRef(0);
  const beep=useCallback((ok:boolean)=>{try{const ctx=audio.current??new AudioContext();audio.current=ctx;void ctx.resume();const start=ctx.currentTime;[ok?1046:220,ok?1318:155].forEach((f,i)=>{const oscillator=ctx.createOscillator(),gain=ctx.createGain();oscillator.frequency.value=f;oscillator.type=ok?'sine':'triangle';gain.gain.setValueAtTime(.2,start+i*.13);gain.gain.exponentialRampToValueAtTime(.001,start+i*.13+.18);oscillator.connect(gain);gain.connect(ctx.destination);oscillator.start(start+i*.13);oscillator.stop(start+i*.13+.2);});}catch{/* Sound needs a user gesture. */}},[]);
- const perform=useCallback(async(request:Pending)=>{
+ const perform=useCallback(async(request:Pending,automatic=false)=>{
   if(busyRef.current)return;busyRef.current=true;setBusy(true);setRetry(false);
-  try{const result=await attendanceCommand(company,request.payload.action==='presence'?'verify_presence':'scan',request.payload,request.key);pending.current=null;if(!alive.current)return;
+  let timeout=0;
+  try{const result=await Promise.race([
+    attendanceCommand(company,request.payload.action==='presence'?'verify_presence':'scan',request.payload,request.key),
+    new Promise<never>((_,reject)=>{timeout=window.setTimeout(()=>reject(new Error('La confirmación tardó demasiado.')),12000);}),
+  ]).finally(()=>window.clearTimeout(timeout));pending.current=null;if(!alive.current)return;
     const record=result as {name:string;action:string;occurred_at:string;suggestion:string};setSuggestion(record.suggestion);setHolder(record.name);setFeedback({id:++id.current,text:`${record.action==='presence'?'Presencia verificada':`${actionLabel(record.action)} registrada`} · ${attendanceTime(record.occurred_at)}`,success:true});beep(true);
-  }catch(error){if(!alive.current)return;const err=error as {code?:string;message?:string};const uncertain=!err.code||err.message?.includes('Failed to fetch');if(!uncertain)pending.current=null;setRetry(uncertain);setFeedback({id:++id.current,text:uncertain?'Sin conexión. No se confirmó el registro.':err.message??'No se confirmó el registro.',success:false});beep(false);if(err.code==='42501')onRevoked();
+  }catch(error){if(!alive.current)return;const err=error as {code?:string;message?:string};const uncertain=!err.code||err.message?.includes('Failed to fetch');if(!uncertain)pending.current=null;setRetry(uncertain);setFeedback({id:++id.current,text:uncertain?'Sin conexión. Reintentando el mismo registro…':err.message??'No se confirmó el registro.',success:false});if(!automatic||!uncertain)beep(false);if(err.code==='42501')onRevoked();
   }finally{busyRef.current=false;if(alive.current)setBusy(false);}
  },[company,onRevoked,beep]);
+ useEffect(()=>{if(!retry)return;const timer=window.setTimeout(()=>{if(pending.current&&!busyRef.current)void perform(pending.current,true);},2000);return()=>window.clearTimeout(timer);},[retry,perform]);
  const scan=useCallback(async(raw:string)=>{
   if(busyRef.current||pending.current)return;const qr=raw.trim(),now=Date.now();if(!qr||(last.current.qr===qr&&now-last.current.at<3000))return;last.current={qr,at:now};setHolder('');
   const payload:Record<string,unknown>={qr,action:actionRef.current};

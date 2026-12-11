@@ -1,3 +1,6 @@
+# Lector de asistencia se detiene después del primer empleado
+- [x] Reproducir la confirmación perdida y la espera congelada; reintento automático con la misma clave y segundo empleado leído correctamente, sin escrituras reales. 69 pruebas y typecheck correctos; falta publicación y prueba en teléfono físico.
+
 # Fondo corporativo en pantallas internas
 - [x] Usar la imagen de la portada como fondo fijo en acceso, inicio, Reloj checador y demás rutas internas, con capas de legibilidad y tarjetas blancas con sombra; conservar la portada, los modales, los mapas y la terminal sin ese fondo.
 - [x] Comprobar acceso, inicio, Reloj, terminal y portada en escritorio y teléfono: fondo completo, textos legibles, sin desbordamiento ni errores de ejecución; compilación correcta. No se usaron cuentas reales ni se alteraron flujos.
