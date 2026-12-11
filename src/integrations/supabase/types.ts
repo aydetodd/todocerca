@@ -502,6 +502,12 @@ export type Database = {
           action: string
           actor_id: string
           automatic_overtime_minutes: number | null
+          bank_balance_minutes: number | null
+          bank_delta_minutes: number | null
+          bank_entry_id: string | null
+          bank_expected_exit: string | null
+          bank_policy: string | null
+          bank_scheduled_exit: string | null
           company_id: string
           created_at: string
           day_type: string | null
@@ -523,6 +529,12 @@ export type Database = {
           action: string
           actor_id: string
           automatic_overtime_minutes?: number | null
+          bank_balance_minutes?: number | null
+          bank_delta_minutes?: number | null
+          bank_entry_id?: string | null
+          bank_expected_exit?: string | null
+          bank_policy?: string | null
+          bank_scheduled_exit?: string | null
           company_id: string
           created_at?: string
           day_type?: string | null
@@ -543,6 +555,12 @@ export type Database = {
           action?: string
           actor_id?: string
           automatic_overtime_minutes?: number | null
+          bank_balance_minutes?: number | null
+          bank_delta_minutes?: number | null
+          bank_entry_id?: string | null
+          bank_expected_exit?: string | null
+          bank_policy?: string | null
+          bank_scheduled_exit?: string | null
           company_id?: string
           created_at?: string
           day_type?: string | null
@@ -795,6 +813,7 @@ export type Database = {
         Row: {
           archived_at: string | null
           automatic_break: boolean
+          bank_policy: string
           break_end: string | null
           break_start: string | null
           company_id: string
@@ -815,6 +834,7 @@ export type Database = {
         Insert: {
           archived_at?: string | null
           automatic_break?: boolean
+          bank_policy?: string
           break_end?: string | null
           break_start?: string | null
           company_id: string
@@ -834,6 +854,7 @@ export type Database = {
         Update: {
           archived_at?: string | null
           automatic_break?: boolean
+          bank_policy?: string
           break_end?: string | null
           break_start?: string | null
           company_id?: string
@@ -956,6 +977,84 @@ export type Database = {
             columns: ["company_id"]
             isOneToOne: false
             referencedRelation: "attendance_companies"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      attendance_time_bank: {
+        Row: {
+          approved_by: string | null
+          balance_minutes: number
+          company_id: string
+          created_at: string
+          delta_minutes: number
+          employee_id: string
+          entry_id: string
+          event_id: string | null
+          expected_exit: string
+          id: string
+          kind: string
+          policy: string
+          workday: string
+        }
+        ComputedFields: never
+        Insert: {
+          approved_by?: string | null
+          balance_minutes: number
+          company_id: string
+          created_at?: string
+          delta_minutes: number
+          employee_id: string
+          entry_id: string
+          event_id?: string | null
+          expected_exit: string
+          id?: string
+          kind: string
+          policy: string
+          workday: string
+        }
+        Update: {
+          approved_by?: string | null
+          balance_minutes?: number
+          company_id?: string
+          created_at?: string
+          delta_minutes?: number
+          employee_id?: string
+          entry_id?: string
+          event_id?: string | null
+          expected_exit?: string
+          id?: string
+          kind?: string
+          policy?: string
+          workday?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "attendance_time_bank_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "attendance_companies"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "attendance_time_bank_employee_id_fkey"
+            columns: ["employee_id"]
+            isOneToOne: false
+            referencedRelation: "attendance_employees"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "attendance_time_bank_entry_id_fkey"
+            columns: ["entry_id"]
+            isOneToOne: false
+            referencedRelation: "attendance_events"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "attendance_time_bank_event_id_fkey"
+            columns: ["event_id"]
+            isOneToOne: true
+            referencedRelation: "attendance_events"
             referencedColumns: ["id"]
           },
         ]

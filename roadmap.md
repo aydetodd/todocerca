@@ -1,7 +1,8 @@
 # Banco de Tiempo y avisos del Reloj
-- [ ] Aplicar las cuatro políticas de tiempo, saldo real y columna final en Excel/CSV: plan preparado; bloqueado por respuesta sobre conservar o cerrar saldos al terminar la semana y aprobación del plan.
+- [x] Cuatro políticas por turno, registro inmutable adicional de minutos, aprobación única del supervisor/RH/Apoderado, saldo real junto al empleado y columna final numérica en Excel/CSV; lunes inicia en cero, cierre anterior conservado. Turnos existentes estrictos e historial sin recalcular.
 - [x] Desactivar exclusivamente los avisos automáticos de checadas y descansos del Reloj en servidor; disparador desconectado y funciones heredadas inertes. Invitaciones, correo solicitado y otros módulos conservados; prueba SQL aislada confirmó registro sin mensajes y aviso del chofer intacto.
-- [ ] Probar los saldos y las nuevas políticas cuando se defina el cierre semanal. Regresión actual: 97 pruebas pasaron; SQL confirmó que no se generan avisos de marcas y se conserva el disparador del chofer. No se probó con cuenta real.
+- [x] 109 pruebas locales y SQL reversible: cuatro políticas, compensaciones, reinicio, aprobación/idempotencia, privacidad y escaneo sin avisos. Validación de nocturnos, límites 48/46 y empresa ajena; cero datos temporales. Pantallas aisladas 390/758/1280px: guardar/releer política, aprobar, saldo, horas intactas y descargas Excel/CSV correctas, sin errores ni desbordamiento.
+- [ ] Comprobar desde cuenta real y teléfono físico: Supabase externo no permite sesión administrada; requiere publicación y prueba del usuario.
 
 # Auditoría integral del Reloj, publicación Android y TCB
 - [ ] Auditar cada apartado del Reloj con evidencia de código, pruebas, base y pantalla; distinguir funcionamiento comprobado, errores y faltantes, y calcular avance sin inflarlo.

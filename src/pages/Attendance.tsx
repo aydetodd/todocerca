@@ -56,6 +56,9 @@ import AttendanceCoverage from '@/components/attendance/AttendanceCoverage';
 import AttendancePresencePanel from '@/components/attendance/AttendancePresencePanel';
 import AttendanceScopeFilter from '@/components/attendance/AttendanceScopeFilter';
 import AttendanceCalendarPanel from '@/components/attendance/AttendanceCalendarPanel';
+import AttendanceTimeBankConfig from '@/components/attendance/AttendanceTimeBankConfig';
+import AttendanceTimeBankApprovals from '@/components/attendance/AttendanceTimeBankApprovals';
+import { formatTimeBalance, TIME_BANK_POLICIES } from '@/lib/attendanceTimeBank';
 import { calendarRowsWithoutWork, filterByDayClassification, withoutSpecialDayAbsences, type AttendanceCalendarDay } from '@/lib/attendanceCalendar';
 import logo from '@/assets/todocerca-logo.jpeg.asset.json';
 import { NotificationBell } from '@/components/NotificationBell';
@@ -401,6 +404,7 @@ export function AttendanceManagement({ state }: { state: ReturnType<typeof useAt
           <div className="text-destructive"><strong>{unrecorded.length}</strong><span>Faltas sin entrada</span></div>
           <div className="text-muted-foreground"><strong>{statuses.filter(item => ['outside', 'break', 'automatic_break'].includes(item.status)).length}</strong><span>Fuera / descanso</span></div>
         </div>
+        <AttendanceTimeBankApprovals approvals={snapshot.time_bank_approvals ?? []} busy={busy} onApprove={async entry_id => Boolean(await run('approve_time_bank', { entry_id }))} />
       </TabsContent>
 
       <TabsContent value="calendar"><AttendanceCalendarPanel company={state.company} onError={state.setError} /></TabsContent>
@@ -417,7 +421,7 @@ export function AttendanceManagement({ state }: { state: ReturnType<typeof useAt
           <div className="attendance-cards mt-5">{snapshot.axes?.map(axis => <AttendanceCard key={axis.ordinal} number={axis.number} name={snapshot.company_data?.holder_name || 'Titular pendiente'} index={0} label={`Cuenta Eje ${axis.ordinal}`} status="active" enabled qrValue={axis.number} companyName={snapshot.name} companyAddress={snapshot.company_data?.address ?? snapshot.company_address ?? ''} />)}</div>
         </section>}
         {available === 0 && <p className="text-muted-foreground mb-5">{snapshot.role === 'owner' ? 'No quedan espacios disponibles. Compra la cantidad que necesites arriba.' : 'Solicita espacios al dueño de la empresa.'}</p>}
-        <AttendanceEmployeesPanel company={state.company} companyName={snapshot.name} companyAddress={snapshot.company_data?.address ?? snapshot.company_address ?? ''} employees={employees} slots={slots} shifts={shifts} available={available} busy={busy} page={page} search={search} refresh={snapshot.now} onPage={setPage} onSearch={setSearch} onError={state.setError}
+        <AttendanceEmployeesPanel company={state.company} companyName={snapshot.name} companyAddress={snapshot.company_data?.address ?? snapshot.company_address ?? ''} employees={employees} slots={slots} shifts={shifts} available={available} busy={busy} page={page} search={search} refresh={snapshot.now} balances={snapshot.time_bank ?? []} onPage={setPage} onSearch={setSearch} onError={state.setError}
           onCreate={async draft => { const result = await run('save_employee', draft); if (result) setNotice('QaRd de asistencia activada en tu espacio.'); return Boolean(result); }}
           onImport={openImport} onEdit={editEmployee} onDeactivate={setDeactivate}
           onToggle={employee => void run('set_employee_enabled', { id: employee.id, enabled: employee.enabled === false })}
@@ -431,6 +435,7 @@ export function AttendanceManagement({ state }: { state: ReturnType<typeof useAt
           {!activeShifts.length ? <p className="text-muted-foreground">No hay turnos activos. Crea el primero en el formulario de abajo.</p> : <div className="space-y-5">{activeShifts.map(item => <section key={item.id} className="at-shift-card rounded-lg border border-border p-3">
             <div className="flex flex-wrap items-center justify-between gap-3 mb-2"><h3 className="font-bold text-lg">{item.name}</h3><div className="flex flex-wrap gap-2"><Button type="button" variant="outline" disabled={busy} className="at-btn-edit" aria-label={`Modificar ${item.name}`} onClick={() => editShift(item)}><Pencil className="h-4 w-4 mr-2" />Modificar</Button><Button type="button" variant="outline" className="at-btn-delete text-destructive" disabled={busy} aria-label={`Eliminar ${item.name}`} onClick={() => { setDeleteShift(item); state.setError(''); }}><Trash2 className="h-4 w-4 mr-2" />Eliminar</Button></div></div>
             <div className="attendance-table"><table><thead><tr><th>Día</th><th>Entrada</th><th>Descanso</th><th>Salida</th></tr></thead><tbody>{shiftScheduleRows(item).map(schedule => <tr key={`${item.id}-${schedule.day}`}><td>{ATTENDANCE_DAYS[schedule.day]}</td><td>{schedule.start_time.slice(0, 5)}</td><td>{schedule.break_start && schedule.break_end ? `${schedule.break_start.slice(0, 5)} – ${schedule.break_end.slice(0, 5)}${item.automatic_break ? ' · Automático' : ''}` : 'Sin descanso'}</td><td>{schedule.end_time.slice(0, 5)}</td></tr>)}</tbody></table></div>
+            <p className="text-sm text-muted-foreground mt-3">Banco de Tiempo: {TIME_BANK_POLICIES.find(policy => policy.value === (item.bank_policy ?? 'strict'))?.label}</p>
           </section>)}</div>}
           {archivedShifts.length > 0 && <details className="mt-5 rounded-lg border border-border p-3"><summary className="cursor-pointer font-semibold">Turnos archivados ({archivedShifts.length})</summary><p className="text-sm text-muted-foreground my-3">No se usan para checar ni generan faltas. Su información se conserva.</p><div className="space-y-3">{archivedShifts.map(item => <div key={item.id} className="flex flex-wrap items-center justify-between gap-3 border-t border-border pt-3"><span>{item.name}</span><Button type="button" variant="outline" disabled={busy} aria-label={`Restaurar ${item.name}`} onClick={() => void run('restore_shift', { id: item.id }).then(result => { if (result) setNotice('Turno restaurado; ya se puede usar.'); })}><RotateCcw className="h-4 w-4 mr-2" />Restaurar</Button></div>)}</div></details>}
         </section>
@@ -445,6 +450,7 @@ export function AttendanceManagement({ state }: { state: ReturnType<typeof useAt
             {!shift.days.some(day => day.enabled) && <span className="text-sm text-muted-foreground">Enciende al menos un día para poder guardar.</span>}
           </div>
           <AttendanceProtocolConfig value={shift} onChange={setShift} />
+          <AttendanceTimeBankConfig value={shift} onChange={setShift} />
           <AttendanceShiftDays value={shift} onChange={setShift} />
           <Button type="submit" className="at-save w-full" disabled={busy || !shift.days.some(day => day.enabled)}>{busy ? 'Guardando…' : editingShift ? 'Guardar cambios' : 'Guardar turno'}</Button>
         </form>
@@ -466,6 +472,7 @@ export function AttendanceManagement({ state }: { state: ReturnType<typeof useAt
             <div className="attendance-cards">{members.map(member => <AttendanceCard key={member.id} companyName={snapshot.name} companyAddress={snapshot.company_data?.address ?? snapshot.company_address ?? ''} name={member.name ?? roleLabel(member.role)} index={attendanceLevel(member.role)} label={roleLabel(member.role)} status={member.status} enabled={member.status === 'active' && member.enabled !== false} busy={busy} qrValue={member.role === 'guard_terminal' ? 'https://todocerca.mx/terminal-asistencia' : 'https://todocerca.mx/asistencia'} onToggle={member.can_manage ? () => void run('set_member_enabled', { id: member.id, enabled: member.enabled === false }) : undefined} actions={member.status !== 'revoked' && (member.can_manage || (member.role === 'guard_terminal' && canGeofence)) ? <>{member.role === 'guard_terminal' && canGeofence && (() => { const g = geofences.find(item => item.member_id === member.id); return <Button variant="ghost" size="icon" title={g?.latitude != null ? `Geocerca: ${geofenceKindLabel(g.kind)} · ${g.radius_m} m` : 'Poner geocerca'} aria-label={`Geocerca de ${member.name ?? 'terminal'}`} disabled={busy} onClick={() => setGeoTerminal({ id: member.id, name: member.name ?? 'Terminal' })}><MapPin className={`h-4 w-4 ${g?.latitude != null ? 'text-primary' : ''}`} /></Button>; })()}{member.can_manage && <Button variant="ghost" size="icon" title="Revocar acceso" aria-label={`Revocar acceso de ${member.name}`} disabled={busy} onClick={() => { setRevoke({ id: member.id, name: member.name }); setReason(''); }}><ShieldX className="h-4 w-4" /></Button>}</> : undefined} />)}</div>
           </section>;
         })}
+        {snapshot.role === 'supervisor' && <AttendanceTimeBankApprovals approvals={snapshot.time_bank_approvals ?? []} busy={busy} onApprove={async entry_id => Boolean(await run('approve_time_bank', { entry_id }))} />}
       </TabsContent>
 
       {manager && <TabsContent value="presence"><AttendancePresencePanel company={state.company} shifts={shifts} onSaved={state.refresh} /></TabsContent>}
@@ -485,7 +492,7 @@ export function AttendanceManagement({ state }: { state: ReturnType<typeof useAt
           {snapshot.role === 'owner' && <Button variant="outline" disabled={busy || !reportReady || scope.mode !== 'global'} title={scope.mode === 'global' ? 'Enviar reporte global' : 'El correo ejecutivo está disponible en vista Global'} onClick={() => void sendExecutiveReport()}>Enviar reporte ejecutivo por correo</Button>}
         </div>
         {reportReady && (!visibleRows.length ? <p className="text-muted-foreground">Sin movimientos de asistencia en este periodo y filtro.</p> : <>
-          <div className="attendance-table"><table><thead><tr><th>Empleado</th><th>Fecha</th><th>Entrada</th><th>Salida</th><th>Horas trabajadas</th><th>Tipo</th><th>Clasificación de Día</th><th>Retardo (tarde)</th></tr></thead><tbody>{visibleRows.map((row, index) => <tr key={`${row.employeeId}-${index}`}><td>{row.name}</td><td>{row.date}</td><td>{row.entry}</td><td>{row.exit}</td><td>{row.hours === null ? (row.entry === 'Sin checada' ? 'Sin jornada' : 'Pendiente') : rowWorked(row)}</td><td>{row.type}</td><td>{row.dayClassification ?? 'Sin clasificar'}</td><td>{row.late === null ? 'Sin turno' : row.late === 0 ? 'A tiempo' : rowLate(row)}</td></tr>)}</tbody></table></div>
+          <div className="attendance-table"><table><thead><tr><th>Empleado</th><th>Fecha</th><th>Entrada</th><th>Salida</th><th>Horas trabajadas</th><th>Tipo</th><th>Clasificación de Día</th><th>Retardo (tarde)</th><th>Saldo Acumulado (min)</th></tr></thead><tbody>{visibleRows.map((row, index) => <tr key={`${row.employeeId}-${index}`}><td>{row.name}</td><td>{row.date}</td><td>{row.entry}</td><td>{row.exit}</td><td>{row.hours === null ? (row.entry === 'Sin checada' ? 'Sin jornada' : 'Pendiente') : rowWorked(row)}</td><td>{row.type}</td><td>{row.dayClassification ?? 'Sin clasificar'}</td><td>{row.late === null ? 'Sin turno' : row.late === 0 ? 'A tiempo' : rowLate(row)}</td><td>{formatTimeBalance(row.timeBalanceMinutes)}</td></tr>)}</tbody></table></div>
           <h3 className="font-bold text-lg mt-7 mb-3">Puntualidad por departamento</h3>
           {Array.from(new Set(visibleRows.map(row => row.department))).map(department => {
             const group = visibleRows.filter(row => row.department === department && row.late !== null);
