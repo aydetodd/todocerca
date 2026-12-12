@@ -1,3 +1,8 @@
+# Revisión del manual y botón de terminal
+- [x] PDF v2 de 47 páginas con logotipo oficial, geocerca por terminal, verificaciones y ejemplos sin efecto en nómina; todas las páginas inspeccionadas, carátula ajustada y página sobrante eliminada.
+- [x] Botón separado Presencia programada destacado sin duplicar controles; 11 pruebas aprobadas y apertura/selección de ronda/regreso comprobados con pantalla aislada móvil, sin escaneos reales.
+- [x] Imagen real de la landing añadida a la carátula del PDF, según la respuesta de Martín.
+
 # Manual completo del Reloj checador digital
 - [x] Documentar con precisión roles, configuración, operación, turnos, empleados, pruebas, calendario, Banco de Tiempo, importación/exportación y solución de problemas.
 - [x] Crear el PDF a colores con capturas reales de pantallas y reportes, ejemplos numéricos, tablas de referencia y guías rápidas por puesto; nombres y QR personales cubiertos o excluidos.

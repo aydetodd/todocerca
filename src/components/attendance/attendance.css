@@ -118,3 +118,7 @@ body.corporate-background :is(.attendance-page,.attendance-embedded) :is(.at-shi
 .at-calendar-type{display:flex;flex-direction:column;align-items:flex-start;text-align:left;width:100%;padding:12px;border:1px solid var(--at-line);border-radius:8px;background:#FFFFFF;}
 .at-calendar-type span{font-size:12px;color:#64748B;margin-top:3px;}
 @media(max-width:480px){.at-calendar{padding:12px;}.at-calendar-months{grid-template-columns:1fr;}.at-calendar-grid>button,.at-calendar-grid>span{min-height:44px!important;}}
+
+/* Control separado de revisiones; conserva las seis acciones laborales. */
+.attendance-guard .attendance-presence-action{min-height:44px;height:auto;white-space:normal;font-weight:700;background:hsl(var(--attendance-scan-inactive));color:hsl(var(--attendance-scan-text));border:2px solid hsl(var(--attendance-light));}
+.attendance-guard .attendance-presence-action[aria-pressed=true]{background:hsl(var(--attendance-scan-active));color:hsl(var(--attendance-scan-active-text));}
