@@ -1,3 +1,8 @@
+# Políticas de tolerancia y tiempo extra del Reloj
+- [ ] Configurar por turno tolerancias de Entrada, Descanso, Regreso y Salida, conservando 15 minutos como valor inicial y la regla de contar toda la diferencia al rebasarla.
+- [ ] Sellar en servidor minutos extra al doble y al triple por semana Hermosillo, con aviso de excedente y sin calcular pesos ni modificar historial.
+- [ ] Mostrar incidencias y desglose en Reportes, Excel y CSV; probar límites, nocturnos, exportaciones, permisos y pantallas.
+
 # Revisión del manual y botón de terminal
 - [x] PDF v2 de 47 páginas con logotipo oficial, geocerca por terminal, verificaciones y ejemplos sin efecto en nómina; todas las páginas inspeccionadas, carátula ajustada y página sobrante eliminada.
 - [x] Botón separado Presencia programada destacado sin duplicar controles; 11 pruebas aprobadas y apertura/selección de ronda/regreso comprobados con pantalla aislada móvil, sin escaneos reales.
