@@ -19,8 +19,8 @@ test('saldo acumulado final conserva cero, positivos y negativos en esquema de E
   const base = payrollRows([employee], [event('entry', '08:00'), event('exit', '16:00')], [shift])[0];
   for (const value of [0, 15, -10]) {
     const row = { ...base, timeBalanceMinutes: value };
-    assert.equal(attendanceExportRow(row).at(-1), value);
-    assert.equal(attendanceCsv([row]).split('\r\n').at(-1)?.split(',').at(-1), value < 0 ? `"'${value}"` : `"${value}"`);
+    assert.equal(attendanceExportRow(row)[11], value);
+    assert.equal(attendanceCsv([row]).split('\r\n').at(-1)?.split(',')[11], value < 0 ? `"'${value}"` : `"${value}"`);
   }
 });
 test('marcas anteriores y jornadas sin cerrar no inventan saldo ni horas', () => {

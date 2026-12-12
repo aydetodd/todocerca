@@ -394,46 +394,67 @@ export type Database = {
       attendance_companies: {
         Row: {
           address: string | null
+          break_grace_minutes: number
           created_at: string
+          entry_grace_minutes: number
+          exit_grace_minutes: number
           holder_name: string | null
           id: string
           name: string
+          overtime_double_factor: number
+          overtime_triple_factor: number
           owner_id: string
           production_confirmed_at: string | null
           production_confirmed_by: string | null
+          return_grace_minutes: number
           rfc: string | null
           test_epoch: number
           test_mode: boolean
           updated_at: string
+          weekly_double_overtime_limit_minutes: number
         }
         ComputedFields: never
         Insert: {
           address?: string | null
+          break_grace_minutes?: number
           created_at?: string
+          entry_grace_minutes?: number
+          exit_grace_minutes?: number
           holder_name?: string | null
           id?: string
           name: string
+          overtime_double_factor?: number
+          overtime_triple_factor?: number
           owner_id: string
           production_confirmed_at?: string | null
           production_confirmed_by?: string | null
+          return_grace_minutes?: number
           rfc?: string | null
           test_epoch?: number
           test_mode?: boolean
           updated_at?: string
+          weekly_double_overtime_limit_minutes?: number
         }
         Update: {
           address?: string | null
+          break_grace_minutes?: number
           created_at?: string
+          entry_grace_minutes?: number
+          exit_grace_minutes?: number
           holder_name?: string | null
           id?: string
           name?: string
+          overtime_double_factor?: number
+          overtime_triple_factor?: number
           owner_id?: string
           production_confirmed_at?: string | null
           production_confirmed_by?: string | null
+          return_grace_minutes?: number
           rfc?: string | null
           test_epoch?: number
           test_mode?: boolean
           updated_at?: string
+          weekly_double_overtime_limit_minutes?: number
         }
         Relationships: []
       }
@@ -583,6 +604,11 @@ export type Database = {
           lot: string | null
           occurred_at: string
           operation_key: string
+          overtime_double_factor: number | null
+          overtime_double_limit_minutes: number | null
+          overtime_double_minutes: number | null
+          overtime_triple_factor: number | null
+          overtime_triple_minutes: number | null
           updated_at: string
           workday: string | null
         }
@@ -611,6 +637,11 @@ export type Database = {
           lot?: string | null
           occurred_at?: string
           operation_key: string
+          overtime_double_factor?: number | null
+          overtime_double_limit_minutes?: number | null
+          overtime_double_minutes?: number | null
+          overtime_triple_factor?: number | null
+          overtime_triple_minutes?: number | null
           updated_at?: string
           workday?: string | null
         }
@@ -638,6 +669,11 @@ export type Database = {
           lot?: string | null
           occurred_at?: string
           operation_key?: string
+          overtime_double_factor?: number | null
+          overtime_double_limit_minutes?: number | null
+          overtime_double_minutes?: number | null
+          overtime_triple_factor?: number | null
+          overtime_triple_minutes?: number | null
           updated_at?: string
           workday?: string | null
         }
@@ -921,19 +957,24 @@ export type Database = {
           automatic_break: boolean
           bank_policy: string
           break_end: string | null
+          break_grace_minutes: number
           break_start: string | null
           company_id: string
           created_at: string
           day_schedules: NonNullable<Json>
           end_time: string
+          entry_grace_minutes: number
+          exit_grace_minutes: number
           free_rest: boolean | null
           id: string
           is_test: boolean
           name: string
           rest_weekday: number
+          return_grace_minutes: number
           start_time: string
           template_hours: number | null
           updated_at: string
+          use_company_grace_policy: boolean
           weekly_limit_hours: number
           working_days: number[]
         }
@@ -943,19 +984,24 @@ export type Database = {
           automatic_break?: boolean
           bank_policy?: string
           break_end?: string | null
+          break_grace_minutes?: number
           break_start?: string | null
           company_id: string
           created_at?: string
           day_schedules?: NonNullable<Json>
           end_time: string
+          entry_grace_minutes?: number
+          exit_grace_minutes?: number
           free_rest?: boolean | null
           id?: string
           is_test?: boolean
           name: string
           rest_weekday?: number
+          return_grace_minutes?: number
           start_time: string
           template_hours?: number | null
           updated_at?: string
+          use_company_grace_policy?: boolean
           weekly_limit_hours?: number
           working_days?: number[]
         }
@@ -964,19 +1010,24 @@ export type Database = {
           automatic_break?: boolean
           bank_policy?: string
           break_end?: string | null
+          break_grace_minutes?: number
           break_start?: string | null
           company_id?: string
           created_at?: string
           day_schedules?: NonNullable<Json>
           end_time?: string
+          entry_grace_minutes?: number
+          exit_grace_minutes?: number
           free_rest?: boolean | null
           id?: string
           is_test?: boolean
           name?: string
           rest_weekday?: number
+          return_grace_minutes?: number
           start_time?: string
           template_hours?: number | null
           updated_at?: string
+          use_company_grace_policy?: boolean
           weekly_limit_hours?: number
           working_days?: number[]
         }

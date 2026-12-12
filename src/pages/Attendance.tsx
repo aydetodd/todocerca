@@ -53,6 +53,9 @@ import AttendanceEmployeesPanel from '@/components/attendance/AttendanceEmployee
 import AttendanceCompanyForm from '@/components/attendance/AttendanceCompanyForm';
 import AttendanceShiftDays from '@/components/attendance/AttendanceShiftDays';
 import AttendanceProtocolConfig from '@/components/attendance/AttendanceProtocolConfig';
+import AttendanceGracePolicyConfig from '@/components/attendance/AttendanceGracePolicyConfig';
+import AttendanceCompanyPolicyConfig from '@/components/attendance/AttendanceCompanyPolicyConfig';
+import { attendanceCompanyPolicy, effectiveShiftGracePolicy } from '@/lib/attendanceProtocol';
 import AttendanceCoverage from '@/components/attendance/AttendanceCoverage';
 import AttendancePresencePanel from '@/components/attendance/AttendancePresencePanel';
 import AttendanceScopeFilter from '@/components/attendance/AttendanceScopeFilter';
@@ -148,7 +151,8 @@ export function AttendanceManagement({ state }: { state: ReturnType<typeof useAt
 
   const employees = snapshot?.employees ?? [];
   const events = snapshot?.events ?? [];
-  const shifts = snapshot?.shifts ?? [];
+  const companyPolicy = useMemo(() => attendanceCompanyPolicy(snapshot?.company_policy ?? {}), [snapshot?.company_policy]);
+  const shifts = useMemo(() => (snapshot?.shifts ?? []).map(item => ({ ...item, ...effectiveShiftGracePolicy(item, snapshot?.company_policy) })), [snapshot?.shifts, snapshot?.company_policy]);
   const activeShifts = useMemo(() => shifts.filter(item => !item.archived_at), [shifts]);
   const archivedShifts = useMemo(() => shifts.filter(item => item.archived_at), [shifts]);
   const lastEvents = snapshot?.last_events ?? [];
@@ -157,6 +161,9 @@ export function AttendanceManagement({ state }: { state: ReturnType<typeof useAt
   const visibleEvents = useMemo(() => events.filter(event => eventMatchesScope(event, employees, scope)), [events, employees, scope]);
   const scopedRows = useMemo(() => filterPayrollRows(rows, scope), [rows, scope]);
   const visibleRows = useMemo(() => filterByDayClassification(scopedRows, classificationFilter), [scopedRows, classificationFilter]);
+  const firstTierMinutes = visibleRows.reduce((total, row) => total + (row.overtimeDoubleMinutes ?? 0), 0);
+  const excessMinutes = visibleRows.reduce((total, row) => total + (row.overtimeTripleMinutes ?? 0), 0);
+  const legacyOvertime = visibleRows.filter(row => (row.overtimeMinutes ?? 0) > 0 && row.overtimeDoubleMinutes == null && row.overtimeTripleMinutes == null).length;
   const filterEmployees = useMemo(() => {
     const unique = new Map<string, AttendanceEmployee>();
     [...reportEmployees, ...employees].forEach(employee => unique.set(employee.id, employee));
@@ -463,6 +470,7 @@ export function AttendanceManagement({ state }: { state: ReturnType<typeof useAt
       </TabsContent>
 
       <TabsContent value="shifts">
+        <AttendanceCompanyPolicyConfig value={companyPolicy} busy={busy} onError={state.setError} onSave={async payload => { const result = await run('save_grace_policy', payload); if (result) setNotice('Política global guardada. Las checadas nuevas usarán estos valores.'); return Boolean(result); }} />
         <section aria-label="Turnos guardados" className="mb-8">
           <h2 className="text-xl font-bold">Turnos guardados</h2>
           <p className="text-sm text-muted-foreground mt-1 mb-4">Modifica un turno o toca Eliminar. Si ya tiene información, se archivará sin borrar el historial.</p>
@@ -470,6 +478,7 @@ export function AttendanceManagement({ state }: { state: ReturnType<typeof useAt
             <div className="flex flex-wrap items-center justify-between gap-3 mb-2"><h3 className="font-bold text-lg">{item.name}</h3><div className="flex flex-wrap gap-2"><Button type="button" variant="outline" disabled={busy} className="at-btn-edit" aria-label={`Modificar ${item.name}`} onClick={() => editShift(item)}><Pencil className="h-4 w-4 mr-2" />Modificar</Button><Button type="button" variant="outline" className="at-btn-delete text-destructive" disabled={busy} aria-label={`Eliminar ${item.name}`} onClick={() => { setDeleteShift(item); state.setError(''); }}><Trash2 className="h-4 w-4 mr-2" />Eliminar</Button></div></div>
             <div className="attendance-table"><table><thead><tr><th>Día</th><th>Entrada</th><th>Descanso</th><th>Salida</th></tr></thead><tbody>{shiftScheduleRows(item).map(schedule => <tr key={`${item.id}-${schedule.day}`}><td>{ATTENDANCE_DAYS[schedule.day]}</td><td>{schedule.start_time.slice(0, 5)}</td><td>{schedule.break_start && schedule.break_end ? `${schedule.break_start.slice(0, 5)} – ${schedule.break_end.slice(0, 5)}${item.automatic_break ? ' · Automático' : ''}` : 'Sin descanso'}</td><td>{schedule.end_time.slice(0, 5)}</td></tr>)}</tbody></table></div>
             <p className="text-sm text-muted-foreground mt-3">Banco de Tiempo: {TIME_BANK_POLICIES.find(policy => policy.value === (item.bank_policy ?? 'strict'))?.label}</p>
+            <p className="text-sm text-muted-foreground mt-1">Tolerancias: {item.use_company_grace_policy ? 'Política global' : `Propias · Entrada ${item.entry_grace_minutes} · Descanso ${item.break_grace_minutes} · Regreso ${item.return_grace_minutes} · Salida ${item.exit_grace_minutes} min`}</p>
           </section>)}</div>}
           {archivedShifts.length > 0 && <details className="mt-5 rounded-lg border border-border p-3"><summary className="cursor-pointer font-semibold">Turnos archivados ({archivedShifts.length})</summary><p className="text-sm text-muted-foreground my-3">No se usan para checar ni generan faltas. Su información se conserva.</p><div className="space-y-3">{archivedShifts.map(item => <div key={item.id} className="flex flex-wrap items-center justify-between gap-3 border-t border-border pt-3"><span>{item.name}</span><Button type="button" variant="outline" disabled={busy} aria-label={`Restaurar ${item.name}`} onClick={() => void run('restore_shift', { id: item.id }).then(result => { if (result) setNotice('Turno restaurado; ya se puede usar.'); })}><RotateCcw className="h-4 w-4 mr-2" />Restaurar</Button></div>)}</div></details>}
         </section>
@@ -484,6 +493,7 @@ export function AttendanceManagement({ state }: { state: ReturnType<typeof useAt
             {!shift.days.some(day => day.enabled) && <span className="text-sm text-muted-foreground">Enciende al menos un día para poder guardar.</span>}
           </div>
           <AttendanceProtocolConfig value={shift} onChange={setShift} />
+          <AttendanceGracePolicyConfig value={shift} globalPolicy={companyPolicy} onChange={setShift} />
           <AttendanceTimeBankConfig value={shift} onChange={setShift} />
           <AttendanceShiftDays value={shift} onChange={setShift} />
           <Button type="submit" className="at-save w-full" disabled={busy || !shift.days.some(day => day.enabled)}>{busy ? 'Guardando…' : editingShift ? 'Guardar cambios' : 'Guardar turno'}</Button>
@@ -528,13 +538,19 @@ export function AttendanceManagement({ state }: { state: ReturnType<typeof useAt
           {snapshot.role === 'owner' && <Button variant="outline" disabled={busy || !reportReady || scope.mode !== 'global'} title={scope.mode === 'global' ? 'Enviar reporte global' : 'El correo ejecutivo está disponible en vista Global'} onClick={() => void sendExecutiveReport()}>Enviar reporte ejecutivo por correo</Button>}
         </div>
         {reportReady && (!visibleRows.length ? <p className="text-muted-foreground">Sin movimientos de asistencia en este periodo y filtro.</p> : <>
-          <div className="attendance-table"><table><thead><tr><th>Empleado</th><th>Fecha</th><th>Entrada</th><th>Salida</th><th>Horas trabajadas</th><th>Tipo</th><th>Clasificación de Día</th><th>Retardo (tarde)</th><th>Saldo Acumulado (min)</th></tr></thead><tbody>{visibleRows.map((row, index) => <tr key={`${row.employeeId}-${index}`}><td>{row.name}</td><td>{row.date}</td><td>{row.entry}</td><td>{row.exit}</td><td>{row.hours === null ? (row.entry === 'Sin checada' ? 'Sin jornada' : 'Pendiente') : rowWorked(row)}</td><td>{row.type}</td><td>{row.dayClassification ?? 'Sin clasificar'}</td><td>{row.late === null ? 'Sin turno' : row.late === 0 ? 'A tiempo' : rowLate(row)}</td><td>{formatTimeBalance(row.timeBalanceMinutes)}</td></tr>)}</tbody></table></div>
+          <div className="attendance-table"><table><thead><tr><th>Empleado</th><th>Fecha</th><th>Entrada</th><th>Salida</th><th>Horas trabajadas</th><th>Tipo</th><th>Clasificación de Día</th><th>Retardo (tarde)</th><th>Descanso tarde</th><th>Regreso tarde</th><th>Salida anticipada</th><th>Extra primer tramo</th><th>Extra excedente</th><th>Saldo Acumulado (min)</th></tr></thead><tbody>{visibleRows.map((row, index) => <tr key={`${row.employeeId}-${index}`}><td>{row.name}</td><td>{row.date}</td><td>{row.entry}</td><td>{row.exit}</td><td>{row.hours === null ? (row.entry === 'Sin checada' ? 'Sin jornada' : 'Pendiente') : rowWorked(row)}</td><td>{row.type}</td><td>{row.dayClassification ?? 'Sin clasificar'}</td><td>{row.late === null ? 'Sin turno' : row.late === 0 ? 'A tiempo' : rowLate(row)}</td><td>{row.breakLateMinutes == null ? 'Sin marca' : row.breakLateMinutes === 0 ? 'A tiempo' : `${row.breakLateMinutes} min`}</td><td>{row.returnLateMinutes == null ? 'Sin marca' : row.returnLateMinutes === 0 ? 'A tiempo' : `${row.returnLateMinutes} min`}</td><td>{row.earlyExitMinutes == null ? 'Pendiente' : row.earlyExitMinutes === 0 ? 'No' : `${row.earlyExitMinutes} min`}</td><td>{row.overtimeDoubleMinutes == null ? ((row.overtimeMinutes ?? 0) > 0 ? 'Sin desglose' : '—') : `${row.overtimeDoubleMinutes} min${row.overtimeDoubleFactor == null ? '' : ` ×${row.overtimeDoubleFactor}`}`}</td><td>{row.overtimeTripleMinutes == null ? '—' : `${row.overtimeTripleMinutes} min${row.overtimeTripleFactor == null ? '' : ` ×${row.overtimeTripleFactor}`}`}</td><td>{formatTimeBalance(row.timeBalanceMinutes)}</td></tr>)}</tbody></table></div>
           <h3 className="font-bold text-lg mt-7 mb-3">Puntualidad por departamento</h3>
           {Array.from(new Set(visibleRows.map(row => row.department))).map(department => {
             const group = visibleRows.filter(row => row.department === department && row.late !== null);
             return <div key={department} className="flex justify-between border-b border-border py-3"><span>{department || 'Sin departamento'}</span><strong>{group.length ? `${Math.round(group.filter(row => row.late === 0).length / group.length * 100)}%` : 'Sin turno'}</strong></div>;
           })}
-          <div className="mt-5">Jornadas con horas extra: <strong>{visibleRows.filter(row => row.type === 'Extra').length}</strong> · Horas extra calculadas: <strong>{formatDuration(visibleRows.reduce((total, row) => total + (row.overtimeMinutes ?? 0), 0)*60)}</strong></div>
+          <div className="mt-5 space-y-2">
+            <div>Jornadas con horas extra: <strong>{visibleRows.filter(row => row.type === 'Extra').length}</strong> · Horas extra calculadas: <strong>{formatDuration(visibleRows.reduce((total, row) => total + (row.overtimeMinutes ?? 0), 0)*60)}</strong></div>
+            <div>Primer tramo: <strong>{formatDuration(firstTierMinutes * 60)}</strong> · Excedente: <strong>{formatDuration(excessMinutes * 60)}</strong></div>
+            {legacyOvertime > 0 && <p className="text-sm text-muted-foreground">{legacyOvertime} jornadas anteriores no tienen desglose guardado; no se inventó ninguno.</p>}
+            {excessMinutes > 0 && <p role="alert" className="rounded-md border border-destructive p-3 text-sm text-destructive">Aviso de excedente: hay {formatDuration(excessMinutes * 60)} por encima del primer tramo configurado. Revisa autorización y nómina; no es un cargo ni descuento automático.</p>}
+            <p className="text-sm text-muted-foreground">Referencia general: los artículos 67 y 68 de la Ley Federal del Trabajo disponen hasta 9 horas extra semanales al doble y el excedente al triple. Aquí se muestra la regla propia guardada por la empresa.</p>
+          </div>
         </>)}
         <h3 className="font-bold text-lg mt-7 mb-3">Ausentismo · Sin entrada en turno completado</h3>
         {reportReady && (visibleMissing.length ? <div className="attendance-table"><table><thead><tr><th>Empleado</th><th>Fecha</th></tr></thead><tbody>{visibleMissing.map(item => <tr key={`${item.employeeId}-${item.date}`}><td>{item.name}</td><td>{item.date}</td></tr>)}</tbody></table></div> : <p className="text-muted-foreground">Sin faltas detectadas en días programados.</p>)}

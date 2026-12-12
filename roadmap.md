@@ -1,6 +1,6 @@
 # Políticas de tolerancia y tiempo extra del Reloj
-- [ ] Configurar por turno tolerancias de Entrada, Descanso, Regreso y Salida, conservando 15 minutos como valor inicial y la regla de contar toda la diferencia al rebasarla.
-- [ ] Sellar en servidor minutos extra al doble y al triple por semana Hermosillo, con aviso de excedente y sin calcular pesos ni modificar historial.
+- [ ] Configurar tolerancias globales de Entrada, Descanso, Regreso y Salida; cada turno podrá usar la política global o definir valores propios, conservando 15 minutos inicialmente y la regla de contar toda la diferencia al rebasarla.
+- [ ] Sellar en servidor minutos extra de primer tramo y excedente por semana Hermosillo, con límite y factores configurables por empresa, referencia visible a los artículos 67/68 de la LFT, aviso de excedente y sin calcular pesos ni modificar historial.
 - [ ] Mostrar incidencias y desglose en Reportes, Excel y CSV; probar límites, nocturnos, exportaciones, permisos y pantallas.
 
 # Revisión del manual y botón de terminal

@@ -26,7 +26,7 @@ export function downloadAttendanceCsv(rows:PayrollRow[]){const url=URL.createObj
 export async function downloadAttendanceExcel(rows:PayrollRow[]){
  const header=attendanceExportColumns.map(value=>({value,fontWeight:'bold' as const}));
  const body=rows.map(r=>attendanceExportRow(r).map(value=>typeof value==='number'?{type:Number,value}:{type:String,value}));
- await writeXlsxFile([header,...body],{sheet:'Asistencia',columns:[{width:38},{width:28},{width:20},{width:15},{width:18},{width:18},{width:15},{width:20},{width:18},{width:28},{width:34},{width:26}]}).toFile('TodoCerca-Asistencia.xlsx');
+ await writeXlsxFile([header,...body],{sheet:'Asistencia',columns:[{width:38},{width:28},{width:20},{width:15},{width:18},{width:18},{width:15},{width:20},{width:18},{width:28},{width:34},{width:26},{width:24},{width:24},{width:26},{width:26},{width:24},{width:20},{width:20},{width:32}]}).toFile('TodoCerca-Asistencia.xlsx');
 }
 /** Formato Espejo: la plantilla del cliente, en su orden, con las columnas de TodoCerca al final. */
 export async function downloadMirror(page:MirrorPage,rows:PayrollRow[],missing:{employeeId:string}[],format:'xlsx'|'csv',ids?:Set<string>){
