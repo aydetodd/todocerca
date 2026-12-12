@@ -51,3 +51,27 @@ BEGIN
  RAISE NOTICE 'PASS: guardado idempotente; turno propio 5; 541 = 540 + 1; historial intacto';
 END $$;
 ROLLBACK;
+
+-- Caso 3: el mismo guardado protegido que usa la pantalla conserva la excepción del turno.
+BEGIN;
+DO $$
+DECLARE owner uuid; c uuid; a uuid; sl uuid; s uuid; e uuid; entry_row public.attendance_events; exit_row public.attendance_events; shift_payload jsonb; saved jsonb;
+BEGIN
+ SELECT p.user_id INTO owner FROM public.profiles p LEFT JOIN public.attendance_companies ac ON ac.owner_id=p.user_id WHERE ac.id IS NULL ORDER BY p.created_at LIMIT 1;
+ IF owner IS NULL THEN RAISE EXCEPTION 'No hay un usuario libre para la prueba temporal'; END IF;
+ INSERT INTO public.attendance_companies(owner_id,name,holder_name,rfc,address,test_mode,entry_grace_minutes,exit_grace_minutes) VALUES(owner,'QA GUARDADO TURNO TEMPORAL','Titular temporal','AAA010101AA0','Dirección temporal',true,20,15) RETURNING id INTO c;
+ PERFORM set_config('request.jwt.claims',json_build_object('sub',owner)::text,true);
+ shift_payload:='{"name":"Turno propio temporal","start_time":"08:00","end_time":"18:00","break_start":null,"break_end":null,"automatic_break":false,"rest_weekday":0,"bank_policy":"strict","use_company_grace_policy":false,"entry_grace_minutes":5,"break_grace_minutes":10,"return_grace_minutes":8,"exit_grace_minutes":0,"template_hours":null,"free_rest":null,"weekly_limit_hours":48,"working_days":[1],"day_schedules":[{"day":1,"start_time":"08:00","end_time":"18:00","break_start":null,"break_end":null,"verification_times":[]}]}'::jsonb;
+ saved:=public.attendance_command(c,'save_shift',shift_payload,gen_random_uuid()); s:=(saved->>'id')::uuid;
+ IF NOT EXISTS(SELECT 1 FROM public.attendance_shifts WHERE id=s AND company_id=c AND NOT use_company_grace_policy AND entry_grace_minutes=5 AND break_grace_minutes=10 AND return_grace_minutes=8 AND exit_grace_minutes=0) THEN RAISE EXCEPTION 'El guardado completo del turno no conservó sus políticas'; END IF;
+ PERFORM set_config('request.jwt.claims','{}',true);
+ INSERT INTO public.attendance_axes(company_id,ordinal,principal_number) VALUES(c,1,'5226039999999700') RETURNING id INTO a;
+ INSERT INTO public.attendance_slots(company_id,axis_id,position,sub_index,card_number,paid_at) VALUES(c,a,1,11,'5226039999999711',now()) RETURNING id INTO sl;
+ INSERT INTO public.attendance_employees(company_id,slot_id,name,rfc,position,department,shift_id,is_test) VALUES(c,sl,'Empleado temporal','QAAA010101000','Prueba','QA',s,true) RETURNING id INTO e;
+ INSERT INTO public.attendance_events(company_id,employee_id,actor_id,action,occurred_at,operation_key,is_test) VALUES(c,e,owner,'entry','2026-12-07T08:00:00-07:00',gen_random_uuid(),true) RETURNING * INTO entry_row;
+ IF (entry_row.employee_snapshot->'shift'->>'entry_grace_minutes')::integer<>5 THEN RAISE EXCEPTION 'La excepción del turno no llegó a la checada'; END IF;
+ INSERT INTO public.attendance_events(company_id,employee_id,actor_id,action,occurred_at,operation_key,is_test) VALUES(c,e,owner,'exit','2026-12-08T03:01:00-07:00',gen_random_uuid(),true) RETURNING * INTO exit_row;
+ IF exit_row.automatic_overtime_minutes<>541 OR exit_row.overtime_double_minutes<>540 OR exit_row.overtime_triple_minutes<>1 THEN RAISE EXCEPTION 'Caso base incorrecto'; END IF;
+ RAISE NOTICE 'PASS: guardado completo del turno y 541 = 540 + 1';
+END $$;
+ROLLBACK;
