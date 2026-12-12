@@ -1,3 +1,8 @@
+# Manual completo del Reloj checador digital
+- [x] Documentar con precisión roles, configuración, operación, turnos, empleados, pruebas, calendario, Banco de Tiempo, importación/exportación y solución de problemas.
+- [x] Crear el PDF a colores con capturas reales de pantallas y reportes, ejemplos numéricos, tablas de referencia y guías rápidas por puesto; nombres y QR personales cubiertos o excluidos.
+- [x] Validar DOCX/PDF, comprobar 44 páginas sin vacíos ni errores de estructura e inspeccionar visualmente todas; corregir párrafos omitidos, avisos partidos y encabezados angostos antes de entregar.
+
 # Modo de pruebas y datos definitivos del Reloj
 - [x] Separar pruebas por empresa, limpieza seleccionada con cantidades y confirmación del Apoderado; conservar compras y espacios.
 - [x] Cierre irreversible a datos reales, protección de historial real y sincronización de terminales; 118 pruebas locales y SQL reversible de QR, empleados, compras, espacios, reintentos, permisos y transición. Pantallas 390/758 comprobadas con RPC simuladas.
