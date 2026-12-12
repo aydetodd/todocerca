@@ -32,7 +32,7 @@
 
 # Auditoría integral del Reloj, publicación Android y TCB
 - [ ] Auditar cada apartado del Reloj con evidencia de código, pruebas, base y pantalla; distinguir funcionamiento comprobado, errores y faltantes, y calcular avance sin inflarlo.
-- [ ] Entregar guía actualizada y específica para generar, firmar y publicar TodoCerca en Google Play, con requisitos, políticas, costos, comandos y URLs oficiales.
+- [x] Entregar guía actualizada y específica para generar, firmar y publicar TodoCerca en Google Play: PDF de 32 páginas y texto editable con comandos, textos legales, Data Safety, checklist y 25 fuentes oficiales. Auditoría real: falta carpeta Android local; Capacitor 7 exige migración, privacidad/eliminación necesitan corrección y cobros digitales requieren revisión Billing. Todas las páginas inspeccionadas; se corrigieron espacios vacíos y conteo de descripción. No se modificó la app ni se generó un AAB.
 - [ ] Conciliar el estado real del TCB con código y documentación; precisar qué no puede prometerse todavía, riesgos, trabajo restante y estimación por fases.
 
 # Calendario corporativo de asistencia
