@@ -30,7 +30,7 @@ function expiryAlert(result: EfirmaResult) {
   return null;
 }
 
-export default function EfirmaRegistration({ tipo: tipoInicial, onSuccess, onVerified }: { tipo?: TipoPersona; onSuccess?: () => void; onVerified?: () => void } = {}) {
+export default function EfirmaRegistration({ tipo: tipoInicial, onSuccess, onVerified, destino = 'qard' }: { tipo?: TipoPersona; onSuccess?: () => void; onVerified?: () => void; destino?: 'qard' | 'marketplace' } = {}) {
   const [tipo, setTipo] = useState<TipoPersona>(tipoInicial ?? 'moral');
   const [step, setStep] = useState(-1);
   const [pdfVerified, setPdfVerified] = useState(false);
@@ -92,12 +92,19 @@ export default function EfirmaRegistration({ tipo: tipoInicial, onSuccess, onVer
       const razonSocial = tipo === 'moral' ? (extractRazonSocial(text) ?? checked.name) : null;
 
       console.log('[e.firma] Guardando resultado (solo RFC, nombre y vencimiento; nunca llave ni contraseña)');
-      const { error: saveError } = await supabase.rpc('qard_registrar_empresa_efirma' as any, {
-        _rfc: checked.rfc, _tipo: tipo, _razon_social: razonSocial ?? '', _representante: checked.name, _vence: checked.expiresAt,
-      });
-      if (saveError) throw saveError;
+      if (destino === 'marketplace') {
+        const { data, error: saveError } = await supabase.functions.invoke('marketplace-registration', {
+          body: { action: 'registrar_efirma', rfc: checked.rfc, tipo, razon_social: razonSocial ?? '', representante: checked.name, vence: checked.expiresAt },
+        });
+        if (saveError || data?.error) throw new Error(data?.error ?? saveError?.message ?? 'No se pudo guardar el cotejo.');
+      } else {
+        const { error: saveError } = await supabase.rpc('qard_registrar_empresa_efirma' as any, {
+          _rfc: checked.rfc, _tipo: tipo, _razon_social: razonSocial ?? '', _representante: checked.name, _vence: checked.expiresAt,
+        });
+        if (saveError) throw saveError;
+      }
 
-      console.log('[e.firma] Validación completa: Nivel 3 aprobado');
+      console.log('[e.firma] Cotejo local completado y guardado');
       if (run === generation.current) {
         setResult(checked); setRazon(razonSocial); setPdfVerified(hasPdf);
         // Éxito: limpiar archivos y contraseña por seguridad.
@@ -117,7 +124,7 @@ export default function EfirmaRegistration({ tipo: tipoInicial, onSuccess, onVer
 
   const alert = result ? expiryAlert(result) : null;
   return <section className="space-y-3 border-b border-border pb-4">
-    <h2 className="font-semibold">Registro empresarial · e.firma (Nivel 3)</h2>
+    <h2 className="font-semibold">{destino === 'marketplace' ? 'e.firma del proveedor' : 'Registro empresarial · e.firma (Nivel 3)'}</h2>
     {!result && <form ref={form} className="space-y-3" onSubmit={e => { e.preventDefault(); void check(); }} onChange={resetResult}>
       {!tipoInicial && <div className="grid grid-cols-2 gap-2">
         <Button type="button" variant={tipo === 'moral' ? 'default' : 'outline'} disabled={busy} onClick={() => { setTipo('moral'); resetResult(); }}>Empresa (Persona Moral)</Button>
@@ -135,10 +142,10 @@ export default function EfirmaRegistration({ tipo: tipoInicial, onSuccess, onVer
     </form>}
     {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
     {result && <div className="space-y-2 text-sm">
-      <p className="font-semibold text-primary">✅ Registro empresarial completado</p>
+      <p className="font-semibold text-primary">✅ Cotejo de e.firma completado</p>
       <div className="rounded-md border border-primary/40 bg-primary/5 p-3 space-y-1">
         <p className="font-semibold">Tus datos fiscales coinciden</p>
-        <p className="text-muted-foreground">✅ e.firma cotejada localmente con archivo .cer{pdfVerified ? ', constancia fiscal' : ''} y RFC proporcionado. La llave corresponde al certificado. Tu QaRd Empresarial quedó activada; este cotejo no confirma la identidad de quien opera ni la revocación ante el SAT.</p>
+        <p className="text-muted-foreground">✅ e.firma cotejada localmente con archivo .cer{pdfVerified ? ', constancia fiscal' : ''} y RFC proporcionado. La llave corresponde al certificado. {destino === 'marketplace' ? 'El resultado se guardó para tu registro de Marketplace; no activa QaRd ni confirma' : 'Tu QaRd Empresarial quedó activada; este cotejo no confirma'} la identidad de quien opera ni la revocación ante el SAT.</p>
       </div>
       <dl className="space-y-2">
         {razon && <div><dt className="text-muted-foreground">📋 Empresa</dt><dd className="break-words">{razon}</dd></div>}
@@ -147,7 +154,7 @@ export default function EfirmaRegistration({ tipo: tipoInicial, onSuccess, onVer
         {result.representativeRfc && <div><dt className="text-muted-foreground">RFC del representante legal</dt><dd>{result.representativeRfc}</dd></div>}
         <div><dt className="text-muted-foreground">📅 e.firma vigente hasta</dt><dd>{formatFechaMx(result.expiresAt)}</dd></div>
       </dl>
-      <Button className="w-full" onClick={onSuccess}>Ver mi QaRd Empresarial</Button>
+      {onSuccess && <Button className="w-full" onClick={onSuccess}>Ver mi QaRd Empresarial</Button>}
       {alert && <p role="status" className={`text-sm ${alert.tone}`}>{alert.text}</p>}
     </div>}
   </section>;

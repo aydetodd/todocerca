@@ -4283,6 +4283,46 @@ export type Database = {
           },
         ]
       }
+      marketplace_provider_verifications: {
+        Row: {
+          created_at: string
+          efirma_nombre: string
+          efirma_rfc: string
+          efirma_vence: string
+          razon_social: string | null
+          representante_nombre: string
+          tipo_persona: string
+          updated_at: string
+          user_id: string
+          verified_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          efirma_nombre: string
+          efirma_rfc: string
+          efirma_vence: string
+          razon_social?: string | null
+          representante_nombre: string
+          tipo_persona: string
+          updated_at?: string
+          user_id: string
+          verified_at?: string
+        }
+        Update: {
+          created_at?: string
+          efirma_nombre?: string
+          efirma_rfc?: string
+          efirma_vence?: string
+          razon_social?: string | null
+          representante_nombre?: string
+          tipo_persona?: string
+          updated_at?: string
+          user_id?: string
+          verified_at?: string
+        }
+        Relationships: []
+      }
       master_qard_account: {
         Row: {
           admin_only: boolean
@@ -10271,6 +10311,32 @@ export type Database = {
       }
       link_producto_to_ruta_maestra: {
         Args: { _maestra_id: string; _producto_id: string }
+        Returns: string
+      }
+      marketplace_registrar_efirma: {
+        Args: {
+          _razon_social: string
+          _representante: string
+          _rfc: string
+          _tipo: string
+          _user_id: string
+          _vence: string
+        }
+        Returns: undefined
+      }
+      marketplace_registrar_proveedor: {
+        Args: {
+          _apodo: string
+          _descripcion: string
+          _direccion: string
+          _latitud: number
+          _longitud: number
+          _nombre: string
+          _plan_type: string
+          _productos: Json
+          _telefono: string
+          _user_id: string
+        }
         Returns: string
       }
       messaging_inbox: {

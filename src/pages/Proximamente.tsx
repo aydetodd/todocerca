@@ -6,7 +6,6 @@ import { ArrowLeft, Car, Tv, Vote, Sparkles } from 'lucide-react';
 
 const FASES = [
   { icon: Sparkles, titulo: 'QaRd financiera', fase: 'Próximamente', desc: 'Saldo, recargas, transferencias, cobros y consulta financiera aún no están disponibles.' },
-  { icon: Sparkles, titulo: 'Productos y servicios', fase: 'Próximamente', desc: 'Los servicios comerciales están pausados.' },
   { icon: Car, titulo: 'Otros servicios', fase: 'Próximamente', desc: 'Eventos, fletes y otras herramientas se anunciarán cuando estén disponibles.' },
 ];
 
@@ -28,12 +27,12 @@ export default function Proximamente() {
         <div className="flex items-start gap-3 py-4">
           <Sparkles className="h-5 w-5 text-primary mt-0.5" />
           <p className="text-sm text-muted-foreground">
-            Hoy TodoCerca está enfocado en <strong className="text-foreground">transporte</strong> y en el{' '}
-            <strong className="text-foreground">Reloj checador digital</strong>. Los gafetes de asistencia siguen disponibles y no manejan dinero.
+            Hoy TodoCerca está enfocado en <strong className="text-foreground">transporte</strong>,{' '}
+            <strong className="text-foreground">Marketplace</strong> y el <strong className="text-foreground">Reloj checador digital</strong>. QaRd financiera sigue pausada; Marketplace no usa saldo QaRd.
           </p>
         </div>
 
-        <div className="flex flex-wrap gap-3"><Button onClick={() => { window.location.href = "/asistencia"; }}>Reloj checador digital</Button><Button variant="outline" onClick={() => navigate("/search?category=rutas")}>Rutas de Transporte</Button></div>
+        <div className="flex flex-wrap gap-3"><Button onClick={() => { window.location.href = "/asistencia"; }}>Reloj checador digital</Button><Button variant="outline" onClick={() => navigate("/search?category=rutas")}>Rutas de Transporte</Button><Button variant="outline" onClick={() => navigate("/search")}>Marketplace</Button></div>
 
         {FASES.map(({ icon: Icon, titulo, fase, desc }) => (
           <Card key={titulo}>

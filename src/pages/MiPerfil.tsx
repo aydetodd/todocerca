@@ -288,7 +288,7 @@ export default function MiPerfil() {
                 </p>
               </div>
               {/* Cambiar a Proveedor / elegir tipo (Modelo de Terminales) */}
-              <Button disabled variant="outline" className="w-full">Registro de proveedor · Próximamente</Button>
+              <Button asChild variant="outline" className="w-full"><Link to="/registro-proveedor">Registrar mi negocio en Marketplace</Link></Button>
               {profile?.suscripcion_activa && profile?.suscripcion_expira_en && (
                 <p className="text-xs text-muted-foreground">
                   Suscripción de proveedor vigente hasta {new Date(profile.suscripcion_expira_en).toLocaleDateString("es-MX", { timeZone: "America/Hermosillo" })}

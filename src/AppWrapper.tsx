@@ -27,6 +27,7 @@ const MapView = lazy(() => import("./pages/MapView"));
 const ProductSearch = lazy(() => import("./pages/ProductSearch"));
 
 const ProviderProfile = lazy(() => import("./pages/ProviderProfile"));
+const RegistroProveedor = lazy(() => import("./pages/RegistroProveedor"));
 const MiPerfil = lazy(() => import("./pages/MiPerfil"));
 const MisProductos = lazy(() => import("./pages/MisProductos"));
 const MisRutas = lazy(() => import("./pages/MisRutas"));
@@ -255,6 +256,7 @@ export default function AppWrapper() {
           <Route path="/empleado-invitacion" element={<AcceptEmployeeInvite />} />
           <Route path="/terminal-invitacion" element={<TerminalInvitacion />} />
           <Route path="/proveedor/:proveedorId" element={<ProviderProfile />} />
+          <Route path="/registro-proveedor" element={<RegistroProveedor />} />
           {/* Wallet QR Boletos */}
           <Route path="/wallet/qr-boletos" element={<QrBoletos />} />
           <Route path="/wallet/qr-boletos/comprar" element={<ComprarBoletos />} />

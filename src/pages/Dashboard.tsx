@@ -583,7 +583,7 @@ const Dashboard = () => {
 
                     {/* Cambiar cuenta a Proveedor (5 roles + suscripción $500/año) */}
                     <div className="pt-4 border-t">
-                      <Button disabled variant="outline" className="w-full">Registro de proveedor · Próximamente</Button>
+                      <Button variant="outline" className="w-full" onClick={() => navigate('/registro-proveedor')}>Registrar mi negocio en Marketplace</Button>
                     </div>
 
                     {/* Acciones de cuenta */}

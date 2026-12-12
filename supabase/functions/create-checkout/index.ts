@@ -72,8 +72,8 @@ serve(async (req) => {
         },
       ],
       mode: "subscription",
-      success_url: `${safeOrigin(req)}/dashboard?subscription=success`,
-      cancel_url: `${safeOrigin(req)}/dashboard?subscription=cancelled`,
+      success_url: `${safeOrigin(req)}/registro-proveedor?subscription=success`,
+      cancel_url: `${safeOrigin(req)}/registro-proveedor?subscription=cancelled`,
       metadata: {
         plan_type: planType || 'basico',
         user_id: user.id,

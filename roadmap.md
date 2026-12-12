@@ -2,6 +2,14 @@
 - [x] Pausar accesos financieros y comerciales con Próximamente, conservando asistencia, transporte, GPS y seguridad de cuenta.
 - [x] 135 pruebas aprobadas; Inicio y enlaces pausados comprobados a 390/1068 px sin errores; acceso al Reloj conservado. Panel protegido por regla común; cuenta real no comprobada. Pausa solo de esta versión: no suspende servidor ni versiones Android anteriores.
 
+# Marketplace y registro de proveedores
+- [x] Reactivar Marketplace, Productos y servicios y el registro de proveedores sin reactivar QaRd financiera.
+- [x] Exigir primero una suscripción confirmada; después permitir CURP, INE, e.firma y publicación de la vitrina. Stripe determina el plan real en servidor: $200/10, $300/100 y $400/500.
+- [x] Reutilizar CURP, INE y e.firma para registrar negocio, coordenadas y productos disponibles en una operación atómica; no crear ni modificar saldos. La e.firma local no se presenta como aprobación SAT o biométrica.
+- [x] Actualizar la guía de Google Play v2 y sus declaraciones para Marketplace activo, identidad documental, suscripciones y pausa financiera; PDF de 33 páginas inspeccionadas, fila huérfana y conteo de capturas corregidos.
+- [x] Nueve pruebas de acceso, coordenadas y planes aprobadas; typecheck/compilación correctos, funciones desplegadas, permisos privilegiados sólo de servidor y sin nuevos avisos de seguridad. Marketplace público comprobado sin Taxi/Fletes ni errores.
+- [ ] Probar pago real, CURP/INE/e.firma y publicación desde una cuenta real: Supabase externo no permite sesión administrada; requiere prueba del usuario.
+
 # Políticas de tolerancia y tiempo extra del Reloj
 - [x] Configurar tolerancias globales de Entrada, Descanso, Regreso y Salida; cada turno podrá usar la política global o definir valores propios, conservando 15 minutos inicialmente y la regla de contar toda la diferencia al rebasarla.
 - [x] Sellar en servidor minutos extra de primer tramo y excedente por semana Hermosillo, con límite y factores configurables por empresa, referencia visible a los artículos 67/68 de la LFT, aviso de excedente y sin calcular pesos ni modificar historial.

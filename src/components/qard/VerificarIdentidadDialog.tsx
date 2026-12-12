@@ -18,6 +18,8 @@ type Props = {
   nivelActual?: number;
   nombreGuardado?: string | null;
   curpGuardada?: string | null;
+  /** Marketplace reutiliza la verificación documental sin mostrar límites ni activación financiera. */
+  proposito?: 'qard' | 'marketplace';
 };
 
 
@@ -55,7 +57,7 @@ async function invocar(fn: string, body: Record<string, unknown>) {
 }
 
 export default function VerificarIdentidadDialog({
-  open, onOpenChange, onVerificada, nivelActual = 0, nombreGuardado, curpGuardada,
+  open, onOpenChange, onVerificada, nivelActual = 0, nombreGuardado, curpGuardada, proposito = 'qard',
 }: Props) {
   const [paso, setPaso] = useState<"curp" | "datos" | "ine" | "procesando" | "revisar" | "nocoincide" | "listo">("curp");
   const [datosRecibidos, setDatosRecibidos] = useState<unknown>(null);
@@ -147,15 +149,16 @@ export default function VerificarIdentidadDialog({
       <DialogContent className="max-w-md max-h-[85vh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
-            <ShieldCheck className="h-5 w-5 text-primary" /> Validar mi identidad
+              <ShieldCheck className="h-5 w-5 text-primary" /> {proposito === 'marketplace' ? 'Identidad del proveedor' : 'Validar mi identidad'}
           </DialogTitle>
         </DialogHeader>
 
         {paso === "curp" && (
           <div className="space-y-3">
             <p className="text-sm text-muted-foreground">
-              Escribe tu CURP. La revisamos con el registro oficial (RENAPO) para dejar tu cuenta
-              verificada Nivel 1 con un límite de 1,000 UDIS al mes.
+              {proposito === 'marketplace'
+                ? 'Escribe tu CURP. La revisamos con RENAPO para confirmar los datos del proveedor; esto no activa saldo ni límites financieros.'
+                : 'Escribe tu CURP. La revisamos con el registro oficial (RENAPO) para dejar tu cuenta verificada Nivel 1 con un límite de 1,000 UDIS al mes.'}
             </p>
             <div>
               <Label className="text-xs">CURP (18 caracteres)</Label>
@@ -187,11 +190,13 @@ export default function VerificarIdentidadDialog({
                 <div><span className="text-muted-foreground">Nacimiento: </span>{persona.fechaNacimiento}</div>
               )}
               <div><span className="text-muted-foreground">CURP: </span><span className="font-mono">{persona.curp}</span></div>
-              <div className="text-xs text-muted-foreground">Límite: 1,000 UDIS al mes</div>
+              {proposito === 'qard' && <div className="text-xs text-muted-foreground">Límite: 1,000 UDIS al mes</div>}
             </div>
             <VerificationData data={datosCurp ?? persona} source="RENAPO · Verificamex" />
             <p className="text-sm">
-              ¿Quieres validar tu INE para subir tu límite a 3,000 UDIS al mes? Es gratis: la activación principal de $150 se cobra una sola vez.
+              {proposito === 'marketplace'
+                ? 'Ahora valida tu INE para cotejarla con la CURP confirmada. Después podrás continuar con tu e.firma.'
+                : '¿Quieres validar tu INE para subir tu límite a 3,000 UDIS al mes? Es gratis: la activación principal de $150 se cobra una sola vez.'}
             </p>
             <div className="grid grid-cols-2 gap-2">
               <Button variant="outline" onClick={() => onOpenChange(false)}>Ahora no</Button>
@@ -315,9 +320,9 @@ export default function VerificarIdentidadDialog({
         {paso === "listo" && (
           <div className="space-y-3 text-center">
             <BadgeCheck className="h-12 w-12 mx-auto text-emerald-500" />
-            <div className="font-semibold">Cuenta Verificada Nivel {nivel}</div>
+            <div className="font-semibold">{proposito === 'marketplace' ? 'CURP e INE confirmadas' : `Cuenta Verificada Nivel ${nivel}`}</div>
             <p className="text-sm text-muted-foreground">
-              Tu límite mensual ahora es de 3,000 UDIS.
+              {proposito === 'marketplace' ? 'Ya puedes continuar con el cotejo de tu e.firma para Marketplace.' : 'Tu límite mensual ahora es de 3,000 UDIS.'}
             </p>
             <Button className="w-full" onClick={() => onOpenChange(false)}>Listo</Button>
           </div>

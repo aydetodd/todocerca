@@ -1,17 +1,19 @@
-import React, { useState, useEffect } from 'react';
-import { useToast } from '@/hooks/use-toast';
+import { useCallback, useEffect, useState } from 'react';
+import { BadgeCheck, Loader2, MapPin, Plus, Trash2 } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
+import { useToast } from '@/hooks/use-toast';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { Label } from '@/components/ui/label';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
-import { Plus, Trash2, Upload, ArrowLeft, ArrowRight } from 'lucide-react';
 import { PhoneInput } from '@/components/ui/phone-input';
+import { AppLoading } from '@/components/AppLoading';
+import VerificarIdentidadDialog from '@/components/qard/VerificarIdentidadDialog';
+import EfirmaRegistration from '@/components/qard/EfirmaRegistration';
+import { locateMarketplaceBusiness } from '@/lib/marketplaceLocation';
 import { trackProviderRegistration, trackConversion } from '@/lib/analytics';
-import CoinChallenge from '@/components/CoinChallenge';
 
 interface Product {
   id: string;
@@ -23,746 +25,350 @@ interface Product {
   keywords: string;
 }
 
-interface Category {
-  id: string;
-  name: string;
-  description: string;
-}
+interface Category { id: string; name: string }
+type PlanType = 'basico' | 'plan100' | 'plan500';
+type Step = 'subscription' | 'identity' | 'form';
 
 interface ProviderRegistrationProps {
-  onComplete: () => void;
-  userData: {
-    email: string;
-    nombre: string;
-    telefono: string;
-    codigoPostal?: string;
-  };
+  onComplete: (proveedorId?: string) => void;
+  userData: { email: string; nombre: string; telefono: string; codigoPostal?: string };
 }
 
-// Plan types and pricing
-type PlanType = 'basico' | 'plan100' | 'plan500';
-
-interface PlanInfo {
-  id: PlanType;
-  name: string;
-  price: number;
-  maxProducts: number;
-  priceId: string;
-  description: string;
-}
-
-const SUBSCRIPTION_PLANS: PlanInfo[] = [
-  {
-    id: 'basico',
-    name: 'Plan Básico',
-    price: 200,
-    maxProducts: 10,
-    priceId: 'price_1SDaOLGyH05pxWZzSeqEjiE1',
-    description: 'Ideal para negocios pequeños (hasta 10 productos)'
-  },
-  {
-    id: 'plan100',
-    name: 'Plan 100',
-    price: 300,
-    maxProducts: 100,
-    priceId: 'price_1SoDm6GyH05pxWZzEbLT9Ag8',
-    description: 'Para negocios medianos (hasta 100 productos)'
-  },
-  {
-    id: 'plan500',
-    name: 'Plan 500',
-    price: 400,
-    maxProducts: 500,
-    priceId: 'price_1SoDmZGyH05pxWZzIRwoID4Q',
-    description: 'Para negocios grandes (hasta 500 productos)'
-  }
+const PLANS = [
+  { id: 'basico' as const, name: 'Plan Básico', price: 200, maxProducts: 10, priceId: 'price_1SDaOLGyH05pxWZzSeqEjiE1' },
+  { id: 'plan100' as const, name: 'Plan 100', price: 300, maxProducts: 100, priceId: 'price_1SoDm6GyH05pxWZzEbLT9Ag8' },
+  { id: 'plan500' as const, name: 'Plan 500', price: 400, maxProducts: 500, priceId: 'price_1SoDmZGyH05pxWZzIRwoID4Q' },
 ];
 
-// Taxi/Ruta categories get special treatment - max 2 products, $200
-const TAXI_RUTA_MAX_PRODUCTS = 2;
+const EMPTY_PRODUCT = (): Product => ({
+  id: `${Date.now()}-${Math.random()}`,
+  nombre: '', descripcion: '', precio: 0, unit: 'pz', category_id: '', keywords: '',
+});
 
 export default function ProviderRegistration({ onComplete, userData }: ProviderRegistrationProps) {
-  const [coinVerified, setCoinVerified] = useState(false);
-  const [loading, setLoading] = useState(false);
-  const [categories, setCategories] = useState<Category[]>([]);
-  const [couponCode, setCouponCode] = useState('');
-  const [apodo, setApodo] = useState('');
-  const [providerType, setProviderType] = useState<'taxi' | 'ruta' | 'normal'>('normal');
-  const [routeName, setRouteName] = useState('');
-  const [selectedPlan, setSelectedPlan] = useState<PlanType>('basico');
   const { toast } = useToast();
-
-  // Check if this is a taxi/ruta provider
-  const isTaxiRuta = providerType === 'taxi' || providerType === 'ruta';
-
-  // Get current plan info
-  const currentPlan = SUBSCRIPTION_PLANS.find(p => p.id === selectedPlan) || SUBSCRIPTION_PLANS[0];
-  
-  // Max products depends on type
-  const maxProducts = isTaxiRuta ? TAXI_RUTA_MAX_PRODUCTS : currentPlan.maxProducts;
-  
-  // Price for taxi/ruta is always $200
-  const currentPrice = isTaxiRuta ? 200 : currentPlan.price;
-  
-  // Price ID for taxi/ruta is always the basic plan
-  const currentPriceId = isTaxiRuta ? 'price_1SDaOLGyH05pxWZzSeqEjiE1' : currentPlan.priceId;
-
-  // Provider data - simplified
+  const [step, setStep] = useState<Step>('subscription');
+  const [initialLoading, setInitialLoading] = useState(true);
+  const [loading, setLoading] = useState(false);
+  const [locating, setLocating] = useState(false);
+  const [selectedPlan, setSelectedPlan] = useState<PlanType>('basico');
+  const [couponCode, setCouponCode] = useState('');
+  const [subscription, setSubscription] = useState<{ plan_type: PlanType; max_products: number; amount: number; subscription_end: string } | null>(null);
+  const [identityLevel, setIdentityLevel] = useState(0);
+  const [identityName, setIdentityName] = useState<string | null>(null);
+  const [curpConfirmed, setCurpConfirmed] = useState(false);
+  const [ineConfirmed, setIneConfirmed] = useState(false);
+  const [efirma, setEfirma] = useState<{ efirma_rfc: string; efirma_nombre: string; razon_social: string | null } | null>(null);
+  const [identityDialogOpen, setIdentityDialogOpen] = useState(false);
+  const [showEfirmaForm, setShowEfirmaForm] = useState(false);
+  const [categories, setCategories] = useState<Category[]>([]);
+  const [apodo, setApodo] = useState(userData.nombre);
   const [providerData, setProviderData] = useState({
-    nombre: '',  // Nombre del negocio (opcional)
-    telefono: userData.telefono,
-    business_address: '',  // Dirección (opcional)
-    description: '',       // Descripción (opcional)
-    latitude: null as number | null,
-    longitude: null as number | null,
+    nombre: '', telefono: userData.telefono, business_address: '', description: '',
+    latitude: null as number | null, longitude: null as number | null,
   });
+  const [locatedName, setLocatedName] = useState('');
+  const [products, setProducts] = useState<Product[]>([EMPTY_PRODUCT()]);
 
-  // Products data
-  const [products, setProducts] = useState<Product[]>([{
-    id: '1',
-    nombre: '',
-    descripcion: '',
-    precio: 0,
-    unit: 'kg',
-    category_id: '',
-    keywords: '',
-  }]);
+  const currentPlan = PLANS.find((plan) => plan.id === selectedPlan) ?? PLANS[0];
+  const maxProducts = subscription?.max_products ?? currentPlan.maxProducts;
+  const identityReady = identityLevel >= 2 && curpConfirmed && ineConfirmed;
+
+  const loadCategories = useCallback(async () => {
+    const { data, error } = await supabase.from('product_categories').select('id,name').order('name');
+    if (error) throw error;
+    setCategories((data ?? []).filter((category) => !['Rutas de Transporte', 'Taxi', 'Cosas gratis', 'Cosas Extraviadas'].includes(category.name)));
+  }, []);
+
+  const loadStatus = useCallback(async () => {
+    const { data, error } = await supabase.functions.invoke('marketplace-registration', { body: { action: 'estado' } });
+    if (error || data?.error) throw new Error(data?.error ?? error?.message ?? 'No se pudo comprobar la suscripción.');
+    if (!data?.subscribed || !data.subscription) {
+      setSubscription(null);
+      setStep('subscription');
+      return;
+    }
+    const confirmed = data.subscription;
+    setSubscription(confirmed);
+    setSelectedPlan(confirmed.plan_type);
+    setIdentityLevel(Number(data.identity_level ?? 0));
+    setIdentityName(data.identity_name ?? null);
+    setCurpConfirmed(data.curp_confirmed === true);
+    setIneConfirmed(data.ine_confirmed === true);
+    setEfirma(data.efirma ?? null);
+    setShowEfirmaForm(!data.efirma);
+    setStep((current) => current === 'form' ? 'form' : 'identity');
+    await loadCategories();
+  }, [loadCategories]);
 
   useEffect(() => {
-    if (!coinVerified) return;
-    fetchCategories();
-    getCurrentLocation();
-  }, [coinVerified]);
+    void loadStatus()
+      .catch((error: Error) => toast({ title: 'No se pudo abrir el registro', description: error.message, variant: 'destructive' }))
+      .finally(() => setInitialLoading(false));
+  }, [loadStatus, toast]);
 
-  const getCurrentLocation = () => {
-    // NO obtener ubicación GPS automáticamente
-    // La ubicación debe derivarse de la dirección del negocio ingresada
-    console.log('📍 Ubicación del negocio debe ingresarse como dirección');
-  };
-
-  const fetchCategories = async () => {
-    try {
-      const { data, error } = await supabase
-        .from('product_categories')
-        .select('*')
-        .order('name');
-
-      if (error) throw error;
-      setCategories(data || []);
-    } catch (error) {
-      console.error('Error fetching categories:', error);
-      toast({
-        title: "Error",
-        description: "No se pudieron cargar las categorías",
-        variant: "destructive",
-      });
-    }
-  };
-
-  const addProduct = () => {
-    if (products.length >= maxProducts) {
-      toast({
-        title: "Límite alcanzado",
-        description: isTaxiRuta 
-          ? `Taxi y Rutas permite máximo ${TAXI_RUTA_MAX_PRODUCTS} productos`
-          : `Tu plan permite máximo ${maxProducts} productos. Selecciona un plan superior para más.`,
-        variant: "destructive",
-      });
-      return;
-    }
-
-    const newProduct: Product = {
-      id: Date.now().toString(),
-      nombre: '',
-      descripcion: '',
-      precio: 0,
-      unit: 'kg',
-      category_id: '',
-      keywords: '',
-    };
-    setProducts([...products, newProduct]);
-  };
-
-  const removeProduct = (id: string) => {
-    if (products.length <= 1) {
-      toast({
-        title: "Error",
-        description: "Debes tener al menos un producto",
-        variant: "destructive",
-      });
-      return;
-    }
-    setProducts(products.filter(p => p.id !== id));
-  };
-
-  const updateProduct = (id: string, field: keyof Product, value: any) => {
-    setProducts(products.map(p => 
-      p.id === id ? { ...p, [field]: value } : p
-    ));
-  };
-
-  const validateForm = () => {
-    // Solo apodo y teléfono son obligatorios
-    if (!apodo || !providerData.telefono) {
-      return false;
-    }
-    // Validar productos
-    return products.every(p => 
-      p.nombre && p.descripcion && p.precio > 0 && p.category_id
-    );
-  };
-
-  const handleSubmit = async () => {
-    if (!coinVerified) return;
-    console.log('🚀 Starting handleSubmit...');
-    trackProviderRegistration('started');
-    
-    if (!validateForm()) {
-      console.log('❌ Validation failed');
-      toast({
-        title: "Error",
-        description: "Por favor completa los campos obligatorios (apodo, teléfono) y la información de los productos",
-        variant: "destructive",
-      });
-      return;
-    }
-
+  const startPayment = async () => {
     setLoading(true);
+    trackProviderRegistration('started');
     try {
-      // 1. Get current user
-      console.log('👤 Getting current user...');
-      const { data: { user: currentUser }, error: userError } = await supabase.auth.getUser();
-      console.log('👤 Current user result:', { user: currentUser, error: userError });
-      
-      if (userError) {
-        console.error('❌ User fetch error:', userError);
-        throw new Error(`Error al obtener usuario: ${userError.message}`);
-      }
-      
-      if (!currentUser) {
-        console.error('❌ No current user found');
-        throw new Error('Usuario no autenticado. Por favor inicia sesión nuevamente.');
-      }
-
-      // 2. Actualizar perfil con apodo, tipo de proveedor, ruta y cambiar rol a proveedor
-      console.log('👤 Updating profile with apodo, provider_type and changing role to proveedor...');
-      const { error: profileUpdateError } = await supabase
-        .from('profiles')
-        .update({ 
-          apodo,
-          role: 'proveedor',
-          provider_type: isTaxiRuta ? providerType as 'taxi' | 'ruta' : null,
-          route_name: providerType === 'ruta' ? routeName : null
-        })
-        .eq('user_id', currentUser.id);
-      
-      if (profileUpdateError) {
-        console.error('⚠️ Profile update error:', profileUpdateError);
-        throw new Error(`Error al actualizar perfil: ${profileUpdateError.message}`);
-      }
-
-      // 3. Create provider record - Check if exists first
-      console.log('🏢 Checking if provider record already exists...');
-      const { data: existingProvider, error: checkError } = await supabase
-        .from('proveedores')
-        .select('id')
-        .eq('user_id', currentUser.id)
-        .maybeSingle();
-      
-      console.log('🏢 Existing provider check:', { data: existingProvider, error: checkError });
-      
-      let providerRecord;
-      
-      if (existingProvider) {
-        console.log('🏢 Provider record already exists, updating...');
-        const providerDataWithUserId = {
-          nombre: providerData.nombre || apodo,
-          telefono: providerData.telefono,
-          business_address: providerData.business_address,
-          description: providerData.description,
-          latitude: providerData.latitude,
-          longitude: providerData.longitude,
-        };
-        
-        const { data: updatedProvider, error: updateError } = await supabase
-          .from('proveedores')
-          .update(providerDataWithUserId)
-          .eq('user_id', currentUser.id)
-          .select()
-          .single();
-        
-        if (updateError) {
-          console.error('❌ Provider update error:', updateError);
-          throw new Error(`Error al actualizar proveedor: ${updateError.message}`);
-        }
-        
-        providerRecord = updatedProvider;
-        console.log('✅ Provider updated successfully:', providerRecord);
-      } else {
-        console.log('🏢 Creating new provider record...');
-        const providerDataWithUserId = {
-          nombre: providerData.nombre || apodo,
-          telefono: providerData.telefono,
-          business_address: providerData.business_address,
-          description: providerData.description,
-          latitude: providerData.latitude,
-          longitude: providerData.longitude,
-          user_id: currentUser.id
-        };
-        console.log('🏢 Provider data with user ID:', JSON.stringify(providerDataWithUserId, null, 2));
-
-        const { data: newProvider, error: providerError } = await supabase
-          .from('proveedores')
-          .insert(providerDataWithUserId)
-          .select()
-          .single();
-
-        console.log('🏢 Provider insert result:', { data: newProvider, error: providerError });
-
-        if (providerError) {
-          console.error('❌ Provider insert error details:', {
-            message: providerError.message,
-            details: providerError.details,
-            hint: providerError.hint,
-            code: providerError.code
-          });
-          throw new Error(`Error al crear proveedor: ${providerError.message}`);
-        }
-
-        providerRecord = newProvider;
-        console.log('✅ Provider created successfully:', providerRecord);
-      }
-
-      if (!providerRecord) {
-        console.error('❌ No provider record returned');
-        throw new Error('No se pudo crear el registro de proveedor');
-      }
-
-      // 4. Create products
-      console.log('🛍️ Creating products...');
-      for (let i = 0; i < products.length; i++) {
-        const product = products[i];
-        console.log(`📦 Processing product ${i + 1}/${products.length}:`, product);
-        
-        const productData = {
-          nombre: product.nombre,
-          descripcion: product.descripcion,
-          precio: product.precio,
-          unit: product.unit,
-          category_id: product.category_id,
-          keywords: product.keywords,
-          proveedor_id: providerRecord.id,
-          stock: 0,
-          is_available: true,
-        };
-        console.log('📦 Product data to insert:', productData);
-
-        const { data: productRecord, error: productError } = await supabase
-          .from('productos')
-          .insert(productData)
-          .select()
-          .single();
-
-        if (productError) {
-          console.error('❌ Product error:', productError);
-          throw productError;
-        }
-
-        console.log('✅ Product created:', productRecord);
-      }
-
-      console.log('🎉 All products processed successfully');
-      
-      // 5. Refresh session to update JWT token with new role
-      console.log('🔄 Refreshing session to update token...');
-      const { data: refreshData, error: refreshError } = await supabase.auth.refreshSession();
-      if (refreshError) {
-        console.error('⚠️ Session refresh error:', refreshError);
-      } else {
-        console.log('✅ Session refreshed successfully');
-      }
-      
-      // Redirect to payment
-      console.log('💳 Calling create-checkout edge function...');
-      const checkoutBody: { couponCode?: string; priceId: string; planType: string } = {
-        priceId: currentPriceId,
-        planType: isTaxiRuta ? 'taxi_ruta' : selectedPlan
-      };
-      if (couponCode) {
-        checkoutBody.couponCode = couponCode;
-      }
-      console.log('💳 Checkout body:', checkoutBody);
-      
-      const { data: checkoutData, error: checkoutError } = await supabase.functions.invoke('create-checkout', {
-        body: checkoutBody
+      const { data, error } = await supabase.functions.invoke('create-checkout', {
+        body: { priceId: currentPlan.priceId, planType: currentPlan.id, couponCode: couponCode.trim() || undefined },
       });
-      
-      console.log('💳 Checkout response:', { data: checkoutData, error: checkoutError });
-      
-      if (checkoutError) {
-        console.error('❌ Checkout error details:', JSON.stringify(checkoutError, null, 2));
-        throw new Error(`Error al crear sesión de pago: ${JSON.stringify(checkoutError)}`);
-      }
-
-      if (checkoutData?.url) {
-        // Get first product category for tracking
-        const firstCategory = products[0]?.category_id;
-        trackProviderRegistration('completed', firstCategory);
-        trackConversion('provider_upgrade', 400);
-        
-        toast({
-          title: "¡Registro exitoso!",
-          description: `Se registraron ${products.length} productos. Redirigiendo al pago...`,
-        });
-        
-        // Open Stripe checkout in new tab
-        window.open(checkoutData.url, '_blank');
-        
-        // Call onComplete to update UI
-        onComplete();
-      } else {
-        throw new Error('No se pudo obtener la URL de pago');
-      }
-    } catch (error: any) {
-      console.error('💥 Registration error:', error);
-      console.error('💥 Error stack:', error.stack);
-      const errorMessage = error.message || 'Error desconocido';
-      const errorDetails = JSON.stringify(error, null, 2);
-      console.error('💥 Full error object:', errorDetails);
-      
-      toast({
-        title: "Error en el registro",
-        description: errorMessage,
-        variant: "destructive",
-      });
-    } finally {
-      console.log('🏁 Setting loading to false');
+      if (error || data?.error || !data?.url) throw new Error(data?.error ?? error?.message ?? 'No se pudo abrir el pago.');
+      window.location.href = data.url;
+    } catch (error) {
+      toast({ title: 'No se pudo abrir el pago', description: error instanceof Error ? error.message : 'Inténtalo de nuevo.', variant: 'destructive' });
       setLoading(false);
     }
   };
 
-  const renderProviderInfo = () => (
-    <div className="space-y-4">
-      {/* Tipo de proveedor */}
-      <div>
-        <Label>Tipo de Servicio *</Label>
-        <Select
-          value={providerType}
-          onValueChange={(value: 'taxi' | 'ruta' | 'normal') => {
-            setProviderType(value);
-            // Reset products if switching to taxi/ruta (limit to 2)
-            if ((value === 'taxi' || value === 'ruta') && products.length > TAXI_RUTA_MAX_PRODUCTS) {
-              setProducts(products.slice(0, TAXI_RUTA_MAX_PRODUCTS));
-            }
-          }}
-        >
-          <SelectTrigger>
-            <SelectValue placeholder="Selecciona tipo de servicio" />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value="normal">🏪 Negocio / Tienda / Servicios</SelectItem>
-            <SelectItem value="taxi">🚕 Taxi</SelectItem>
-            <SelectItem value="ruta">🚌 Ruta de Transporte Público</SelectItem>
-          </SelectContent>
-        </Select>
-      </div>
+  const refreshAfterVerification = async () => {
+    await loadStatus();
+    toast({ title: 'Documento confirmado', description: 'Tu avance quedó guardado.' });
+  };
 
-      {/* Selector de plan (solo para negocios normales) */}
-      {!isTaxiRuta && (
-        <div className="space-y-3">
-          <Label>Plan de Suscripción *</Label>
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
-            {SUBSCRIPTION_PLANS.map((plan) => (
-              <Card 
-                key={plan.id}
-                className={`p-4 cursor-pointer transition-all ${
-                  selectedPlan === plan.id 
-                    ? 'border-primary ring-2 ring-primary bg-primary/5' 
-                    : 'hover:border-primary/50'
-                }`}
-                onClick={() => {
-                  setSelectedPlan(plan.id);
-                  // Trim products if exceeding new plan limit
-                  if (products.length > plan.maxProducts) {
-                    setProducts(products.slice(0, plan.maxProducts));
-                  }
-                }}
-              >
-                <div className="text-center space-y-2">
-                  <h4 className="font-semibold">{plan.name}</h4>
-                  <div className="text-2xl font-bold text-primary">${plan.price} MXN</div>
-                  <p className="text-xs text-muted-foreground">/año</p>
-                  <Badge variant="secondary">{plan.maxProducts} productos</Badge>
-                  <p className="text-xs text-muted-foreground">{plan.description}</p>
-                </div>
-              </Card>
-            ))}
-          </div>
-        </div>
-      )}
+  const locateAddress = async () => {
+    setLocating(true);
+    try {
+      const location = await locateMarketplaceBusiness(providerData.business_address);
+      setProviderData((current) => ({ ...current, latitude: location.latitude, longitude: location.longitude }));
+      setLocatedName(location.displayName);
+      toast({ title: 'Dirección localizada', description: 'Revisa que sea la ubicación correcta de tu negocio.' });
+    } catch (error) {
+      toast({ title: 'No pudimos localizar la dirección', description: error instanceof Error ? error.message : 'Inténtalo de nuevo.', variant: 'destructive' });
+    } finally {
+      setLocating(false);
+    }
+  };
 
-      {/* Info especial para taxi/ruta */}
-      {isTaxiRuta && (
-        <Card className="p-4 bg-blue-50 dark:bg-blue-950 border-blue-200 dark:border-blue-800">
-          <div className="text-center space-y-2">
-            <h4 className="font-semibold">Plan Taxi / Transporte</h4>
-            <div className="text-2xl font-bold text-primary">$200 MXN</div>
-            <p className="text-xs text-muted-foreground">/año</p>
-            <Badge variant="secondary">Máximo 2 servicios</Badge>
-            <p className="text-xs text-muted-foreground">Ideal para taxistas y rutas de transporte</p>
-          </div>
-        </Card>
-      )}
-      
-      {/* Nombre de ruta (solo para transporte público) */}
-      {providerType === 'ruta' && (
-        <div>
-          <Label htmlFor="routeName">Nombre de la Ruta *</Label>
-          <Input
-            id="routeName"
-            value={routeName}
-            onChange={(e) => setRouteName(e.target.value)}
-            placeholder="Ej: Ruta 1, Línea Centro-Norte"
-            required
-          />
-        </div>
-      )}
-      
-      <div>
-        <Label htmlFor="apodo">Alias / Nombre de Usuario *</Label>
-        <Input
-          id="apodo"
-          value={apodo}
-          onChange={(e) => setApodo(e.target.value)}
-          required
-        />
-      </div>
-      <div>
-        <Label htmlFor="nombre">Nombre del Negocio (opcional)</Label>
-        <Input
-          id="nombre"
-          value={providerData.nombre}
-          onChange={(e) => setProviderData({...providerData, nombre: e.target.value})}
-        />
-      </div>
-      <PhoneInput
-        id="telefono"
-        value={providerData.telefono}
-        onChange={(value) => setProviderData({...providerData, telefono: value})}
-        label="Teléfono *"
-        required
-      />
-      <div>
-        <Label htmlFor="business_address">Dirección del Negocio (opcional)</Label>
-        <Textarea
-          id="business_address"
-          value={providerData.business_address}
-          onChange={(e) => setProviderData({...providerData, business_address: e.target.value})}
-          rows={2}
-        />
-      </div>
-      <div>
-        <Label htmlFor="description">Descripción del Negocio (opcional)</Label>
-        <Textarea
-          id="description"
-          value={providerData.description}
-          onChange={(e) => setProviderData({...providerData, description: e.target.value})}
-          rows={2}
-        />
-      </div>
-      <div className="space-y-2">
-        <p className="text-xs text-muted-foreground">
-          💡 Tu ubicación en el mapa se mostrará según la dirección del negocio que ingreses
-        </p>
-        <p className="text-xs text-muted-foreground">
-          📍 Si vendes productos móviles (vendedor ambulante), marca la casilla correspondiente al registrar cada producto
-        </p>
-      </div>
-    </div>
+  const useDeviceLocation = () => {
+    if (!navigator.geolocation) {
+      toast({ title: 'Ubicación no disponible', description: 'Busca tu dirección escrita en lugar de usar el dispositivo.', variant: 'destructive' });
+      return;
+    }
+    setLocating(true);
+    navigator.geolocation.getCurrentPosition(
+      ({ coords }) => {
+        setProviderData((current) => ({ ...current, latitude: coords.latitude, longitude: coords.longitude }));
+        setLocatedName('Ubicación actual del dispositivo');
+        setLocating(false);
+      },
+      () => {
+        setLocating(false);
+        toast({ title: 'No pudimos obtener tu ubicación', description: 'Permite el acceso o localiza la dirección escrita.', variant: 'destructive' });
+      },
+      { enableHighAccuracy: true, timeout: 12000, maximumAge: 0 },
+    );
+  };
+
+  const updateProduct = (id: string, field: keyof Product, value: string | number) => {
+    setProducts((current) => current.map((product) => product.id === id ? { ...product, [field]: value } : product));
+  };
+
+  const validForm = Boolean(
+    apodo.trim().length >= 2 && providerData.nombre.trim().length >= 2 && providerData.telefono &&
+    providerData.business_address.trim().length >= 5 && providerData.latitude && providerData.longitude &&
+    products.length > 0 && products.length <= maxProducts && products.every((product) =>
+      product.nombre.trim().length >= 2 && product.descripcion.trim().length >= 2 && product.precio > 0 && product.category_id,
+    )
   );
 
-  const renderProducts = () => (
-    <div className="space-y-6">
-      <div className="flex justify-between items-center">
-        <h3 className="text-lg font-medium">
-          {isTaxiRuta ? 'Servicios' : 'Productos'} ({products.length}/{maxProducts})
-        </h3>
-        <Button onClick={addProduct} disabled={products.length >= maxProducts}>
-          <Plus className="w-4 h-4 mr-2" />
-          Agregar {isTaxiRuta ? 'Servicio' : 'Producto'}
-        </Button>
-      </div>
+  const submitRegistration = async () => {
+    if (!validForm || !subscription) return;
+    setLoading(true);
+    try {
+      const { data, error } = await supabase.functions.invoke('marketplace-registration', {
+        body: {
+          action: 'registrar_proveedor',
+          apodo: apodo.trim(), nombre: providerData.nombre.trim(), telefono: providerData.telefono,
+          direccion: providerData.business_address.trim(), descripcion: providerData.description.trim(),
+          latitud: providerData.latitude, longitud: providerData.longitude,
+          productos: products.map(({ nombre, descripcion, precio, unit, category_id, keywords }) => ({
+            nombre: nombre.trim(), descripcion: descripcion.trim(), precio, unit, category_id, keywords: keywords.trim(),
+          })),
+        },
+      });
+      if (error || data?.error || !data?.proveedor_id) throw new Error(data?.error ?? error?.message ?? 'No se pudo publicar la vitrina.');
+      await supabase.auth.refreshSession();
+      trackProviderRegistration('completed', products[0]?.category_id);
+      trackConversion('provider_upgrade', subscription.amount);
+      toast({ title: 'Vitrina publicada', description: 'Tu negocio y tus productos ya están registrados en el mapa.' });
+      onComplete(data.proveedor_id);
+    } catch (error) {
+      toast({ title: 'No se pudo publicar la vitrina', description: error instanceof Error ? error.message : 'Inténtalo de nuevo.', variant: 'destructive' });
+    } finally {
+      setLoading(false);
+    }
+  };
 
-      <div className="space-y-6 max-h-96 overflow-y-auto">
-        {products.map((product, index) => (
-          <Card key={product.id} className="p-4">
-            <div className="flex justify-between items-start mb-4">
-              <Badge variant="outline">Producto {index + 1}</Badge>
-              {products.length > 1 && (
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={() => removeProduct(product.id)}
-                >
-                  <Trash2 className="w-4 h-4" />
-                </Button>
-              )}
-            </div>
+  if (initialLoading) return <AppLoading />;
 
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <div>
-                <Label>Nombre del Producto *</Label>
-                <Input
-                  value={product.nombre}
-                  onChange={(e) => updateProduct(product.id, 'nombre', e.target.value)}
-                  placeholder="Ej: Tomate rojo"
-                />
-              </div>
-
-              <div>
-                <Label>Categoría *</Label>
-                <Select
-                  value={product.category_id}
-                  onValueChange={(value) => updateProduct(product.id, 'category_id', value)}
-                >
-                  <SelectTrigger>
-                    <SelectValue placeholder="Selecciona categoría" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {categories.map((category) => (
-                      <SelectItem key={category.id} value={category.id}>
-                        {category.name}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
-
-              <div>
-                <Label>Precio *</Label>
-                <div className="flex gap-2">
-                  <Input
-                    type="number"
-                    value={product.precio}
-                    onChange={(e) => updateProduct(product.id, 'precio', parseFloat(e.target.value) || 0)}
-                    placeholder="0.00"
-                    min="0"
-                    step="0.01"
-                  />
-                  <Select
-                    value={product.unit}
-                    onValueChange={(value) => updateProduct(product.id, 'unit', value)}
-                  >
-                    <SelectTrigger className="w-20">
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="kg">kg</SelectItem>
-                      <SelectItem value="g">g</SelectItem>
-                      <SelectItem value="l">l</SelectItem>
-                      <SelectItem value="ml">ml</SelectItem>
-                      <SelectItem value="pz">pz</SelectItem>
-                      <SelectItem value="caja">caja</SelectItem>
-                    </SelectContent>
-                  </Select>
-                </div>
-              </div>
-
-              <div className="md:col-span-2">
-                <Label>Descripción *</Label>
-                <Textarea
-                  value={product.descripcion}
-                  onChange={(e) => updateProduct(product.id, 'descripcion', e.target.value)}
-                  placeholder="Describe tu producto..."
-                  rows={2}
-                />
-              </div>
-
-              <div className="md:col-span-2">
-                <Label>Palabras clave (opcional)</Label>
-                <Input
-                  value={product.keywords}
-                  onChange={(e) => updateProduct(product.id, 'keywords', e.target.value)}
-                  placeholder="Ej: fresco, orgánico, temporada"
-                />
-              </div>
-            </div>
-          </Card>
-        ))}
-      </div>
-
-      <Card className="p-4 mt-6 bg-muted/30">
-        <div className="space-y-2">
-          <Label htmlFor="coupon">Clave del Punto de Venta (Opcional)</Label>
-          <Input
-            id="coupon"
-            value={couponCode}
-            onChange={(e) => setCouponCode(e.target.value.trim())}
-            placeholder="Ingresa la clave del punto de venta"
-          />
-          <p className="text-sm text-muted-foreground">
-            Si pagas en efectivo en un punto de venta, ingresa la clave que te proporcionen
-          </p>
-        </div>
-      </Card>
-    </div>
-  );
-
-  if (!coinVerified) {
+  if (step === 'subscription') {
     return (
-      <div className="max-w-md mx-auto p-6 pb-40 space-y-6">
-        <h1 className="text-xl font-semibold">Registrar como Proveedor</h1>
-        <CoinChallenge onVerified={() => setCoinVerified(true)} />
-      </div>
+      <main className="container mx-auto max-w-5xl px-4 py-6">
+        <Card>
+          <CardHeader>
+            <CardTitle>1. Activa tu suscripción</CardTitle>
+            <CardDescription>Primero paga el plan. Después podrás validar CURP, INE y e.firma para publicar tu vitrina.</CardDescription>
+          </CardHeader>
+          <CardContent className="space-y-6">
+            <div className="grid gap-3 md:grid-cols-3">
+              {PLANS.map((plan) => (
+                <button
+                  key={plan.id}
+                  type="button"
+                  onClick={() => setSelectedPlan(plan.id)}
+                  className={`rounded-lg border p-4 text-left transition-colors ${selectedPlan === plan.id ? 'border-primary bg-primary/5 ring-2 ring-primary' : 'border-border hover:border-primary/60'}`}
+                  aria-pressed={selectedPlan === plan.id}
+                >
+                  <span className="block font-semibold">{plan.name}</span>
+                  <span className="mt-2 block text-2xl font-bold text-primary">${plan.price} MXN</span>
+                  <span className="text-xs text-muted-foreground">al año · hasta {plan.maxProducts} productos</span>
+                </button>
+              ))}
+            </div>
+            <div>
+              <Label htmlFor="provider-coupon">Clave del Punto de Venta o cupón (opcional)</Label>
+              <Input id="provider-coupon" value={couponCode} onChange={(event) => setCouponCode(event.target.value.trim())} />
+            </div>
+            <p className="text-sm text-muted-foreground">El pago se realiza en Stripe. Al volver, comprobaremos la suscripción directamente con Stripe antes de continuar.</p>
+            <Button className="min-h-12 w-full" disabled={loading} onClick={startPayment}>
+              {loading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
+              {loading ? 'Abriendo pago…' : `Pagar ${currentPlan.name} y continuar`}
+            </Button>
+            <Button variant="outline" className="w-full" disabled={loading} onClick={async () => {
+              setLoading(true);
+              try { await loadStatus(); } catch (error) {
+                toast({ title: 'Aún no confirmamos el pago', description: error instanceof Error ? error.message : 'Espera un momento e inténtalo otra vez.', variant: 'destructive' });
+              } finally { setLoading(false); }
+            }}>Ya pagué, comprobar suscripción</Button>
+          </CardContent>
+        </Card>
+      </main>
+    );
+  }
+
+  if (step === 'identity') {
+    return (
+      <main className="container mx-auto max-w-2xl px-4 py-6 pb-40">
+        <div className="space-y-6">
+          <Card>
+            <CardHeader>
+              <CardTitle>2. Confirma la identidad del proveedor</CardTitle>
+              <CardDescription>Suscripción {subscription?.plan_type} confirmada. Ahora valida tus documentos; esto no activa saldo, tarjetas ni cobros QaRd.</CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-5">
+              <div className="rounded-lg border border-border p-4 space-y-3">
+                <div className="flex items-center justify-between gap-3">
+                  <h3 className="font-semibold">CURP e INE</h3>
+                  {identityReady ? <Badge variant="secondary"><BadgeCheck className="mr-1 h-3 w-3" /> Confirmadas</Badge> : <Badge variant="outline">Pendiente</Badge>}
+                </div>
+                {identityName && <p className="text-sm text-muted-foreground">Titular: {identityName}</p>}
+                {!identityReady && <Button className="w-full" onClick={() => setIdentityDialogOpen(true)}>Validar CURP e INE</Button>}
+              </div>
+
+              {efirma && !showEfirmaForm ? (
+                <div className="rounded-lg border border-border p-4 space-y-3">
+                  <div className="flex items-center justify-between gap-3">
+                    <h3 className="font-semibold">e.firma</h3>
+                    <Badge variant="secondary"><BadgeCheck className="mr-1 h-3 w-3" /> Cotejada</Badge>
+                  </div>
+                  <p className="text-sm">RFC {efirma.efirma_rfc}</p>
+                  <p className="text-sm text-muted-foreground">{efirma.razon_social ?? efirma.efirma_nombre}</p>
+                  <Button variant="outline" className="w-full" onClick={() => setShowEfirmaForm(true)}>Cotejar otra e.firma</Button>
+                </div>
+              ) : identityReady ? (
+                <EfirmaRegistration destino="marketplace" onVerified={refreshAfterVerification} />
+              ) : (
+                <p className="rounded-lg border border-border p-4 text-sm text-muted-foreground">Primero confirma tu CURP y tu INE para abrir el cotejo de e.firma.</p>
+              )}
+
+              <Button className="min-h-12 w-full" disabled={!identityReady || !efirma} onClick={() => setStep('form')}>Continuar con mi negocio y productos</Button>
+            </CardContent>
+          </Card>
+        </div>
+        <VerificarIdentidadDialog
+          open={identityDialogOpen}
+          onOpenChange={setIdentityDialogOpen}
+          onVerificada={refreshAfterVerification}
+          nivelActual={identityLevel}
+          nombreGuardado={identityName}
+          proposito="marketplace"
+        />
+      </main>
     );
   }
 
   return (
-    <div className="max-w-4xl mx-auto p-6 pb-40 space-y-6">
-      <Card>
-        <CardHeader>
-          <CardTitle>Registro de Proveedor</CardTitle>
-          <p className="text-sm text-muted-foreground">
-            Completa tu información y registra al menos un producto. <strong>Suscripción anual desde $200 MXN.</strong>
-          </p>
-        </CardHeader>
+    <main className="container mx-auto max-w-4xl px-4 py-6 pb-40">
+      <div className="space-y-6">
+        <Card>
+          <CardHeader>
+            <CardTitle>3. Crea tu vitrina digital</CardTitle>
+            <CardDescription>Plan {subscription?.plan_type}: hasta {maxProducts} productos. La dirección se usará para mostrar tu negocio en el mapa.</CardDescription>
+          </CardHeader>
+          <CardContent className="space-y-4">
+            <div><Label htmlFor="provider-alias">Alias / nombre de usuario *</Label><Input id="provider-alias" value={apodo} onChange={(event) => setApodo(event.target.value)} maxLength={100} /></div>
+            <div><Label htmlFor="provider-business">Nombre del negocio *</Label><Input id="provider-business" value={providerData.nombre} onChange={(event) => setProviderData({ ...providerData, nombre: event.target.value })} maxLength={180} /></div>
+            <PhoneInput id="provider-phone" value={providerData.telefono} onChange={(value) => setProviderData({ ...providerData, telefono: value })} label="Teléfono del negocio *" required />
+            <div>
+              <Label htmlFor="provider-address">Dirección completa del negocio *</Label>
+              <Textarea id="provider-address" value={providerData.business_address} rows={3} onChange={(event) => setProviderData({ ...providerData, business_address: event.target.value, latitude: null, longitude: null })} placeholder="Calle, número, colonia, municipio y estado" />
+            </div>
+            <div className="grid gap-2 sm:grid-cols-2">
+              <Button type="button" variant="outline" disabled={locating || providerData.business_address.trim().length < 5} onClick={locateAddress}>
+                {locating ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <MapPin className="mr-2 h-4 w-4" />} Localizar dirección
+              </Button>
+              <Button type="button" variant="outline" disabled={locating} onClick={useDeviceLocation}><MapPin className="mr-2 h-4 w-4" /> Usar ubicación del dispositivo</Button>
+            </div>
+            {locatedName && providerData.latitude && providerData.longitude && <p className="rounded-lg border border-primary/30 bg-primary/5 p-3 text-sm">Ubicación lista: {locatedName}</p>}
+            <div><Label htmlFor="provider-description">Descripción del negocio (opcional)</Label><Textarea id="provider-description" value={providerData.description} rows={3} onChange={(event) => setProviderData({ ...providerData, description: event.target.value })} /></div>
+          </CardContent>
+        </Card>
 
-        <CardContent className="space-y-8">
-          {/* Información del Proveedor */}
-          <div>
-            <h3 className="text-lg font-semibold mb-4">Información del Proveedor</h3>
-            {renderProviderInfo()}
+        <section className="space-y-4" aria-labelledby="provider-products-title">
+          <div className="flex items-center justify-between gap-3">
+            <h2 id="provider-products-title" className="text-lg font-semibold">Productos ({products.length}/{maxProducts})</h2>
+            <Button variant="outline" disabled={products.length >= maxProducts} onClick={() => setProducts((current) => [...current, EMPTY_PRODUCT()])}><Plus className="mr-2 h-4 w-4" /> Agregar</Button>
           </div>
+          {products.map((product, index) => (
+            <Card key={product.id}>
+              <CardHeader className="flex-row items-center justify-between space-y-0 pb-3">
+                <Badge variant="outline">Producto {index + 1}</Badge>
+                {products.length > 1 && <Button variant="ghost" size="icon" aria-label={`Quitar producto ${index + 1}`} onClick={() => setProducts((current) => current.filter((item) => item.id !== product.id))}><Trash2 className="h-4 w-4" /></Button>}
+              </CardHeader>
+              <CardContent className="grid gap-4 md:grid-cols-2">
+                <div><Label htmlFor={`product-name-${product.id}`}>Nombre *</Label><Input id={`product-name-${product.id}`} value={product.nombre} onChange={(event) => updateProduct(product.id, 'nombre', event.target.value)} maxLength={180} /></div>
+                <div>
+                  <Label htmlFor={`product-category-${product.id}`}>Categoría *</Label>
+                  <select id={`product-category-${product.id}`} className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm" value={product.category_id} onChange={(event) => updateProduct(product.id, 'category_id', event.target.value)}>
+                    <option value="">Selecciona una categoría</option>
+                    {categories.map((category) => <option key={category.id} value={category.id}>{category.name}</option>)}
+                  </select>
+                </div>
+                <div><Label htmlFor={`product-price-${product.id}`}>Precio MXN *</Label><Input id={`product-price-${product.id}`} type="number" min="0.01" step="0.01" value={product.precio || ''} onChange={(event) => updateProduct(product.id, 'precio', Number(event.target.value))} /></div>
+                <div>
+                  <Label htmlFor={`product-unit-${product.id}`}>Unidad *</Label>
+                  <select id={`product-unit-${product.id}`} className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm" value={product.unit} onChange={(event) => updateProduct(product.id, 'unit', event.target.value)}>
+                    {['pz', 'kg', 'g', 'l', 'ml', 'caja'].map((unit) => <option key={unit} value={unit}>{unit}</option>)}
+                  </select>
+                </div>
+                <div className="md:col-span-2"><Label htmlFor={`product-description-${product.id}`}>Descripción *</Label><Textarea id={`product-description-${product.id}`} value={product.descripcion} rows={2} onChange={(event) => updateProduct(product.id, 'descripcion', event.target.value)} /></div>
+                <div className="md:col-span-2"><Label htmlFor={`product-keywords-${product.id}`}>Palabras clave (opcional)</Label><Input id={`product-keywords-${product.id}`} value={product.keywords} onChange={(event) => updateProduct(product.id, 'keywords', event.target.value)} /></div>
+              </CardContent>
+            </Card>
+          ))}
+        </section>
 
-          {/* Productos */}
-          <div>
-            <h3 className="text-lg font-semibold mb-4">Productos</h3>
-            {renderProducts()}
-          </div>
-
-          {/* Clave del Punto de Venta */}
-          <div>
-            <Label htmlFor="coupon">Clave del Punto de Venta (opcional)</Label>
-            <Input
-              id="coupon"
-              value={couponCode}
-              onChange={(e) => setCouponCode(e.target.value)}
-              placeholder="Ingresa la clave del punto de venta"
-            />
-          </div>
-
-          {/* Botón de envío */}
-          <div className="flex justify-end">
-            <Button
-              onClick={handleSubmit}
-              disabled={loading || !validateForm()}
-              size="lg"
-            >
-              {loading ? 'Procesando...' : `Activar Suscripción`}
-            </Button>
-          </div>
-        </CardContent>
-      </Card>
-    </div>
+        <div className="grid gap-2 sm:grid-cols-2">
+          <Button variant="outline" disabled={loading} onClick={() => setStep('identity')}>Regresar a documentos</Button>
+          <Button className="min-h-12" disabled={loading || !validForm} onClick={submitRegistration}>
+            {loading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
+            {loading ? 'Publicando…' : 'Publicar mi vitrina en el mapa'}
+          </Button>
+        </div>
+        {!validForm && <p className="text-center text-sm text-muted-foreground">Completa negocio, teléfono, dirección localizada y todos los productos para continuar.</p>}
+      </div>
+    </main>
   );
 }

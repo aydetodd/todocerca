@@ -41,7 +41,6 @@ import AdminSolicitudesCambioRutas from '@/components/AdminSolicitudesCambioRuta
 import AdminSolicitudesMoral from '@/components/qard/AdminSolicitudesMoral';
 import AdminTerminales from '@/components/qard/AdminTerminales';
 
-import ProviderRegistration from '@/components/ProviderRegistration';
 
 type TabType = 'perfil' | 'tracking' | 'productos' | 'apartados' | 'citas' | 'horarios' | 'terminales' | 'taxi';
 
@@ -57,7 +56,6 @@ export default function Panel() {
   const [showReport, setShowReport] = useState(false);
   const [sendingBulk, setSendingBulk] = useState(false);
   const [bulkMessage, setBulkMessage] = useState('');
-  const [showProviderForm, setShowProviderForm] = useState(false);
   const [showBulkForm, setShowBulkForm] = useState(false);
   const navigate = useNavigate();
   const { user, loading: authLoading, signOut } = useAuth();
@@ -304,10 +302,10 @@ export default function Panel() {
               )}
               
               {/* Registro como Concesionario de Transporte ($800 MXN/año por unidad) */}
-              {!isProvider && !showProviderForm && (
+              {!isProvider && (
                 <div className="pt-4 border-t">
                   <Button
-                    onClick={() => setShowProviderForm(true)}
+                    onClick={() => navigate('/dashboard?section=rutas_privadas')}
                     className="w-full bg-primary hover:bg-primary/90"
                     size="lg"
                   >
@@ -320,29 +318,6 @@ export default function Panel() {
                 </div>
               )}
 
-              {!isProvider && showProviderForm && (
-                <div className="pt-4 border-t">
-                  <ProviderRegistration
-                    userData={{
-                      email: user?.email || '',
-                      nombre: profile?.nombre || '',
-                      telefono: userSpecificData?.telefono || profile?.telefono || '',
-                      codigoPostal: userSpecificData?.codigo_postal || '',
-                    }}
-                    onComplete={() => {
-                      setShowProviderForm(false);
-                      window.location.reload();
-                    }}
-                  />
-                  <Button
-                    variant="ghost"
-                    className="w-full mt-2"
-                    onClick={() => setShowProviderForm(false)}
-                  >
-                    Cancelar
-                  </Button>
-                </div>
-              )}
 
               {/* QR Code Generator for Providers */}
               {false && isProvider && userSpecificData?.id && (

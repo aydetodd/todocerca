@@ -134,15 +134,14 @@ export default function MainHome() {
           </CardContent>
         </Card>
 
-        {/* Búsqueda general de productos y servicios (Protocolo 1 levantado) */}
-        <Card className="opacity-60 cursor-not-allowed" aria-disabled="true">
+        <Card className="cursor-pointer hover:border-primary transition-all hover:shadow-lg" onClick={() => navigate('/search')}>
           <CardContent className="p-5 flex items-center gap-4">
             <div className="w-14 h-14 rounded-full bg-primary/10 flex items-center justify-center flex-shrink-0">
               <Package className="h-7 w-7 text-primary" />
             </div>
             <div className="flex-1">
-              <h3 className="font-semibold text-lg">Productos y servicios</h3>
-              <p className="text-sm text-muted-foreground">Próximamente</p>
+              <h3 className="font-semibold text-lg">Marketplace: productos y servicios</h3>
+              <p className="text-sm text-muted-foreground">Busca negocios y abre su vitrina digital en el mapa</p>
             </div>
           </CardContent>
         </Card>
