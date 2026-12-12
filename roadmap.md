@@ -1,3 +1,7 @@
+# Enfoque Reloj y Transporte
+- [x] Pausar accesos financieros y comerciales con Próximamente, conservando asistencia, transporte, GPS y seguridad de cuenta.
+- [x] 135 pruebas aprobadas; Inicio y enlaces pausados comprobados a 390/1068 px sin errores; acceso al Reloj conservado. Panel protegido por regla común; cuenta real no comprobada. Pausa solo de esta versión: no suspende servidor ni versiones Android anteriores.
+
 # Políticas de tolerancia y tiempo extra del Reloj
 - [x] Configurar tolerancias globales de Entrada, Descanso, Regreso y Salida; cada turno podrá usar la política global o definir valores propios, conservando 15 minutos inicialmente y la regla de contar toda la diferencia al rebasarla.
 - [x] Sellar en servidor minutos extra de primer tramo y excedente por semana Hermosillo, con límite y factores configurables por empresa, referencia visible a los artículos 67/68 de la LFT, aviso de excedente y sin calcular pesos ni modificar historial.

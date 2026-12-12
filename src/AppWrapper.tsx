@@ -1,5 +1,5 @@
 // AppWrapper v2025-01-27 - Global notifications for all pages
-import { useState, useEffect, lazy, Suspense } from "react";
+import { useState, useEffect, lazy, Suspense, type ReactNode } from "react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { BrowserRouter, Routes, Route, useNavigate, useLocation, Navigate } from "react-router-dom";
 import { Toaster } from "@/components/ui/toaster";
@@ -93,6 +93,13 @@ import AttendanceRedirect from "@/components/attendance/AttendanceRedirect";
 import { InternalComposeHost } from '@/components/InternalComposeHost';
 import { UnreadMessagesProvider } from '@/hooks/useUnreadMessages';
 
+import { isModulePaused } from '@/lib/moduleAvailability';
+
+const ModuleAvailabilityGate = ({ children }: { children: ReactNode }) => {
+  const { pathname, search } = useLocation();
+  return isModulePaused(pathname, search) ? <Proximamente /> : <>{children}</>;
+};
+
 // Component to activate global notifications
 const GlobalNotificationsProvider = () => {
   useRegistrationNotifications();
@@ -183,7 +190,7 @@ export default function AppWrapper() {
         {/* Candado global si la cuenta fue bloqueada desde modo rescate */}
         <CuentaBloqueadaGate />
         <Suspense fallback={<AppLoading />}>
-        <Routes>
+        <ModuleAvailabilityGate><Routes>
           <Route path="/" element={<RootGate />} />
           <Route path="/home" element={<MainHome />} />
           <Route path="/panel" element={<Panel />} />
@@ -279,7 +286,7 @@ export default function AppWrapper() {
           <Route path="/suscripciones" element={<Suscripciones />} />
           <Route path="/:consecutiveNumber" element={<ProviderProfile />} />
           <Route path="*" element={<NotFound />} />
-        </Routes>
+        </Routes></ModuleAvailabilityGate>
         </Suspense>
         <Toaster />
         <Sonner />

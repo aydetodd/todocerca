@@ -1,4 +1,3 @@
-import AdminBonos from '@/components/qard/AdminBonos';
 import { useNavigate } from 'react-router-dom';
 import { Card, CardContent } from '@/components/ui/card';
 import { Bus, Ticket, Building2, ShieldCheck, Search, Package, Clock3 } from 'lucide-react';
@@ -7,9 +6,6 @@ import { supabase } from '@/integrations/supabase/client';
 import { useState, useEffect } from 'react';
 import DriverProfilePanel from '@/components/DriverProfilePanel';
 import { BrandIcon } from '@/components/BrandIcon';
-import HomeTerminalPanel from '@/components/qard/HomeTerminalPanel';
-import RefundRequests from '@/components/qard/RefundRequests';
-import RefundClaim from '@/components/qard/RefundClaim';
 import { NotificationBell } from '@/components/NotificationBell';
 
 export default function MainHome() {
@@ -17,7 +13,6 @@ export default function MainHome() {
   const { user } = useAuth();
   const [isEmpresaTransporte, setIsEmpresaTransporte] = useState(false);
   const [isAdmin, setIsAdmin] = useState(false);
-  const [isRefundAdmin, setIsRefundAdmin] = useState(false);
 
   useEffect(() => {
     if (!user) {
@@ -41,7 +36,6 @@ export default function MainHome() {
     };
     checkEmpresaTransporte();
     checkAdmin();
-    void supabase.from('user_roles').select('role').eq('user_id', user.id).eq('role', 'admin').then(({ data }) => setIsRefundAdmin((data?.length ?? 0) > 0));
   }, [user]);
 
   return (
@@ -74,12 +68,10 @@ export default function MainHome() {
         )}
 
         {/* Panel de chofer (auto-oculto si el usuario no es chofer activo) */}
-        {isRefundAdmin && <AdminBonos />}
-        {isRefundAdmin && <><RefundRequests ambito="cobros" admin /><details><summary className="cursor-pointer text-sm font-semibold">Devolución excepcional</summary><RefundClaim admin /></details></>}
         <DriverProfilePanel />
 
         {/* Terminal de cobro invitada (auto-oculta si no hay invitación) */}
-        <HomeTerminalPanel />
+
 
         {/* === Protocolo 1: Solo movilidad === */}
         {/* Protocolo 2: Taxi oculto */}
@@ -114,8 +106,7 @@ export default function MainHome() {
         </Card>
 
         <Card 
-          className="cursor-pointer hover:border-primary transition-all hover:shadow-lg"
-          onClick={() => navigate('/qard')}
+          className="opacity-60 cursor-not-allowed" aria-disabled="true"
         >
           <CardContent className="p-5 flex items-center gap-4">
             <div className="w-14 h-14 rounded-full bg-primary/10 flex items-center justify-center flex-shrink-0">
@@ -123,7 +114,7 @@ export default function MainHome() {
             </div>
             <div className="flex-1">
               <h3 className="font-semibold text-lg">QaRd saldo digital</h3>
-              <p className="text-sm text-muted-foreground">Tu tarjeta universal recargable de 16 dígitos</p>
+              <p className="text-sm text-muted-foreground">Próximamente</p>
             </div>
           </CardContent>
         </Card>
@@ -144,26 +135,26 @@ export default function MainHome() {
         </Card>
 
         {/* Búsqueda general de productos y servicios (Protocolo 1 levantado) */}
-        <Card className="cursor-pointer hover:border-primary transition-all hover:shadow-lg" onClick={() => navigate('/search')}>
+        <Card className="opacity-60 cursor-not-allowed" aria-disabled="true">
           <CardContent className="p-5 flex items-center gap-4">
             <div className="w-14 h-14 rounded-full bg-primary/10 flex items-center justify-center flex-shrink-0">
               <Package className="h-7 w-7 text-primary" />
             </div>
             <div className="flex-1">
               <h3 className="font-semibold text-lg">Productos y servicios</h3>
-              <p className="text-sm text-muted-foreground">Busca comercios, oficios y profesionales cerca de ti</p>
+              <p className="text-sm text-muted-foreground">Próximamente</p>
             </div>
           </CardContent>
         </Card>
 
-        <Card className="cursor-pointer hover:border-primary transition-all hover:shadow-lg" onClick={() => navigate('/saldo')}>
+        <Card className="opacity-60 cursor-not-allowed" aria-disabled="true">
           <CardContent className="p-5 flex items-center gap-4">
             <div className="w-14 h-14 rounded-full bg-primary/10 flex items-center justify-center flex-shrink-0">
               <Search className="h-7 w-7 text-primary" />
             </div>
             <div className="flex-1">
               <h3 className="font-semibold text-lg">Consultar y bloquear QaRd</h3>
-              <p className="text-sm text-muted-foreground">Ver saldo y movimientos, o bloquear una QaRd perdida</p>
+              <p className="text-sm text-muted-foreground">Próximamente</p>
             </div>
           </CardContent>
         </Card>

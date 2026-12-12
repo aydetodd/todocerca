@@ -345,7 +345,7 @@ export default function Panel() {
               )}
 
               {/* QR Code Generator for Providers */}
-              {isProvider && userSpecificData?.id && (
+              {false && isProvider && userSpecificData?.id && (
                 <div className="pt-4 border-t">
                   <QRCodeGenerator 
                     proveedorId={userSpecificData.id} 
@@ -401,7 +401,7 @@ export default function Panel() {
                     </div>
 
                     {/* Gestión de verificaciones de concesionarios */}
-                    <div className="pt-3 border-t"><AdminTerminales /></div>
+                    <div className="pt-3 border-t"><Button disabled variant="outline">Terminales financieras · Próximamente</Button></div>
                     <div className="pt-3 border-t">
                       <AdminVerificaciones />
                     </div>
@@ -426,15 +426,15 @@ export default function Panel() {
                       <Button
                         variant="outline"
                         className="w-full"
-                        onClick={() => navigate('/panel/qard-maestra')}
+                        disabled
                       >
-                        QaRd Maestra · Comisiones
+                        QaRd Maestra · Próximamente
                       </Button>
                     </div>
 
                     {/* Solicitudes de Persona Moral (QaRd) */}
                     <div className="pt-3 border-t">
-                      <AdminSolicitudesMoral />
+                      <Button disabled variant="outline">Solicitudes QaRd · Próximamente</Button>
                     </div>
 
 

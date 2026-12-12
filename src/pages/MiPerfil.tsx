@@ -247,39 +247,11 @@ export default function MiPerfil() {
           </div>
         </div>
 
-        <nav aria-label="Servicios del perfil" className="mb-6 grid max-w-2xl grid-cols-2 gap-3">
-          <Button asChild variant="outline" className="min-h-28 h-auto flex-col gap-2 p-4"><Link to="/dashboard?section=devoluciones"><CreditCard className="h-6 w-6" /><span className="font-semibold">Reclamar una devolución</span></Link></Button>
+        <nav aria-label="Servicios del perfil" className="mb-6 grid max-w-2xl grid-cols-1 gap-3">
+          <Button asChild variant="outline"><Link to="/tracking-gps">Tracking GPS</Link></Button>
+          <Button asChild><Link to="/dashboard?section=rutas_privadas">Registrarme como Concesionario / Transporte</Link></Button>
           <DataUsageDialog />
-          {isProvider && <FormalizationDialog />}
-          <Button asChild variant="outline" className="min-h-28 h-auto flex-col gap-2 p-4">
-            <Link to="/dashboard?section=fletes" title="Fletes">
-              <span className="flex h-12 w-12 items-center justify-center rounded-full bg-primary/10 text-primary">
-                <Truck className="h-6 w-6" aria-hidden="true" />
-              </span>
-              <span className="font-semibold">Fletes</span>
-            </Link>
-          </Button>
-          <Link
-            to="/eventos"
-            className="flex min-h-28 flex-col items-center justify-center gap-2 rounded-lg border border-primary/40 bg-primary/5 p-4 text-center transition-colors hover:bg-primary/10"
-          >
-            <span className="flex h-12 w-12 items-center justify-center rounded-full bg-primary/10 text-primary">
-              <Calendar className="h-6 w-6" aria-hidden="true" />
-            </span>
-            <span className="font-semibold text-foreground">Eventos y accesos</span>
-            <span className="text-xs text-muted-foreground">Registrar o administrar</span>
-          </Link>
-
-          <Link
-            to="/suscripciones"
-            className="flex min-h-28 flex-col items-center justify-center gap-2 rounded-lg border border-border bg-card p-4 text-center transition-colors hover:bg-accent"
-          >
-            <span className="flex h-12 w-12 items-center justify-center rounded-full bg-muted text-foreground">
-              <CreditCard className="h-6 w-6" aria-hidden="true" />
-            </span>
-            <span className="font-semibold text-foreground">Mis suscripciones</span>
-            <span className="text-xs text-muted-foreground">Ver estado y activar</span>
-          </Link>
+          {['Reclamar una devolución', 'Formalización', 'Fletes', 'Eventos y accesos', 'Mis suscripciones'].map(label => <Button key={label} disabled variant="outline">{label} · Próximamente</Button>)}
         </nav>
 
         <Card className="max-w-2xl">
@@ -316,13 +288,7 @@ export default function MiPerfil() {
                 </p>
               </div>
               {/* Cambiar a Proveedor / elegir tipo (Modelo de Terminales) */}
-              <ProveedorTipoSelector
-                actual={profile?.tipo_proveedor}
-                suscripcionActiva={!!profile?.suscripcion_activa && (!profile?.suscripcion_expira_en || new Date(profile.suscripcion_expira_en) > new Date())}
-                expiraEn={profile?.suscripcion_expira_en}
-                nombreUsuario={profile?.nombre}
-                onGuardado={() => window.location.reload()}
-              />
+              <Button disabled variant="outline" className="w-full">Registro de proveedor · Próximamente</Button>
               {profile?.suscripcion_activa && profile?.suscripcion_expira_en && (
                 <p className="text-xs text-muted-foreground">
                   Suscripción de proveedor vigente hasta {new Date(profile.suscripcion_expira_en).toLocaleDateString("es-MX", { timeZone: "America/Hermosillo" })}
@@ -344,7 +310,7 @@ export default function MiPerfil() {
               {/* Suscripción de proveedor desactivada: solo concesionarios disponibles */}
               
               {/* QR Code Generator for Providers */}
-              {isProvider && userSpecificData?.id && (
+              {false && isProvider && userSpecificData?.id && (
                 <div className="pt-4 border-t">
                   <QRCodeGenerator 
                     proveedorId={userSpecificData.id} 
@@ -384,11 +350,11 @@ export default function MiPerfil() {
           </CardContent>
         </Card>
 
-        <Button asChild className="mt-6 min-h-12 w-full max-w-2xl text-base">
-          <Link to="/mi-trazabilidad">
+        <Button disabled className="mt-6 min-h-12 w-full max-w-2xl text-base">
+          <span>
             <MapIcon className="h-4 w-4 mr-2" />
-            Ver mi mapa de trazabilidad
-          </Link>
+            Mapa de trazabilidad · Próximamente
+          </span>
         </Button>
 
         {/* Cambiar contraseña */}

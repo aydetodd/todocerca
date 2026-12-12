@@ -1,3 +1,4 @@
+import { isProfileSectionAvailable } from '@/lib/moduleAvailability';
 import { NotificationBell } from '@/components/NotificationBell';
 import { ThemeToggle } from '@/components/ThemeToggle';
 import { formatQardNumber } from "@/lib/qardFormat";
@@ -489,14 +490,16 @@ const Dashboard = () => {
                     <Button
                       size="icon"
                       variant={isActive ? "default" : "ghost"}
+                      disabled={!isProfileSectionAvailable(item.key)}
                       onClick={() => setActiveSection(item.key)}
-                      aria-label={item.label}
-                      title={item.label}
+                      aria-label={isProfileSectionAvailable(item.key) ? item.label : `${item.label} · Próximamente`}
+                      title={isProfileSectionAvailable(item.key) ? item.label : `${item.label} · Próximamente`}
                       className="h-11 w-11"
                     >
                       <Icon className="h-5 w-5" />
                     </Button>
-                    {badgeCount > 0 && (
+                    {!isProfileSectionAvailable(item.key) && <span className="block w-14 text-center text-[8px] text-muted-foreground">Próximamente</span>}
+                    {isProfileSectionAvailable(item.key) && badgeCount > 0 && (
                       <span className="absolute -top-1 -right-1 flex h-5 min-w-[1.25rem] items-center justify-center rounded-full bg-destructive text-[10px] font-bold text-destructive-foreground px-1">
                         {badgeCount > 99 ? '99+' : badgeCount}
                       </span>
@@ -509,6 +512,7 @@ const Dashboard = () => {
 
           {/* Contenido */}
           <section className="flex-1 min-w-0">
+            {!isProfileSectionAvailable(activeSection) ? <div className="py-8 text-center"><h2 className="text-xl font-semibold">Próximamente</h2></div> : <>
             {activeSection === "devoluciones" && <RefundClaim />}
             {activeSection === "perfil" && (
               <Card>
@@ -520,7 +524,7 @@ const Dashboard = () => {
                   <div className="space-y-3">
                     <nav aria-label="Servicios del perfil" className="grid grid-cols-1 gap-3">
                       <DataUsageDialog />
-                      {isProvider && <FormalizationDialog />}
+                      {isProvider && <Button disabled variant="outline">Formalización · Próximamente</Button>}
                     </nav>
                     <div>
                       <span className="text-sm font-medium">ID Usuario / QaRd:</span>
@@ -562,13 +566,13 @@ const Dashboard = () => {
                     <Button
                       variant="default"
                       className="w-full min-h-12 text-base"
-                      onClick={() => navigate("/mi-trazabilidad")}
+                      disabled
                     >
                       <MapIcon className="h-4 w-4 mr-2" />
-                      Ver mi mapa de trazabilidad
+                      Mapa de trazabilidad · Próximamente
                     </Button>
 
-                    {isProvider && userSpecificData?.id && (
+                    {false && isProvider && userSpecificData?.id && (
                       <div className="pt-4">
                         <QRCodeGenerator
                           proveedorId={userSpecificData.id}
@@ -579,13 +583,7 @@ const Dashboard = () => {
 
                     {/* Cambiar cuenta a Proveedor (5 roles + suscripción $500/año) */}
                     <div className="pt-4 border-t">
-                      <ProveedorTipoSelector
-                        actual={profile?.tipo_proveedor}
-                        suscripcionActiva={!!profile?.suscripcion_activa && (!profile?.suscripcion_expira_en || new Date(profile.suscripcion_expira_en) > new Date())}
-                        expiraEn={profile?.suscripcion_expira_en}
-                        nombreUsuario={profile?.nombre}
-                        onGuardado={() => getProfile()}
-                      />
+                      <Button disabled variant="outline" className="w-full">Registro de proveedor · Próximamente</Button>
                     </div>
 
                     {/* Acciones de cuenta */}
@@ -932,6 +930,7 @@ const Dashboard = () => {
                 )}
               </div>
             )}
+            </>}
           </section>
         </div>
       </main>

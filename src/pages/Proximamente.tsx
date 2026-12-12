@@ -5,24 +5,9 @@ import { Badge } from '@/components/ui/badge';
 import { ArrowLeft, Car, Tv, Vote, Sparkles } from 'lucide-react';
 
 const FASES = [
-  {
-    icon: Car,
-    titulo: 'Taxi seguro',
-    fase: 'Fase 2',
-    desc: 'Pedir taxi desde la app igual que las rutas públicas: ves el carro en el mapa, el nombre del chofer y pagas con tu tarjeta QaRd. Todo el viaje queda registrado.',
-  },
-  {
-    icon: Tv,
-    titulo: 'TodoCerca TV',
-    fase: 'Fase 3',
-    desc: 'Canal de video con contenido local: avisos, eventos y promociones de tu ciudad, directo en la app.',
-  },
-  {
-    icon: Vote,
-    titulo: 'Votaciones',
-    fase: 'Fase 3',
-    desc: 'Encuestas y votaciones ciudadanas y privadas con resultados en tiempo real, verificadas con tu cuenta.',
-  },
+  { icon: Sparkles, titulo: 'QaRd financiera', fase: 'Próximamente', desc: 'Saldo, recargas, transferencias, cobros y consulta financiera aún no están disponibles.' },
+  { icon: Sparkles, titulo: 'Productos y servicios', fase: 'Próximamente', desc: 'Los servicios comerciales están pausados.' },
+  { icon: Car, titulo: 'Otros servicios', fase: 'Próximamente', desc: 'Eventos, fletes y otras herramientas se anunciarán cuando estén disponibles.' },
 ];
 
 export default function Proximamente() {
@@ -40,13 +25,15 @@ export default function Proximamente() {
       </header>
 
       <main className="container mx-auto px-4 py-6 space-y-4">
-        <div className="flex items-start gap-3 rounded-xl border border-border bg-card p-4">
+        <div className="flex items-start gap-3 py-4">
           <Sparkles className="h-5 w-5 text-primary mt-0.5" />
           <p className="text-sm text-muted-foreground">
-            Hoy TodoCerca está enfocado en <strong className="text-foreground">transporte</strong> y en tu tarjeta{' '}
-            <strong className="text-foreground">QaRd</strong>. Estos servicios se irán activando por fases:
+            Hoy TodoCerca está enfocado en <strong className="text-foreground">transporte</strong> y en el{' '}
+            <strong className="text-foreground">Reloj checador digital</strong>. Los gafetes de asistencia siguen disponibles y no manejan dinero.
           </p>
         </div>
+
+        <div className="flex flex-wrap gap-3"><Button onClick={() => { window.location.href = "/asistencia"; }}>Reloj checador digital</Button><Button variant="outline" onClick={() => navigate("/search?category=rutas")}>Rutas de Transporte</Button></div>
 
         {FASES.map(({ icon: Icon, titulo, fase, desc }) => (
           <Card key={titulo}>
