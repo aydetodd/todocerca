@@ -200,6 +200,7 @@ export default function AppWrapper() {
           <Route path="/landing" element={<Index />} />
           <Route path="/comparativa" element={<Comparativa />} />
           <Route path="/como-funciona" element={<ComoFunciona />} />
+          <Route path="/privacidad" element={<Privacidad />} />
           <Route path="/eventos" element={<Eventos />} />
           <Route path="/pase/:codigo" element={<PaseEvento />} />
           <Route path="/validar-evento" element={<ValidarEvento />} />
