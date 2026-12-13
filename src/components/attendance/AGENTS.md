@@ -25,3 +25,4 @@
 
 - Attendance test mode is server-owned per company; owner-only locked dispatcher previews and cleans test rows atomically, preserves purchased capacity, retires operation keys and increments the epoch. Production confirmation promotes retained test data and is irreversible; scoped internal deletion never grants client DELETE or disables real-history protection.
 - Formato Espejo stores the client's import headers/mapping and each imported row server-side (attendance_import_templates/attendance_employee_sources via attendance_mirror_save/page, owner/RH only); exports put client columns first in original order, TodoCerca columns last, from src/lib/attendanceMirror.ts — no change to events, shifts or the immutable ledger.
+- Exit time-fence minutes are company-scoped and enforced by an attendance_events BEFORE INSERT trigger, so premature exits never depend on terminal clocks.
