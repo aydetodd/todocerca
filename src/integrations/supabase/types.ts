@@ -405,6 +405,7 @@ export type Database = {
           overtime_double_factor: number
           overtime_triple_factor: number
           owner_id: string
+          policy_version: number
           production_confirmed_at: string | null
           production_confirmed_by: string | null
           return_grace_minutes: number
@@ -428,6 +429,7 @@ export type Database = {
           overtime_double_factor?: number
           overtime_triple_factor?: number
           owner_id: string
+          policy_version?: number
           production_confirmed_at?: string | null
           production_confirmed_by?: string | null
           return_grace_minutes?: number
@@ -450,6 +452,7 @@ export type Database = {
           overtime_double_factor?: number
           overtime_triple_factor?: number
           owner_id?: string
+          policy_version?: number
           production_confirmed_at?: string | null
           production_confirmed_by?: string | null
           return_grace_minutes?: number
@@ -612,6 +615,7 @@ export type Database = {
           overtime_double_minutes: number | null
           overtime_triple_factor: number | null
           overtime_triple_minutes: number | null
+          policy_version: number | null
           updated_at: string
           workday: string | null
         }
@@ -645,6 +649,7 @@ export type Database = {
           overtime_double_minutes?: number | null
           overtime_triple_factor?: number | null
           overtime_triple_minutes?: number | null
+          policy_version?: number | null
           updated_at?: string
           workday?: string | null
         }
@@ -677,6 +682,7 @@ export type Database = {
           overtime_double_minutes?: number | null
           overtime_triple_factor?: number | null
           overtime_triple_minutes?: number | null
+          policy_version?: number | null
           updated_at?: string
           workday?: string | null
         }
@@ -831,6 +837,42 @@ export type Database = {
         Relationships: [
           {
             foreignKeyName: "attendance_members_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "attendance_companies"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      attendance_policy_versions: {
+        Row: {
+          company_id: string
+          created_at: string
+          created_by: string | null
+          id: string
+          policy: NonNullable<Json>
+          version: number
+        }
+        ComputedFields: never
+        Insert: {
+          company_id: string
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          policy: NonNullable<Json>
+          version: number
+        }
+        Update: {
+          company_id?: string
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          policy?: NonNullable<Json>
+          version?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "attendance_policy_versions_company_id_fkey"
             columns: ["company_id"]
             isOneToOne: false
             referencedRelation: "attendance_companies"

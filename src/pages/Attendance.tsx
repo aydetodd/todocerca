@@ -470,7 +470,7 @@ export function AttendanceManagement({ state }: { state: ReturnType<typeof useAt
       </TabsContent>
 
       <TabsContent value="shifts">
-        <AttendanceCompanyPolicyConfig value={companyPolicy} busy={busy} onError={state.setError} onSave={async payload => { const result = await run('save_grace_policy', payload); if (result) setNotice('Política global guardada. Las checadas nuevas usarán estos valores.'); return Boolean(result); }} />
+        <AttendanceCompanyPolicyConfig companyId={state.company} value={companyPolicy} busy={busy} onError={state.setError} onSave={async payload => { const result = await run('save_grace_policy', payload); if (result) setNotice('Nueva versión guardada. Sólo las checadas nuevas usarán estos valores; las anteriores conservan su versión.'); return Boolean(result); }} />
         <section aria-label="Turnos guardados" className="mb-8">
           <h2 className="text-xl font-bold">Turnos guardados</h2>
           <p className="text-sm text-muted-foreground mt-1 mb-4">Modifica un turno o toca Eliminar. Si ya tiene información, se archivará sin borrar el historial.</p>

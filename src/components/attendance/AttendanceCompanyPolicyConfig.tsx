@@ -2,16 +2,37 @@ import { useEffect, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { supabase } from '@/integrations/supabase/client';
+
+type PolicyVersion = { version: number; created_at: string; policy: Required<AttendanceCompanyPolicy> };
+const versionDate = (iso: string) => new Intl.DateTimeFormat('es-MX', { timeZone: 'America/Hermosillo', dateStyle: 'medium', timeStyle: 'short' }).format(new Date(iso));
+const versionSummary = (p: Required<AttendanceCompanyPolicy>) => `Tolerancias ${p.entry_grace_minutes}/${p.break_grace_minutes}/${p.return_grace_minutes}/${p.exit_grace_minutes} min · Tempocerca ${p.min_exit_after_entry_minutes} min · Extra ${p.weekly_double_overtime_limit_minutes / 60} h ×${p.overtime_double_factor}, luego ×${p.overtime_triple_factor}`;
 import { ATTENDANCE_MAX_GRACE_MINUTES, MAX_MIN_EXIT_AFTER_ENTRY_MINUTES, attendanceCompanyPolicy, validateAttendanceCompanyPolicy, type AttendanceCompanyPolicy } from '@/lib/attendanceProtocol';
 
-export default function AttendanceCompanyPolicyConfig({ value, busy, onError, onSave }: { value: AttendanceCompanyPolicy; busy: boolean; onError: (message: string) => void; onSave: (value: Required<AttendanceCompanyPolicy>) => Promise<boolean> }) {
+export default function AttendanceCompanyPolicyConfig({ companyId, value, busy, onError, onSave }: { companyId?: string; value: AttendanceCompanyPolicy; busy: boolean; onError: (message: string) => void; onSave: (value: Required<AttendanceCompanyPolicy>) => Promise<boolean> }) {
   const [draft, setDraft] = useState(() => attendanceCompanyPolicy(value));
   const [limitHours, setLimitHours] = useState(9);
   useEffect(() => { const next = attendanceCompanyPolicy(value); setDraft(next); setLimitHours(next.weekly_double_overtime_limit_minutes / 60); }, [value]);
+  const [versions, setVersions] = useState<PolicyVersion[]>([]);
+  useEffect(() => {
+    if (!companyId) return;
+    let alive = true;
+    void (supabase as any).from('attendance_policy_versions').select('version,created_at,policy').eq('company_id', companyId).order('version', { ascending: false }).limit(50)
+      .then(({ data }: { data: PolicyVersion[] | null }) => { if (alive) setVersions(data ?? []); });
+    return () => { alive = false; };
+  }, [companyId, value]);
+  const current = versions[0];
   const setGrace = (key: keyof typeof draft, minutes: number) => setDraft(current => ({ ...current, [key]: minutes }));
   return <section className="mb-8 rounded-lg border border-border p-4" aria-labelledby="company-policy-title">
     <h2 id="company-policy-title" className="text-xl font-bold">Política global de la empresa</h2>
-    <p className="text-sm text-muted-foreground mt-1 mb-5">Los turnos pueden usar estos valores o definir tolerancias propias. Los cambios aplican a las checadas nuevas; el historial no se recalcula.</p>
+    <p className="text-sm text-muted-foreground mt-1 mb-3">Los turnos pueden usar estos valores o definir tolerancias propias.</p>
+    <div className="mb-5 rounded-md bg-muted p-3 text-sm">
+      <p><strong>Versión {current?.version ?? 1} vigente</strong>{current ? ` desde ${versionDate(current.created_at)}` : ''}.</p>
+      <p className="text-muted-foreground mt-1">Al guardar un cambio se crea la versión {(current?.version ?? 1) + 1}. Sólo las checadas nuevas la usan; cada checada anterior conserva la versión con la que se registró.</p>
+      {versions.length > 1 && <details className="mt-2"><summary className="cursor-pointer font-medium">Ver versiones anteriores</summary>
+        <ul className="mt-2 space-y-2">{versions.map(item => <li key={item.version}><strong>Versión {item.version}</strong> · {versionDate(item.created_at)}<br /><span className="text-muted-foreground">{versionSummary(attendanceCompanyPolicy(item.policy))}</span></li>)}</ul>
+      </details>}
+    </div>
     <form className="space-y-5" onSubmit={event => {
       event.preventDefault();
       try {
@@ -48,7 +69,7 @@ export default function AttendanceCompanyPolicyConfig({ value, busy, onError, on
         <p className="text-sm text-muted-foreground mt-3">Ejemplo con 9 horas, factor 2 y factor 3: los primeros 540 minutos semanales se clasifican al doble y el minuto 541 comienza el excedente al triple.</p>
         <p className="text-sm mt-3"><strong>Referencia legal mexicana:</strong> los artículos 67 y 68 de la Ley Federal del Trabajo establecen, en términos generales, hasta 9 horas extra semanales al doble y el excedente al triple. Tu regla interna puede ser distinta; esta herramienta no certifica cumplimiento ni sustituye asesoría laboral.</p>
       </div>
-      <Button type="submit" disabled={busy}>{busy ? 'Guardando…' : 'Guardar política global'}</Button>
+      <Button type="submit" disabled={busy}>{busy ? 'Guardando…' : `Guardar como versión ${(current?.version ?? 1) + 1}`}</Button>
     </form>
   </section>;
 }
