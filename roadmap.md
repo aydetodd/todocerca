@@ -1,7 +1,7 @@
 # Tempocerca entre Entrada y Salida del Reloj
-- [ ] Rechazar en servidor una Salida demasiado cercana a la Entrada real, mostrar hora disponible y no guardar el intento.
-- [ ] Configurar minutos por empresa, con 15 iniciales y 0 para desactivar; no usar 80% del turno porque en 8 horas bloquearía 6 h 24 min. No modificar checadas, turnos, geocercas, saldos ni avisos existentes.
-- [ ] Probar el ejemplo 08:30 → 08:45, límites, reintentos y aislamiento entre empresas; revisar terminal móvil y compilación.
+- [x] Rechazar en servidor una Salida demasiado cercana a la Entrada real, mostrar hora disponible y no guardar el intento.
+- [x] Configurar minutos por empresa, con 15 iniciales y 0 para desactivar; no usar 80% del turno porque en 8 horas bloquearía 6 h 24 min. No modificar checadas, turnos, geocercas, saldos ni avisos existentes.
+- [x] 25 pruebas locales y prueba temporal revertida: 08:44 rechazada sin guardar, 08:45 aceptada y 0 desactiva; compilación correcta.
 - [ ] Comprobar con una cuenta real después de publicar: la sesión administrada no está disponible en Supabase externo.
 
 # Condiciones del Servicio públicas

@@ -48,3 +48,5 @@
 - Text inserted into HTML strings (Leaflet popups, print windows, SVG) goes through src/lib/html.ts escapeHtml/jsArg; CSV exports use src/lib/csvCell.ts to neutralize formulas.
 - Sensitive columns (profiles.consecutive_number, unidades_empresa.is_verified, cuentas_conectadas payout fields, contract acceptance) are guarded by sec_* triggers that ignore or reject direct app writes; server functions keep full access.
 - Attendance isolation and test-mode rules follow src/components/attendance/AGENTS.md.
+
+- Attendance exit time-fence is a company setting enforced by a BEFORE INSERT trigger on attendance_events, so premature exits are never stored regardless of terminal clocks.
