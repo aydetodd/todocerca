@@ -1,3 +1,8 @@
+# Condiciones del Servicio públicas
+- [x] Crear /condiciones-del-servicio sin sesión, con condiciones para clientes/proveedores, servicios activos, pausa financiera y herramientas reales de datos; sin datos legales, garantías ni política comercial inventados.
+- [x] Enlace desde portada y sitemap; navegación y lectura 390/1280px sin errores ni desbordamiento, cinco pruebas de disponibilidad aprobadas y compilación correcta.
+- [ ] Llevar la página a todocerca.mx: requiere Publicar → Actualizar del usuario antes de usar el enlace en Google Play.
+
 # Enfoque Reloj y Transporte
 - [x] Pausar accesos financieros y comerciales con Próximamente, conservando asistencia, transporte, GPS y seguridad de cuenta.
 - [x] 135 pruebas aprobadas; Inicio y enlaces pausados comprobados a 390/1068 px sin errores; acceso al Reloj conservado. Panel protegido por regla común; cuenta real no comprobada. Pausa solo de esta versión: no suspende servidor ni versiones Android anteriores.

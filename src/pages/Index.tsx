@@ -93,6 +93,7 @@ export default function Index() {
           <div className="mb-3 flex flex-col gap-1">
             <Link to="/comparativa" className="text-secondary-foreground underline decoration-primary decoration-2 underline-offset-4 hover:decoration-4 hover:text-primary transition-all duration-300">¿Por qué elegir TodoCerca?</Link>
             <Link to="/comparativa" className="text-secondary-foreground underline decoration-primary decoration-2 underline-offset-4 hover:decoration-4 hover:text-primary transition-all duration-300">Comparativa</Link>
+            <a href="/condiciones-del-servicio" className="text-secondary-foreground underline underline-offset-4">Condiciones del Servicio</a>
           </div>
           <p className="text-sm text-[hsl(var(--lp-footer-text))]">&copy; 2026 TodoCerca. Conectando comunidades locales.</p>
         </div>

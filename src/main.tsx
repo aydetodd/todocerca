@@ -6,6 +6,7 @@ const Comparativa = lazy(() => import('./pages/Comparativa'));
 const Index = lazy(() => import('./pages/Index'));
 const PublicTransport = lazy(() => import('./pages/PublicTransport'));
 const FormalizationGuide = lazy(() => import('./pages/FormalizationGuide'));
+const CondicionesServicio = lazy(() => import('./pages/CondicionesServicio'));
 const VerificarDocumento = lazy(() => import('./pages/VerificarDocumento'));
 const VerificarDomicilio = lazy(() => import('./pages/VerificarDomicilio'));
 import { applyTheme, getStoredTheme } from "./hooks/useTheme";
@@ -26,13 +27,13 @@ const attendancePath = ['/asistencia', '/terminal-asistencia'].includes(window.l
 const GafeteQr = lazy(() => import('./pages/GafeteQr'));
 const gafeteQr = window.location.pathname.startsWith('/gafete-qr/');
 const driverTerminal = window.location.pathname.replace(/\/$/, '') === '/terminal-chofer';
-const publicDocument = ['/comparativa', '/landing', '/buscar-transporte', '/guia-formalizacion'].includes(window.location.pathname.replace(/\/$/, '')) || window.location.pathname.startsWith('/verificar/');
+const publicDocument = ['/comparativa', '/landing', '/buscar-transporte', '/guia-formalizacion', '/condiciones-del-servicio'].includes(window.location.pathname.replace(/\/$/, '')) || window.location.pathname.startsWith('/verificar/');
 
 const rootElement = document.getElementById("root");
 if (!rootElement) throw new Error("Root element not found");
 
 createRoot(rootElement).render(
   <StrictMode>
-    {gafeteQr ? <Suspense fallback={<AppLoading />}><GafeteQr/></Suspense> : driverTerminal ? <Suspense fallback={<AppLoading />}><DriverTerminal/></Suspense> : attendancePath ? <Suspense fallback={<AppLoading />}><AttendanceMessagingBoundary>{window.location.pathname.replace(/\/$/, '') === '/terminal-asistencia' ? <AttendanceAccess/> : <Attendance/>}</AttendanceMessagingBoundary></Suspense> : publicDocument ? <Suspense fallback={<AppLoading />}><BrowserRouter><Routes><Route path="/comparativa" element={<Comparativa/>}/><Route path="/landing" element={<Index/>}/><Route path="/buscar-transporte" element={<PublicTransport/>}/><Route path="/guia-formalizacion" element={<FormalizationGuide/>}/><Route path="/verificar/domicilio/:hash" element={<VerificarDomicilio/>}/><Route path="/verificar/:hash" element={<VerificarDocumento/>}/></Routes></BrowserRouter></Suspense> : <Suspense fallback={<AppLoading />}><AppWrapper /></Suspense>}
+    {gafeteQr ? <Suspense fallback={<AppLoading />}><GafeteQr/></Suspense> : driverTerminal ? <Suspense fallback={<AppLoading />}><DriverTerminal/></Suspense> : attendancePath ? <Suspense fallback={<AppLoading />}><AttendanceMessagingBoundary>{window.location.pathname.replace(/\/$/, '') === '/terminal-asistencia' ? <AttendanceAccess/> : <Attendance/>}</AttendanceMessagingBoundary></Suspense> : publicDocument ? <Suspense fallback={<AppLoading />}><BrowserRouter><Routes><Route path="/comparativa" element={<Comparativa/>}/><Route path="/landing" element={<Index/>}/><Route path="/buscar-transporte" element={<PublicTransport/>}/><Route path="/guia-formalizacion" element={<FormalizationGuide/>}/><Route path="/condiciones-del-servicio" element={<CondicionesServicio/>}/><Route path="/verificar/domicilio/:hash" element={<VerificarDomicilio/>}/><Route path="/verificar/:hash" element={<VerificarDocumento/>}/></Routes></BrowserRouter></Suspense> : <Suspense fallback={<AppLoading />}><AppWrapper /></Suspense>}
   </StrictMode>
 );
