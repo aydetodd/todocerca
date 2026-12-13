@@ -1,3 +1,9 @@
+# Tempocerca entre Entrada y Salida del Reloj
+- [ ] Rechazar en servidor una Salida demasiado cercana a la Entrada real, mostrar hora disponible y no guardar el intento.
+- [ ] Configurar minutos por empresa, con 15 iniciales y 0 para desactivar; no usar 80% del turno porque en 8 horas bloquearía 6 h 24 min. No modificar checadas, turnos, geocercas, saldos ni avisos existentes.
+- [ ] Probar el ejemplo 08:30 → 08:45, límites, reintentos y aislamiento entre empresas; revisar terminal móvil y compilación.
+- [ ] Comprobar con una cuenta real después de publicar: la sesión administrada no está disponible en Supabase externo.
+
 # Condiciones del Servicio públicas
 - [x] Crear /condiciones-del-servicio sin sesión, con condiciones para clientes/proveedores, servicios activos, pausa financiera y herramientas reales de datos; sin datos legales, garantías ni política comercial inventados.
 - [x] Enlace desde portada y sitemap; navegación y lectura 390/1280px sin errores ni desbordamiento, cinco pruebas de disponibilidad aprobadas y compilación correcta.

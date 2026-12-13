@@ -400,6 +400,7 @@ export type Database = {
           exit_grace_minutes: number
           holder_name: string | null
           id: string
+          min_exit_after_entry_minutes: number
           name: string
           overtime_double_factor: number
           overtime_triple_factor: number
@@ -422,6 +423,7 @@ export type Database = {
           exit_grace_minutes?: number
           holder_name?: string | null
           id?: string
+          min_exit_after_entry_minutes?: number
           name: string
           overtime_double_factor?: number
           overtime_triple_factor?: number
@@ -443,6 +445,7 @@ export type Database = {
           exit_grace_minutes?: number
           holder_name?: string | null
           id?: string
+          min_exit_after_entry_minutes?: number
           name?: string
           overtime_double_factor?: number
           overtime_triple_factor?: number
