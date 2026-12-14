@@ -1,8 +1,14 @@
+# Presentación limpia del lector de asistencia
+- [x] Ocultar «Modo de pruebas» y «Presencia programada» como textos del lector, sin eliminar la revisión de presencia ni cambiar registros, permisos o secuencias.
+- [x] Dar prioridad a la cámara, ordenar el nombre de la empresa y conservar seis botones grandes, avisos de resultado y acceso discreto a presencia.
+- [x] Comprobar el lector aislado en teléfono y escritorio, incluyendo cambio a presencia y regreso, sin escaneos reales; 26 pruebas aprobadas, compilación correcta y cero errores de pantalla.
+- [ ] Verificar la presentación en el teléfono de la terminal real después de publicar; la sesión administrada no está disponible en Supabase externo.
+
 # Invitación de terminal del Reloj rechazada
 - [x] Reproducida la invitación real: la capa de pruebas exigía acceso activo antes de aceptar y rechazaba al invitado pendiente con «Sin permiso».
 - [x] La aceptación propia pasa directamente a la validación de invitación; cuentas ajenas, revocadas y jerarquías conservan sus rechazos. Terminal de cobro revisada y sin cambios.
 - [x] Prueba temporal y prueba con la invitación real revertidas: aceptación y rol operativo correctos, invitación ajena rechazada, cero datos temporales y la invitación real sigue pendiente; 68 pruebas aprobadas y compilación correcta.
-- [ ] Pulsar Aceptar invitación desde el teléfono real: requiere la acción del usuario; la base corregida ya está activa y no necesita publicar pantallas.
+- [x] Martín confirmó que la invitación ya fue aceptada desde el teléfono real; la terminal operativa abrió correctamente.
 
 # Congelamiento al abrir el mapa
 - [x] Localizar y reproducir el choque de canales del semáforo: registros reales de /search coinciden con las capturas.

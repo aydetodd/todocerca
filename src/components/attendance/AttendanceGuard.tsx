@@ -13,7 +13,7 @@ import { useAttendancePresence } from './useAttendancePresence';
 type Pending={epoch:number;key:string;payload:Record<string,unknown>};
 type Feedback={id:number;text:string;success:boolean};
 type RecentScan={name:string;lastAction:EventAction;actions:Set<AttendanceAction>};
-export default function AttendanceGuard({company,companyName,testMode=false,testEpoch=0,onRevoked}:{company:string;companyName:string;testMode?:boolean;testEpoch?:number;onRevoked:()=>void}) {
+export default function AttendanceGuard({company,companyName,testEpoch=0,onRevoked}:{company:string;companyName:string;testEpoch?:number;onRevoked:()=>void}) {
  const [action,setAction]=useState<AttendanceAction|'presence'>('entry');const [suggestion,setSuggestion]=useState<string>('');const [feedback,setFeedback]=useState<Feedback|null>(null);const [holder,setHolder]=useState('');const [cameraError,setCameraError]=useState('');const [retry,setRetry]=useState(false);const [busy,setBusy]=useState(false);
  const [day,setDay]=useState(getHermosilloToday);const presence=useAttendancePresence(company,day);const [roundKey,setRoundKey]=useState('');const roundRef=useRef<PresenceRound|undefined>(undefined);roundRef.current=presence.rounds.find(round=>presenceRoundKey(round)===roundKey);
  useEffect(()=>{setDay(attendanceDay(new Date(presence.now).toISOString()));},[presence.now]);
@@ -60,9 +60,33 @@ export default function AttendanceGuard({company,companyName,testMode=false,test
   const timer=setTimeout(()=>{const video=videoRef.current;if(!video)return;startQrCamera(video,raw=>{if(!cancelled)scanRef.current(raw);}).then(stop=>{if(cancelled)stop();else stopCamera=stop;}).catch(()=>{if(!cancelled)setCameraError('Cámara no disponible. Permite la cámara y vuelve a abrir el lector.');});},200);
   return()=>{alive.current=false;cancelled=true;clearTimeout(timer);window.removeEventListener('pointerdown',unlock);stopCamera?.();if(audio.current){void audio.current.close();audio.current=null;}pending.current=null;};
  },[]);
+ const openPresenceRounds=presence.rounds.filter(round=>presenceRoundState(round,presence.now)==='open');
  return <main className="attendance-guard" aria-label="Terminal de asistencia">
-  <header><h1 className="attendance-guard-company">{companyName}</h1><p className="px-3 pb-2 text-sm font-semibold" role="status">{testMode?'Modo de pruebas':'Datos reales · Registro protegido'}</p><div className="px-3 pb-2 flex flex-wrap gap-2 items-center"><Button variant={action==='presence'?'default':'outline'} className="attendance-presence-action flex-1" aria-pressed={action==='presence'} disabled={busy||retry} onClick={()=>{setAction(current=>current==='presence'?'entry':'presence');setSuggestion('');setFeedback(null);setHolder('');}}><ScanLine className="h-5 w-5 shrink-0" aria-hidden="true"/>{action==='presence'?'Volver a asistencia':'Presencia programada'}</Button>{action==='presence'&&<select disabled={busy||retry} aria-label="Hora de revisión" className="h-11 min-w-0 flex-1 rounded-md border border-input bg-background text-foreground px-2 text-sm" value={roundKey} onChange={event=>{setRoundKey(event.target.value);setFeedback(null);setHolder('');}}><option value="">Hora de revisión</option>{presence.rounds.filter(round=>presenceRoundState(round,presence.now)==='open').map(round=><option key={presenceRoundKey(round)} value={presenceRoundKey(round)}>{attendanceTime(round.scheduled_at)} · {round.shift_name}</option>)}</select>}{action!=='presence'&&presence.rounds.some(round=>presenceRoundState(round,presence.now)==='open')&&<span role="status" className="text-sm">Revisión de presencia disponible</span>}{presence.error&&<span role="alert" className="text-sm">{presence.error}</span>}</div></header>
-  <section className="attendance-camera"><div className="attendance-camera-view"><div id="attendance-reader"><video ref={videoRef} playsInline muted autoPlay/></div><div className="attendance-frame" aria-hidden="true"><i/><i/><i/><i/></div></div>
+  <section className="attendance-camera">
+   <div className="attendance-camera-view">
+    <div id="attendance-reader"><video ref={videoRef} playsInline muted autoPlay/></div>
+    <div className="attendance-frame" aria-hidden="true"><i/><i/><i/><i/></div>
+    <div className="attendance-guard-identity">
+     <h1 className="attendance-guard-company">{companyName}</h1>
+     <Button
+      variant="outline"
+      size="icon"
+      className="attendance-presence-action"
+      aria-label={action==='presence'?'Volver a asistencia':'Abrir revisión de presencia'}
+      title={action==='presence'?'Volver a asistencia':'Revisión de presencia'}
+      aria-pressed={action==='presence'}
+      disabled={busy||retry}
+      onClick={()=>{setAction(current=>current==='presence'?'entry':'presence');setSuggestion('');setFeedback(null);setHolder('');}}
+     >
+      <ScanLine aria-hidden="true"/>
+      {action!=='presence'&&openPresenceRounds.length>0&&<span className="attendance-presence-dot" role="status" aria-label="Revisión de presencia disponible"/>}
+     </Button>
+    </div>
+    {(action==='presence'||presence.error)&&<div className="attendance-presence-panel">
+     {action==='presence'&&<select disabled={busy||retry} aria-label="Hora de revisión" value={roundKey} onChange={event=>{setRoundKey(event.target.value);setFeedback(null);setHolder('');}}><option value="">Hora de revisión</option>{openPresenceRounds.map(round=><option key={presenceRoundKey(round)} value={presenceRoundKey(round)}>{attendanceTime(round.scheduled_at)} · {round.shift_name}</option>)}</select>}
+     {presence.error&&<span role="alert">{presence.error}</span>}
+    </div>}
+   </div>
    <div aria-live="polite" aria-atomic="true" className={`attendance-feedback ${feedback?`attendance-feedback-${feedback.success?'success':'error'}`:''}`} key={feedback?.id??0}>
     {cameraError?<span role="alert">{cameraError}</span>:busy?'Registrando…':feedback?<>{feedback.success?<CheckCircle2/>:<XCircle/>}<span>{feedback.text}</span></>:<span>{action==='presence'?'Verificación de presencia':actionLabel(action)} · Esperando QR</span>}
     {holder&&feedback?.success&&<span className="attendance-scan-holder">Titular: {holder}</span>}
