@@ -1,3 +1,8 @@
+# Invitación de terminal del Reloj rechazada
+- [ ] Reproducir y localizar el rechazo «Sin permiso» al aceptar una Terminal operativa.
+- [ ] Corregir únicamente la aceptación legítima, conservando jerarquía, revocación y aislamiento entre empresas.
+- [ ] Probar aceptación, reintento y rechazo de una empresa ajena; revisar pantalla y compilación.
+
 # Congelamiento al abrir el mapa
 - [x] Localizar y reproducir el choque de canales del semáforo: registros reales de /search coinciden con las capturas.
 - [x] Compartir la suscripción entre encabezado y mapa sin perder sincronización; conservar mapa de ruta aun sin unidades y añadir Volver a rutas.
