@@ -434,7 +434,7 @@ function ProvidersMap({ providers, onOpenChat, vehicleFilter = 'all', routeOverl
   
   // Initialize map once - stable effect
   const hasInitialized = useRef(false);
-  const shouldInit = (validProviders.length > 0 || !!routeOverlayId);
+  const shouldInit = (validProviders.length > 0 || !!routeOverlayId || !!routeProductoId || !!inlineRouteGeoJSON);
   useEffect(() => {
     if (!mapContainerRef.current || hasInitialized.current || !shouldInit) return;
 
@@ -778,7 +778,7 @@ function ProvidersMap({ providers, onOpenChat, vehicleFilter = 'all', routeOverl
   }, [onOpenChat, providers]);
 
   // Show loading while realtime data loads (but not if we have a route overlay to show)
-  if (realtimeLoading && validProviders.length === 0 && !routeOverlayId) {
+  if (realtimeLoading && !shouldInit) {
     return (
       <div className="w-full h-full rounded-lg overflow-hidden border flex items-center justify-center bg-muted">
         <p className="text-muted-foreground">Cargando ubicaciones...</p>
@@ -787,7 +787,7 @@ function ProvidersMap({ providers, onOpenChat, vehicleFilter = 'all', routeOverl
   }
 
   // No providers with valid coordinates AND no route overlay to show
-  if (validProviders.length === 0 && !routeOverlayId) {
+  if (!shouldInit) {
     return (
       <div className="w-full h-full rounded-lg overflow-hidden border flex items-center justify-center bg-muted">
         <p className="text-muted-foreground">No hay proveedores con ubicación disponible</p>

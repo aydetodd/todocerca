@@ -1,8 +1,8 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { useToast } from '@/hooks/use-toast';
-
-export type UserStatus = 'available' | 'busy' | 'offline';
+import { createProviderStatusSubscriptions, type UserStatus } from '@/lib/providerStatusSubscription';
+export type { UserStatus } from '@/lib/providerStatusSubscription';
 
 // Shared state across all hook instances so every semaphore stays in sync
 let globalStatus: UserStatus | null = null;
@@ -12,6 +12,8 @@ function broadcastStatus(s: UserStatus) {
   globalStatus = s;
   listeners.forEach(fn => fn(s));
 }
+
+const subscribeToProviderStatus = createProviderStatusSubscriptions(supabase, broadcastStatus);
 
 export function useProviderStatus() {
   const { toast } = useToast();
@@ -23,6 +25,7 @@ export function useProviderStatus() {
 
   // Register this instance as a listener for cross-component sync
   useEffect(() => {
+    mountedRef.current = true;
     const listener = (s: UserStatus) => {
       if (mountedRef.current) setStatus(s);
     };
@@ -39,9 +42,10 @@ export function useProviderStatus() {
 
   // Fetch initial status
   useEffect(() => {
+    let cancelled = false;
     const checkUserRole = async () => {
       const { data: { user } } = await supabase.auth.getUser();
-      if (!user || !mountedRef.current) return;
+      if (!user || cancelled || !mountedRef.current) return;
 
       setUserId(user.id);
 
@@ -51,7 +55,7 @@ export function useProviderStatus() {
         .eq('user_id', user.id)
         .single();
 
-      if (!mountedRef.current) return;
+      if (cancelled || !mountedRef.current) return;
 
       // Allow ALL users to use the semáforo (not just providers)
       setIsProvider(true);
@@ -62,35 +66,14 @@ export function useProviderStatus() {
     };
 
     checkUserRole();
+    return () => { cancelled = true; };
   }, []);
 
   // Realtime subscription
   useEffect(() => {
     if (!userId) return;
-
-    const channel = supabase
-      .channel(`provider_status_sync_${userId}`)
-      .on(
-        'postgres_changes',
-        {
-          event: 'UPDATE',
-          schema: 'public',
-          table: 'profiles',
-          filter: `user_id=eq.${userId}`
-        },
-        (payload) => {
-          const next = (payload.new as any)?.estado;
-          if (next === 'available' || next === 'busy' || next === 'offline') {
-            broadcastStatus(next);
-          }
-        }
-      )
-      .subscribe();
-
-    return () => {
-      supabase.removeChannel(channel);
-    };
-  }, [userId, isProvider]);
+    return subscribeToProviderStatus(userId);
+  }, [userId]);
 
   const updateStatus = useCallback(async (newStatus: UserStatus) => {
     if (loading || !userId) return;

@@ -4,3 +4,4 @@
 - QR camera readers decode with zxing-wasm via qrCameraReader.ts (wasm bundled locally, no CDN); html5-qrcode failed on real phone frames that zxing reads.
 
 - moduleAvailability gates paused modules before lazy rendering and profile actions; this presentation boundary preserves attendance/transport and never replaces server financial authorization.
+- Provider status controls share one reference-counted Realtime subscription per account, using unique channel generations on remount; registering duplicate callbacks after subscribe crashes search when the map opens.

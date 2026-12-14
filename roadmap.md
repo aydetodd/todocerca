@@ -1,3 +1,9 @@
+# Congelamiento al abrir el mapa
+- [x] Localizar y reproducir el choque de canales del semáforo: registros reales de /search coinciden con las capturas.
+- [x] Compartir la suscripción entre encabezado y mapa sin perder sincronización; conservar mapa de ruta aun sin unidades y añadir Volver a rutas.
+- [x] Doce pruebas aprobadas y compilación correcta; Cajeme/Ruta 3 y Ruta 1 Blvd -200, zoom, regreso y reapertura en 390/1280px con trazos y unidades reales, sin errores.
+- [ ] Comprobar apertura desde la cuenta real de Martín: la sesión administrada no está disponible en Supabase externo; requiere publicación y comprobación del usuario.
+
 # Tempocerca entre Entrada y Salida del Reloj
 - [x] Rechazar en servidor una Salida demasiado cercana a la Entrada real, mostrar hora disponible y no guardar el intento.
 - [x] Configurar minutos por empresa, con 15 iniciales y 0 para desactivar; no usar 80% del turno porque en 8 horas bloquearía 6 h 24 min. No modificar checadas, turnos, geocercas, saldos ni avisos existentes.
