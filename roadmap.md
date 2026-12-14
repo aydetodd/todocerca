@@ -1,7 +1,8 @@
 # Invitación de terminal del Reloj rechazada
-- [ ] Reproducir y localizar el rechazo «Sin permiso» al aceptar una Terminal operativa.
-- [ ] Corregir únicamente la aceptación legítima, conservando jerarquía, revocación y aislamiento entre empresas.
-- [ ] Probar aceptación, reintento y rechazo de una empresa ajena; revisar pantalla y compilación.
+- [x] Reproducida la invitación real: la capa de pruebas exigía acceso activo antes de aceptar y rechazaba al invitado pendiente con «Sin permiso».
+- [x] La aceptación propia pasa directamente a la validación de invitación; cuentas ajenas, revocadas y jerarquías conservan sus rechazos. Terminal de cobro revisada y sin cambios.
+- [x] Prueba temporal y prueba con la invitación real revertidas: aceptación y rol operativo correctos, invitación ajena rechazada, cero datos temporales y la invitación real sigue pendiente; 68 pruebas aprobadas y compilación correcta.
+- [ ] Pulsar Aceptar invitación desde el teléfono real: requiere la acción del usuario; la base corregida ya está activa y no necesita publicar pantallas.
 
 # Congelamiento al abrir el mapa
 - [x] Localizar y reproducir el choque de canales del semáforo: registros reales de /search coinciden con las capturas.
