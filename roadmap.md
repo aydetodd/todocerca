@@ -1,3 +1,8 @@
+# Impresión de tarjetas de empleados por rango
+- [x] Corregir la selección automática y el límite de cuatro: preguntar terminación inicial y final, imprimir cuatro empleados por hoja y continuar en las hojas necesarias.
+- [x] Conservar impresión de tarjetas apagadas no archivadas, validar rangos y probar el PDF y la pantalla sin cambiar empleados ni checadas: nueve pruebas; 11–14 generó cuatro tarjetas en una hoja y 11–15 cinco en dos, incluida una apagada; rango invertido rechazado y cero errores de pantalla.
+- [ ] Comprobar la descarga desde la cuenta real después de publicar; la sesión administrada no está disponible en Supabase externo.
+
 # Presentación limpia del lector de asistencia
 - [x] Ocultar «Modo de pruebas» y «Presencia programada» como textos del lector, sin eliminar la revisión de presencia ni cambiar registros, permisos o secuencias.
 - [x] Dar prioridad a la cámara, ordenar el nombre de la empresa y conservar seis botones grandes, avisos de resultado y acceso discreto a presencia.

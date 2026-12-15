@@ -7,15 +7,15 @@ import { buildMirrorTable, type MirrorPage } from '@/lib/attendanceMirror';
 import { generarPdfTarjetasQard, type QardCardPrint } from '@/lib/qardPrint';
 
 export type AttendancePrintCompany = {companyName:string;companyAddress:string};
-/** Una hoja = cuatro personas distintas (una QaRd por persona, máximo 4). */
+/** Cuatro personas distintas por hoja; el generador continúa en las hojas necesarias. */
 export function attendanceEmployeePrint(cards:{name:string;number:string}[],company:AttendancePrintCompany):QardCardPrint[]{
- const unique=cards.filter((c,i)=>cards.findIndex(o=>o.number===c.number)===i).slice(0,4);
+ const unique=cards.filter((c,i)=>cards.findIndex(o=>o.number===c.number)===i);
  return unique.map(card=>{const number=card.number.replace(/\D/g,'');
   if(number.length!==16)throw new Error('El gafete no tiene un número QaRd válido.');
   return {qardNumber:number,alias:card.name,copias:1,activada:true,operational:{...company,balanceMxn:ATTENDANCE_BALANCE_MXN}};});
 }
 export async function downloadEmployeeCards(employees:string[],company:AttendancePrintCompany){
- const cards=await Promise.all(employees.slice(0,4).map(async id=>{const {data,error}=await supabase.rpc('attendance_card',{_employee:id});if(error)throw error;return data as {name:string;number:string};}));
+ const cards=await Promise.all(employees.map(async id=>{const {data,error}=await supabase.rpc('attendance_card',{_employee:id});if(error)throw error;return data as {name:string;number:string};}));
  await generarPdfTarjetasQard(attendanceEmployeePrint(cards,company));
 }
 export async function downloadLotPdf(name:string,code:string){

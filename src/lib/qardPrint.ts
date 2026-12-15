@@ -403,7 +403,7 @@ export async function generarPdfTarjetasQard(
   });
 
   const tituloBase = cards[0]?.operational
-    ? `QaRd de asistencia${cards[0].alias ? " · " + cards[0].alias : ""}`
+    ? `QaRd de asistencia${cards.length > 1 ? ` · ${cards.length} tarjetas` : cards[0].alias ? " · " + cards[0].alias : ""}`
     : cards.length === 1
       ? `Tarjetas QaRd${cards[0].alias ? " · " + protegerNombreQard(cards[0].alias) : ""}`
       : `Tarjetas QaRd (${cards.length})`;

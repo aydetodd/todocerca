@@ -466,7 +466,7 @@ export function AttendanceManagement({ state }: { state: ReturnType<typeof useAt
           onCreate={async draft => { const result = await run('save_employee', draft); if (result) setNotice('QaRd de asistencia activada en tu espacio.'); return Boolean(result); }}
           onImport={openImport} onEdit={editEmployee} onDeactivate={setDeactivate}
           onToggle={employee => void run('set_employee_enabled', { id: employee.id, enabled: employee.enabled === false })}
-          onPrint={employee => { const printable = employees.filter(item => item.status === 'active'); const start = Math.max(0, printable.findIndex(item => item.id === employee.id)); const ids = [...printable.slice(start), ...printable.slice(0, start)].slice(0, 4).map(item => item.id); void file(() => downloadEmployeeCards(ids, { companyName: snapshot.name, companyAddress: snapshot.company_data?.address ?? snapshot.company_address ?? '' })); }} />
+          onPrint={selected => { void file(async () => { await downloadEmployeeCards(selected.map(item => item.id), { companyName: snapshot.name, companyAddress: snapshot.company_data?.address ?? snapshot.company_address ?? '' }); setNotice(`${selected.length} ${selected.length === 1 ? 'tarjeta preparada' : 'tarjetas preparadas'} para imprimir.`); }); }} />
       </TabsContent>
 
       <TabsContent value="shifts">
