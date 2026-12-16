@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Building2, ChevronLeft, ChevronRight, Download, FileSpreadsheet, MapPin, Pencil, Plus, RefreshCw, RotateCcw, ShieldX, Trash2, Upload } from 'lucide-react';
+import { Building2, ChevronLeft, ChevronRight, Download, FileSpreadsheet, MapPin, Pencil, Plus, RefreshCw, RotateCcw, ScanLine, ShieldX, Trash2, Upload } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -505,6 +505,11 @@ export function AttendanceManagement({ state }: { state: ReturnType<typeof useAt
       </TabsContent>
 
       <TabsContent value="team">
+        <section aria-label="Usar mi cuenta como terminal" className="border border-border rounded-lg p-4 mb-7 max-w-md">
+          <h2 className="text-lg font-bold">Usar mi cuenta como terminal</h2>
+          <p className="text-sm text-muted-foreground mt-1 mb-3">Si no tienes otra persona que cheque, tú mismo puedes leer las QaRd de asistencia con este teléfono. No necesitas invitación.</p>
+          <Button asChild><a href={`/terminal-asistencia?attendance_company=${state.company}`}><ScanLine className="mr-2 h-4 w-4" />Abrir lector</a></Button>
+        </section>
         <h2 className="text-xl font-bold mb-4">Invitar a mi equipo</h2>
         <form className="space-y-4 max-w-md mb-7" onSubmit={event => { event.preventDefault(); void run('invite', { phone, role: inviteRole }).then(result => { if (result) setPhone(''); }); }}>
           <PhoneInput value={phone} onChange={setPhone} required />

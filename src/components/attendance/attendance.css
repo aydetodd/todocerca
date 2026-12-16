@@ -121,6 +121,7 @@ body.corporate-background :is(.attendance-page,.attendance-embedded) :is(.at-shi
 
 /* Cámara protagonista: la empresa y la revisión flotan sobre la imagen, sin encabezado blanco. */
 .attendance-guard-identity{position:absolute;inset:0 0 auto;z-index:3;display:flex;align-items:flex-start;justify-content:space-between;gap:12px;padding:calc(10px + env(safe-area-inset-top)) 12px 34px;pointer-events:none;background:linear-gradient(to bottom,hsl(var(--attendance-dark) / .9),hsl(var(--attendance-dark) / 0));}
+.attendance-guard-tools{display:flex;gap:8px;flex:0 0 auto;}
 .attendance-guard .attendance-presence-action{position:relative;pointer-events:auto;flex:0 0 44px;width:44px;height:44px;min-height:44px;padding:0;border-radius:50%;white-space:normal;background:hsl(var(--attendance-dark) / .78);color:hsl(var(--attendance-light));border:1px solid hsl(var(--attendance-light) / .7);box-shadow:0 2px 10px hsl(var(--attendance-dark) / .35);backdrop-filter:blur(6px);}
 .attendance-guard .attendance-presence-action:hover{background:hsl(var(--attendance-dark));color:hsl(var(--attendance-light));}
 .attendance-guard .attendance-presence-action[aria-pressed=true]{background:hsl(var(--attendance-scan-active));color:hsl(var(--attendance-scan-active-text));border-color:hsl(var(--attendance-light));}

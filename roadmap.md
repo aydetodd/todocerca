@@ -1,3 +1,8 @@
+# Cualquier nivel puede ser terminal de asistencia
+- [x] Permitir que dueño, Gerencia/RH y supervisor chequen asistencia y presencia con su propia cuenta; cuenta ajena sigue rechazada (prueba reversible en la migración, sin checadas restantes).
+- [x] Acceso «Usar mi cuenta como terminal» en Personal y botón para volver a la empresa desde el lector.
+- [ ] Probar una checada real del dueño después de publicar; la sesión real no está disponible aquí.
+
 # Impresión de tarjetas de empleados por rango
 - [x] Corregir la selección automática y el límite de cuatro: preguntar terminación inicial y final, imprimir cuatro empleados por hoja y continuar en las hojas necesarias.
 - [x] Conservar impresión de tarjetas apagadas no archivadas, validar rangos y probar el PDF y la pantalla sin cambiar empleados ni checadas: nueve pruebas; 11–14 generó cuatro tarjetas en una hoja y 11–15 cinco en dos, incluida una apagada; rango invertido rechazado y cero errores de pantalla.

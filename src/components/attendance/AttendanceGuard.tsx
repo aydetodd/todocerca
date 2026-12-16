@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { startQrCamera } from '@/lib/qrCameraReader';
-import { CheckCircle2, XCircle, RefreshCw, ScanLine } from 'lucide-react';
+import { CheckCircle2, ChevronLeft, XCircle, RefreshCw, ScanLine } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { actions, actionLabel, attendanceTime, type AttendanceAction, type EventAction } from '@/lib/attendance';
 import { attendanceScanSequenceError } from '@/lib/attendanceScanRules';
@@ -13,7 +13,7 @@ import { useAttendancePresence } from './useAttendancePresence';
 type Pending={epoch:number;key:string;payload:Record<string,unknown>};
 type Feedback={id:number;text:string;success:boolean};
 type RecentScan={name:string;lastAction:EventAction;actions:Set<AttendanceAction>};
-export default function AttendanceGuard({company,companyName,testEpoch=0,onRevoked}:{company:string;companyName:string;testEpoch?:number;onRevoked:()=>void}) {
+export default function AttendanceGuard({company,companyName,testEpoch=0,onRevoked,exitHref}:{company:string;companyName:string;testEpoch?:number;onRevoked:()=>void;exitHref?:string}) {
  const [action,setAction]=useState<AttendanceAction|'presence'>('entry');const [suggestion,setSuggestion]=useState<string>('');const [feedback,setFeedback]=useState<Feedback|null>(null);const [holder,setHolder]=useState('');const [cameraError,setCameraError]=useState('');const [retry,setRetry]=useState(false);const [busy,setBusy]=useState(false);
  const [day,setDay]=useState(getHermosilloToday);const presence=useAttendancePresence(company,day);const [roundKey,setRoundKey]=useState('');const roundRef=useRef<PresenceRound|undefined>(undefined);roundRef.current=presence.rounds.find(round=>presenceRoundKey(round)===roundKey);
  useEffect(()=>{setDay(attendanceDay(new Date(presence.now).toISOString()));},[presence.now]);
@@ -68,6 +68,8 @@ export default function AttendanceGuard({company,companyName,testEpoch=0,onRevok
     <div className="attendance-frame" aria-hidden="true"><i/><i/><i/><i/></div>
     <div className="attendance-guard-identity">
      <h1 className="attendance-guard-company">{companyName}</h1>
+     <div className="attendance-guard-tools">
+     {exitHref&&<Button variant="outline" size="icon" className="attendance-presence-action" asChild title="Volver a mi empresa"><a href={exitHref} aria-label="Volver a mi empresa"><ChevronLeft aria-hidden="true"/></a></Button>}
      <Button
       variant="outline"
       size="icon"
@@ -81,6 +83,7 @@ export default function AttendanceGuard({company,companyName,testEpoch=0,onRevok
       <ScanLine aria-hidden="true"/>
       {action!=='presence'&&openPresenceRounds.length>0&&<span className="attendance-presence-dot" role="status" aria-label="Revisión de presencia disponible"/>}
      </Button>
+     </div>
     </div>
     {(action==='presence'||presence.error)&&<div className="attendance-presence-panel">
      {action==='presence'&&<select disabled={busy||retry} aria-label="Hora de revisión" value={roundKey} onChange={event=>{setRoundKey(event.target.value);setFeedback(null);setHolder('');}}><option value="">Hora de revisión</option>{openPresenceRounds.map(round=><option key={presenceRoundKey(round)} value={presenceRoundKey(round)}>{attendanceTime(round.scheduled_at)} · {round.shift_name}</option>)}</select>}

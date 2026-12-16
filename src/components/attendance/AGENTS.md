@@ -27,3 +27,4 @@
 - Formato Espejo stores the client's import headers/mapping and each imported row server-side (attendance_import_templates/attendance_employee_sources via attendance_mirror_save/page, owner/RH only); exports put client columns first in original order, TodoCerca columns last, from src/lib/attendanceMirror.ts — no change to events, shifts or the immutable ledger.
 - Exit time-fence minutes are company-scoped and enforced by an attendance_events BEFORE INSERT trigger, so premature exits never depend on terminal clocks.
 - Global attendance policy is versioned by attendance_companies triggers into attendance_policy_versions; each event stamps policy_version, so edits only affect new marks.
+- Scans and presence checks accept any active company role (owner/RH/supervisor/guard); geofences still bind only guard_terminal rows, and managers reach the reader through /terminal-asistencia?attendance_company=, never a second membership row, because (company,user) is unique.
