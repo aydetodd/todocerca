@@ -2,7 +2,7 @@
 // automáticamente al cruzar los waypoints ordenados configurados por el concesionario.
 // Soporta secuencias ilimitadas: A → B → C → D → …
 // Cierra el viaje al tocar el último waypoint y abre el siguiente ciclo empezando en el waypoint 1.
-import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.0";
+import { createClient } from "npm:@supabase/supabase-js@2";
 import { corsHeaders } from "npm:@supabase/supabase-js@2/cors";
 import { legacyTickMayAdvance } from './tripOwnership.ts';
 
@@ -57,8 +57,11 @@ Deno.serve(async (req) => {
       anonKey,
       { global: { headers: { Authorization: authHeader } } },
     );
-    const { data: { user } } = await callerClient.auth.getUser();
-    if (!user) {
+    // Validar el JWT localmente evita saturar Auth con una llamada cada 15 segundos.
+    const token = authHeader.replace("Bearer ", "");
+    const { data: claimsData, error: claimsError } = await callerClient.auth.getClaims(token);
+    const userId = claimsData?.claims.sub;
+    if (claimsError || !userId) {
       return new Response(JSON.stringify({ error: "unauthorized" }), {
         status: 401,
         headers: { ...corsHeaders, "Content-Type": "application/json" },
@@ -74,7 +77,7 @@ Deno.serve(async (req) => {
     }
 
     // A driver who turned off (red semaphore) never opens or advances trips.
-    const { data: callerProfile } = await supabase.from("profiles").select("estado").eq("user_id", user.id).maybeSingle();
+    const { data: callerProfile } = await supabase.from("profiles").select("estado").eq("user_id", userId).maybeSingle();
     if (!callerProfile || callerProfile.estado === "offline") return new Response(JSON.stringify({ skipped: true, reason: "driver_offline" }), { headers: { ...corsHeaders, "Content-Type": "application/json" } });
 
     // The kiosk serializes its own trip transitions. Never run both engines.
@@ -127,7 +130,7 @@ Deno.serve(async (req) => {
     const { data: chofer } = await supabase
       .from("choferes_empresa")
       .select("id, proveedor_id")
-      .eq("user_id", user.id)
+      .eq("user_id", userId)
       .eq("is_active", true)
       .eq("proveedor_id", unidad.proveedor_id)
       .maybeSingle();

@@ -1,5 +1,6 @@
 import { useEffect, useRef } from "react";
 import { supabase } from "@/integrations/supabase/client";
+import { sendTripGeofenceTick } from "@/lib/tripGeofence";
 
 /**
  * Hook que envía la ubicación del chofer al edge function `trip-geofence-tick`
@@ -19,9 +20,7 @@ export function useAutoTripGeofence(unidadId: string | null | undefined, active:
 
     const send = async (lat: number, lng: number) => {
       try {
-        await supabase.functions.invoke("trip-geofence-tick", {
-          body: { unidad_id: unidadId, lat, lng },
-        });
+        await sendTripGeofenceTick(supabase, { unidadId, lat, lng });
       } catch (err) {
         console.warn("[useAutoTripGeofence] tick error", err);
       }
