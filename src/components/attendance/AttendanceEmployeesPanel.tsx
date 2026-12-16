@@ -107,14 +107,14 @@ export default function AttendanceEmployeesPanel({ company, companyName, company
       <DialogContent className="at-modal max-w-md">
         <DialogHeader><DialogTitle>Imprimir tarjetas de empleados</DialogTitle></DialogHeader>
         <form className="space-y-4" onSubmit={event => { event.preventDefault(); confirmPrint(); }}>
-          <p className="text-sm text-muted-foreground">Escribe de qué terminación a qué terminación quieres imprimir. Por ejemplo, del 11 al 14 salen cuatro empleados.</p>
+          <p className="text-sm text-muted-foreground">Escribe de qué terminación a qué terminación quieres imprimir. Por ejemplo, del 11 al 14 salen cuatro empleados. Primero verás el PDF y después lo mandas a imprimir.</p>
           <div className="grid grid-cols-2 gap-3">
             <div><Label htmlFor="print-from">Desde el número</Label><Input id="print-from" autoFocus inputMode="numeric" autoComplete="off" maxLength={2} value={printFrom} onChange={event => { setPrintFrom(event.target.value.replace(/\D/g, '')); setPrintError(''); }} /></div>
             <div><Label htmlFor="print-to">Hasta el número</Label><Input id="print-to" inputMode="numeric" autoComplete="off" maxLength={2} value={printTo} onChange={event => { setPrintTo(event.target.value.replace(/\D/g, '')); setPrintError(''); }} /></div>
           </div>
           <p className="text-sm" role="status">{printSelection.length ? `${printSelection.length} ${printSelection.length === 1 ? 'tarjeta' : 'tarjetas'} · ${Math.ceil(printSelection.length / 4)} ${printSelection.length <= 4 ? 'hoja' : 'hojas'} · 4 por hoja` : 'No hay tarjetas para este rango.'}</p>
           {printError && <p role="alert" className="text-sm text-destructive">{printError}</p>}
-          <div className="flex flex-wrap justify-end gap-2"><Button type="button" variant="outline" disabled={busy} onClick={() => setPrintOpen(false)}>Cancelar</Button><Button type="submit" disabled={busy}><Printer className="mr-2 h-4 w-4" />{busy ? 'Preparando…' : 'Imprimir'}</Button></div>
+          <div className="flex flex-wrap justify-end gap-2"><Button type="button" variant="outline" disabled={busy} onClick={() => setPrintOpen(false)}>Cancelar</Button><Button type="submit" disabled={busy}><Printer className="mr-2 h-4 w-4" />{busy ? 'Preparando…' : 'Ver PDF'}</Button></div>
         </form>
       </DialogContent>
     </Dialog>

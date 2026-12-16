@@ -1,6 +1,7 @@
 # Impresión de tarjetas de empleados por rango
 - [x] Corregir la selección automática y el límite de cuatro: preguntar terminación inicial y final, imprimir cuatro empleados por hoja y continuar en las hojas necesarias.
 - [x] Conservar impresión de tarjetas apagadas no archivadas, validar rangos y probar el PDF y la pantalla sin cambiar empleados ni checadas: nueve pruebas; 11–14 generó cuatro tarjetas en una hoja y 11–15 cinco en dos, incluida una apagada; rango invertido rechazado y cero errores de pantalla.
+- [x] Mostrar primero el PDF en pantalla con «Descargar PDF», «Abrir PDF» e «Imprimir»; en computadora ya no se abre «Compartir». Probado con cinco tarjetas ficticias: vista previa de dos hojas y descarga real del archivo.
 - [ ] Comprobar la descarga desde la cuenta real después de publicar; la sesión administrada no está disponible en Supabase externo.
 
 # Presentación limpia del lector de asistencia

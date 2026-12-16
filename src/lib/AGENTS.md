@@ -5,3 +5,5 @@
 
 - moduleAvailability gates paused modules before lazy rendering and profile actions; this presentation boundary preserves attendance/transport and never replaces server financial authorization.
 - Provider status controls share one reference-counted Realtime subscription per account, using unique channel generations on remount; registering duplicate callbacks after subscribe crashes search when the map opens.
+
+- Card PDFs are built by crearPdfTarjetasQard (no delivery); attendance previews the blob in AttendanceCardsPdfDialog before download/print, and the native share sheet is used only on touch devices, because desktop share replaced the download.

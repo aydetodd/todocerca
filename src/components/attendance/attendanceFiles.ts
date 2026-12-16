@@ -4,7 +4,7 @@ import writeXlsxFile from 'write-excel-file/browser';
 import { supabase } from '@/integrations/supabase/client';
 import { ATTENDANCE_BALANCE_MXN, attendanceCsv, csvCell, attendanceExportColumns, attendanceExportRow, type PayrollRow } from '@/lib/attendance';
 import { buildMirrorTable, type MirrorPage } from '@/lib/attendanceMirror';
-import { generarPdfTarjetasQard, type QardCardPrint } from '@/lib/qardPrint';
+import { crearPdfTarjetasQard, type QardCardPrint, type QardPdfFile } from '@/lib/qardPrint';
 
 export type AttendancePrintCompany = {companyName:string;companyAddress:string};
 /** Cuatro personas distintas por hoja; el generador continúa en las hojas necesarias. */
@@ -14,9 +14,12 @@ export function attendanceEmployeePrint(cards:{name:string;number:string}[],comp
   if(number.length!==16)throw new Error('El gafete no tiene un número QaRd válido.');
   return {qardNumber:number,alias:card.name,copias:1,activada:true,operational:{...company,balanceMxn:ATTENDANCE_BALANCE_MXN}};});
 }
-export async function downloadEmployeeCards(employees:string[],company:AttendancePrintCompany){
+/** Prepara el PDF de gafetes; la pantalla lo muestra antes de descargar o imprimir. */
+export async function buildEmployeeCardsPdf(employees:string[],company:AttendancePrintCompany):Promise<QardPdfFile>{
  const cards=await Promise.all(employees.map(async id=>{const {data,error}=await supabase.rpc('attendance_card',{_employee:id});if(error)throw error;return data as {name:string;number:string};}));
- await generarPdfTarjetasQard(attendanceEmployeePrint(cards,company));
+ const pdf=await crearPdfTarjetasQard(attendanceEmployeePrint(cards,company));
+ if(!pdf)throw new Error('No se pudo preparar el PDF de las tarjetas.');
+ return pdf;
 }
 export async function downloadLotPdf(name:string,code:string){
  const image=await QRCode.toDataURL(`TCLOT:${code}`,{width:700,margin:2});const pdf=new jsPDF();

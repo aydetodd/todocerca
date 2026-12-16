@@ -47,7 +47,8 @@ import { MIRROR_FIELD_LABELS, MIRROR_REQUIRED, type MirrorField, type MirrorPage
 import { attendancePurchaseTotal, attendancePricing, ATTENDANCE_BASE_PRICE_MXN } from '@/lib/attendancePurchase';
 import { attendanceCommand, useAttendance } from '@/components/attendance/useAttendance';
 import TerminalGeofenceDialog, { geofenceKindLabel, type TerminalGeofence } from '@/components/attendance/TerminalGeofenceDialog';
-import { downloadAttendanceCsv, downloadAttendanceExcel, downloadEmployeeCards, downloadMirror } from '@/components/attendance/attendanceFiles';
+import { downloadAttendanceCsv, downloadAttendanceExcel, buildEmployeeCardsPdf, downloadMirror } from '@/components/attendance/attendanceFiles';
+import AttendanceCardsPdfDialog, { type AttendanceCardsPdf } from '@/components/attendance/AttendanceCardsPdfDialog';
 import AttendanceCard from '@/components/attendance/AttendanceCard';
 import AttendanceEmployeesPanel from '@/components/attendance/AttendanceEmployeesPanel';
 import AttendanceCompanyForm from '@/components/attendance/AttendanceCompanyForm';
@@ -381,6 +382,7 @@ export function AttendanceManagement({ state }: { state: ReturnType<typeof useAt
     const ids = scope.mode === 'global' ? undefined : new Set([...visibleRows.map(row => row.employeeId), ...visibleMissing.map(item => item.employeeId), ...visibleEmployees.map(item => item.id)]);
     await downloadMirror(data as unknown as MirrorPage, visibleRows, visibleMissing, format, ids);
   };
+  const [cardsPdf, setCardsPdf] = useState<AttendanceCardsPdf | null>(null);
   const file = async (task: () => Promise<void> | void) => {
     setBusy(true);
     try { await task(); }
@@ -466,7 +468,8 @@ export function AttendanceManagement({ state }: { state: ReturnType<typeof useAt
           onCreate={async draft => { const result = await run('save_employee', draft); if (result) setNotice('QaRd de asistencia activada en tu espacio.'); return Boolean(result); }}
           onImport={openImport} onEdit={editEmployee} onDeactivate={setDeactivate}
           onToggle={employee => void run('set_employee_enabled', { id: employee.id, enabled: employee.enabled === false })}
-          onPrint={selected => { void file(async () => { await downloadEmployeeCards(selected.map(item => item.id), { companyName: snapshot.name, companyAddress: snapshot.company_data?.address ?? snapshot.company_address ?? '' }); setNotice(`${selected.length} ${selected.length === 1 ? 'tarjeta preparada' : 'tarjetas preparadas'} para imprimir.`); }); }} />
+          onPrint={selected => { void file(async () => { const pdf = await buildEmployeeCardsPdf(selected.map(item => item.id), { companyName: snapshot.name, companyAddress: snapshot.company_data?.address ?? snapshot.company_address ?? '' }); setCardsPdf({ ...pdf, cards: selected.length }); }); }} />
+        <AttendanceCardsPdfDialog pdf={cardsPdf} onClose={() => setCardsPdf(null)} />
       </TabsContent>
 
       <TabsContent value="shifts">

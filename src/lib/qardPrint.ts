@@ -367,17 +367,20 @@ export type QardCardPrint = {
   operational?: QardOperationalPrint;
 };
 
-export async function generarPdfTarjetasQard(
+export type QardPdfFile = { blob: Blob; filename: string; pages: number };
+
+/** Arma el PDF sin entregarlo; quien llama decide si lo muestra, descarga o comparte. */
+export async function crearPdfTarjetasQard(
   input: string | QardCardPrint[],
   vencimiento = "12/99",
   alias?: string | null
-) {
+): Promise<QardPdfFile | null> {
   const cards: QardCardPrint[] =
     typeof input === "string"
       ? [{ qardNumber: input, vencimiento, alias, copias: 4 }]
       : input.filter(card => card.activada === true);
 
-  if (!cards.length) return;
+  if (!cards.length) return null;
 
   const doc = new jsPDF({ unit: "mm", format: "a4", orientation: "portrait" });
   const pageW = 210;
@@ -482,34 +485,43 @@ export async function generarPdfTarjetasQard(
   );
 
   const filename = `QaRd-${cards.length === 1 ? cards[0].qardNumber : "tarjetas"}.pdf`;
-  const blob = doc.output("blob");
+  return { blob: doc.output("blob"), filename, pages: doc.getNumberOfPages() };
+}
 
-  // 1) Móvil (iOS/Android): compartir/guardar el archivo con la hoja nativa
-  try {
-    const nav: any = navigator;
-    const file = new File([blob], filename, { type: "application/pdf" });
-    if (nav.canShare && nav.canShare({ files: [file] })) {
-      await nav.share({ files: [file], title: filename });
-      return;
-    }
-  } catch {
-    // si el usuario cancela o falla, seguimos con la descarga normal
-  }
-
-  // 2) Escritorio: descarga directa
+/** Descarga directa del archivo; el enlace se libera después de dar tiempo al navegador. */
+export function descargarPdfQard(blob: Blob, filename: string) {
   const url = URL.createObjectURL(blob);
-  try {
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = filename;
-    a.rel = "noopener";
-    document.body.appendChild(a);
-    a.click();
-    a.remove();
-  } catch {
-    window.open(url, "_blank");
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = filename;
+  a.rel = "noopener";
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 30000);
+}
+
+export async function generarPdfTarjetasQard(
+  input: string | QardCardPrint[],
+  vencimiento = "12/99",
+  alias?: string | null
+) {
+  const pdf = await crearPdfTarjetasQard(input, vencimiento, alias);
+  if (!pdf) return;
+  const { blob, filename } = pdf;
+
+  // 1) Solo teléfonos y tabletas usan la hoja nativa; en computadora abría «Compartir» en vez de descargar.
+  if (typeof matchMedia === "function" && matchMedia("(pointer: coarse)").matches) {
+    try {
+      const file = new File([blob], filename, { type: "application/pdf" });
+      if (navigator.canShare?.({ files: [file] })) {
+        await navigator.share({ files: [file], title: filename });
+        return;
+      }
+    } catch (error) {
+      if ((error as DOMException)?.name === "AbortError") return;
+    }
   }
 
-  // 3) Fallback: abrir en pestaña nueva si el navegador bloquea la descarga
-  setTimeout(() => URL.revokeObjectURL(url), 8000);
+  descargarPdfQard(blob, filename);
 }
