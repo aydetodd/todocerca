@@ -1,3 +1,9 @@
+# Manual público del Reloj checador digital · edición 2027
+- [x] Actualizar veinte capítulos con políticas versionadas, tempocerca, lector limpio, terminal propia e impresión por rango; web y PDF comparten el texto.
+- [x] Abrir /manual-reloj-checador-digital-2027 sin registro ni consultas privadas, con índice y PDF descargable de 22 páginas; todas las páginas inspeccionadas sin cortes ni superposiciones.
+- [x] Comprobar 390/672/1280px, navegación a tempocerca y tres descargas completas, cero errores y sin desbordamientos; 24 pruebas de impresión/protocolo/tempocerca aprobadas. Una prueba previa de política espera un objeto sin el campo de tempocerca ya existente; no se modifica operación ni esa prueba en esta tarea.
+- [ ] Publicar y comprobar el enlace en todocerca.mx antes de compartirlo en TikTok.
+
 # Cualquier nivel puede ser terminal de asistencia
 - [x] Permitir que dueño, Gerencia/RH y supervisor chequen asistencia y presencia con su propia cuenta; cuenta ajena sigue rechazada (prueba reversible en la migración, sin checadas restantes).
 - [x] Acceso «Usar mi cuenta como terminal» en Personal y botón para volver a la empresa desde el lector.

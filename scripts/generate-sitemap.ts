@@ -18,6 +18,7 @@ const entries: SitemapEntry[] = [
   { path: "/comparativa", changefreq: "monthly", priority: "0.8" },
   { path: "/como-funciona", changefreq: "monthly", priority: "0.8" },
   { path: "/condiciones-del-servicio", changefreq: "monthly", priority: "0.5" },
+  { path: "/manual-reloj-checador-digital-2027", lastmod: "2026-12-16", changefreq: "monthly", priority: "0.8" },
 ]
 
 function generateSitemap(entries: SitemapEntry[]) {

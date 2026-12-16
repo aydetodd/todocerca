@@ -1,0 +1,624 @@
+{
+  "title": "Manual del Reloj checador digital",
+  "edition": "3.0",
+  "year": 2027,
+  "updated": "16 de diciembre de 2026",
+  "url": "https://todocerca.mx/manual-reloj-checador-digital-2027",
+  "chapters": [
+    {
+      "id": "alcance",
+      "title": "Qué es y qué no hace",
+      "intro": "El Reloj checador digital de TodoCerca registra asistencia con gafetes QaRd, organiza turnos y entrega reportes para Recursos Humanos. La empresa configura sus reglas y el sistema confirma cada checada.",
+      "blocks": [
+        {
+          "title": "Qué puedes hacer",
+          "items": [
+            "Crear tu empresa y habilitar espacios de empleados.",
+            "Configurar turnos distintos por día, calendario, tolerancias y políticas por versión.",
+            "Registrar Entrada, Salida, Descanso, Regreso, Inicio de Reposo y Fin de Reposo.",
+            "Consultar jornadas, verificaciones de presencia, Banco de Tiempo y reportes; descargar Excel, CSV y gafetes en PDF."
+          ]
+        },
+        {
+          "title": "Límites importantes",
+          "items": [
+            "Los gafetes de asistencia no contienen dinero: muestran saldo cero y no activan QaRd financiera.",
+            "El RFC capturado no equivale a validación ante el SAT. No se exige CURP, selfie, biometría ni e.firma para estos gafetes.",
+            "No calcula una nómina fiscal completa, sueldos, impuestos ni CFDI. No certifica cumplimiento laboral.",
+            "Requiere internet. Un QR reconocido por la cámara no es una checada guardada: espera la confirmación."
+          ]
+        },
+        {
+          "title": "Sobre esta edición",
+          "items": [
+            "Edición 3.0 · Manual 2027, actualizado el 16 de diciembre de 2026. Describe las funciones disponibles; los ejemplos son didácticos y no muestran empleados reales. El límite semanal de 46 horas es una regla del módulo para 2027, no una certificación legal."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "inicio",
+      "title": "Crear la empresa y comenzar",
+      "intro": "Desde Inicio entra a Reloj checador digital. No necesitas activar una tarjeta financiera ni registrar una cuenta bancaria para crear tu empresa de asistencia.",
+      "blocks": [
+        {
+          "title": "Puesta en marcha",
+          "items": [
+            "Pulsa Crear mi empresa. Captura Nombre o Razón Social, Nombre completo del titular de Cuenta 00, RFC y Dirección.",
+            "Revisa los datos y guarda. La Cuenta Eje de asistencia es independiente de tu QaRd Personal.",
+            "Habilita los espacios necesarios; después crea turnos y revisa el calendario.",
+            "Registra o importa empleados, asigna turnos y descarga sus gafetes.",
+            "Invita al equipo o usa tu propia cuenta como terminal. Ensaya antes de confirmar datos reales."
+          ]
+        },
+        {
+          "title": "Qué revisar al capturar",
+          "items": [
+            "Nombre de empresa y titular: hasta 120 caracteres cada uno. RFC: 12 o 13 caracteres, en mayúsculas y sin espacios. Dirección: hasta 500 caracteres.",
+            "La empresa y dirección aparecen en los gafetes. Capturar un titular no acredita por sí solo su representación legal."
+          ]
+        },
+        {
+          "title": "Apartados de administración",
+          "items": [
+            "Jornada, Turnos, Calendario, Empleados, Mi equipo, Verificaciones y Reportes se muestran según el nivel de acceso. Pruebas es exclusivo del Apoderado. La persona invitada como terminal entra al lector, no a la administración general."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "espacios",
+      "title": "Espacios y compra",
+      "intro": "Cada empleado ocupa un espacio habilitado. Una Cuenta Eje tiene 89 posiciones de empleados: del 11 al 99. Las terminaciones 01–10 están reservadas y la cuenta principal termina en 00.",
+      "blocks": [
+        {
+          "title": "Precio y capacidad",
+          "items": [
+            "Precio normal: $150 MXN por espacio, pago único y sin renovación. Diez espacios cuestan $1,500 MXN.",
+            "Promoción del 8 al 31 de diciembre de 2026 inclusive, horario de Hermosillo: $75 MXN por espacio. Diez cuestan $750 MXN. No es una promoción permanente de 2027; revisa el importe antes de pagar.",
+            "Reservar una Cuenta Eje no regala 89 altas. Solo puedes utilizar los espacios habilitados. El programa admite hasta 1,000 Cuentas Eje y 89,000 espacios por dueño."
+          ]
+        },
+        {
+          "title": "Cómo comprar",
+          "items": [
+            "Escribe la cantidad de espacios y pulsa Pagar en Stripe. Revisa cantidad, precio y total antes de confirmar.",
+            "Al volver, espera Pago confirmado. Si tarda, pulsa Comprobar pago sin volver a comprar.",
+            "Una compra confirmada se agrega una sola vez. Si Stripe no la confirma, los espacios todavía no están disponibles."
+          ]
+        },
+        {
+          "title": "Reutilización",
+          "items": [
+            "Dar de baja a un empleado libera su espacio para otra persona y conserva las marcas anteriores. Apagar una tarjeta no es lo mismo que dar de baja. Los espacios vacíos no emiten número ni QR hasta completar y guardar el alta."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "equipo",
+      "title": "Roles e invitaciones",
+      "intro": "Cada persona debe usar su propia cuenta TodoCerca. El acceso de la empresa es distinto de su cuenta personal y no da acceso a fondos personales.",
+      "blocks": [
+        {
+          "title": "Quién hace qué",
+          "items": [
+            "Apoderado / Cuenta 00: registra la empresa, compra espacios, administra, invita niveles inferiores, revoca RH y confirma el paso a datos reales.",
+            "Gerencia / RH: administra empleados, turnos, calendario, verificaciones y reportes; invita supervisores y terminales, no otro RH.",
+            "Supervisor: coordina sus terminales y revisa aprobaciones permitidas; no administra toda la plantilla ni invita niveles iguales o superiores.",
+            "Terminal operativa: registra asistencia y verificaciones autorizadas; no compra espacios, edita empleados ni invita.",
+            "Empleado: presenta su gafete. Tenerlo no le da acceso a la administración."
+          ]
+        },
+        {
+          "title": "Enviar y aceptar una invitación",
+          "items": [
+            "La persona invitada primero se registra en TodoCerca con su teléfono.",
+            "En Mi equipo pulsa Invitar a mi equipo, escribe el teléfono con su país y elige el acceso permitido.",
+            "El invitado entra con esa misma cuenta y pulsa Aceptar invitación. No debe crear otra empresa para aceptarla."
+          ]
+        },
+        {
+          "title": "Apagar o revocar",
+          "items": [
+            "Apagar suspende temporalmente el acceso. Revocar exige motivo y retira el acceso empresarial; la cuenta personal permanece.",
+            "Revocar un superior afecta a los accesos dependientes de su cadena. Revisa el alcance antes de confirmar. Nadie revoca al dueño."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "terminal-propia",
+      "title": "Usar tu propia cuenta como terminal",
+      "intro": "El dueño, Gerencia/RH y los supervisores activos pueden abrir el lector con su misma cuenta. No necesitan invitarse a sí mismos ni perder su puesto.",
+      "blocks": [
+        {
+          "title": "Cómo abrirlo",
+          "items": [
+            "Entra a tu empresa desde Reloj checador digital y abre Mi equipo.",
+            "Localiza Usar mi cuenta como terminal y pulsa Abrir lector.",
+            "Permite la cámara, confirma el nombre de la empresa y selecciona la acción que vas a registrar.",
+            "Escanea el gafete y espera el resultado. La flecha Volver a mi empresa regresa a la administración."
+          ]
+        },
+        {
+          "title": "Empresa con un solo empleado",
+          "items": [
+            "Puedes registrar al empleado, descargar su gafete y operar tú mismo el lector. No necesitas otra cuenta de terminal solo por ser el dueño."
+          ]
+        },
+        {
+          "title": "Distinción importante",
+          "items": [
+            "La cuenta propia de dueño, RH o supervisor usada como terminal no tiene geocerca. No debe presentarse como una terminal limitada a un lugar.",
+            "La geocerca corresponde a terminales operativas invitadas y configuradas. Si tu empresa requiere validar el lugar, utiliza ese flujo.",
+            "Una cuenta ajena o sin acceso activo a la empresa no obtiene permiso por conocer el enlace del lector."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "turnos",
+      "title": "Turnos y horarios por día",
+      "intro": "Configura el turno antes de asignarlo a los empleados. Cada día encendido tiene su propia Entrada, Salida y Descanso opcional; un día apagado no es laborable.",
+      "blocks": [
+        {
+          "title": "Crear o modificar",
+          "items": [
+            "Abre Turnos. Elige 8, 12, 24 horas o Personalizado y escribe un nombre claro.",
+            "Enciende los días de trabajo y captura sus horarios. Lunes y martes pueden tener horas distintas.",
+            "Configura descanso, regreso automático y, si corresponde, reposo con o sin libertad de salir.",
+            "Revisa el límite semanal, las tolerancias, Banco de Tiempo y horas de revisión. Guarda.",
+            "Para cambiar un turno existente, edítalo y guarda el mismo turno: conserva sus empleados e historial. Revisa las horas de verificación si cambias de plantilla."
+          ]
+        },
+        {
+          "title": "Reposo y límite del módulo",
+          "items": [
+            "En un turno de 24 horas se proponen 6 horas de reposo ajustables: con libertad de salir quedan 18 horas efectivas. Sin libertad, toda la presencia cuenta como trabajo y se advierte riesgo legal.",
+            "Hasta el 31 de diciembre de 2026 el máximo configurable es 48 horas efectivas semanales por persona. Del 1 de enero al 31 de diciembre de 2027 es 46. Puedes establecer un límite menor.",
+            "El límite participa en cálculos; no es una barrera física que impida una Entrada ni una certificación laboral."
+          ]
+        },
+        {
+          "title": "Archivar y restaurar",
+          "items": [
+            "Solo se elimina un turno sin empleados ni historial. Si ya tiene datos, se archiva; conserva el pasado y deja de aceptar nuevas asignaciones, checadas y revisiones. Puedes restaurarlo cuando corresponda."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "politicas",
+      "title": "Tolerancias, tiempo extra y versiones",
+      "intro": "En Turnos encontrarás Política global de la empresa. Cada turno puede usar sus tolerancias o definir valores propios. Los cambios no reescriben las checadas anteriores.",
+      "blocks": [
+        {
+          "title": "Configurar la política",
+          "items": [
+            "Revisa las tolerancias de Entrada, Descanso, Regreso y Salida. Dentro de la tolerancia no se cuentan minutos; al superarla se cuenta toda la diferencia.",
+            "Define las horas semanales antes del excedente y los factores del primer tramo y del excedente.",
+            "Pulsa Guardar como versión N. Un cambio real crea una nueva versión; guardar sin cambios no crea otra.",
+            "Consulta Versión vigente y Ver versiones anteriores para revisar los valores y la fecha de cada versión."
+          ]
+        },
+        {
+          "title": "Ejemplo de versiones",
+          "items": [
+            "Versión 1: tolerancia de Entrada 15 minutos. Inicio 08:00; Entrada 08:16: retardo de 16 minutos, no 1.",
+            "Cambias a 5 minutos y guardas la versión 2. Las checadas nuevas usan la nueva versión; las anteriores conservan su versión. El contexto de una jornada ya iniciada se mantiene para sus cálculos."
+          ]
+        },
+        {
+          "title": "Ejemplo de tiempo extra",
+          "items": [
+            "Con 9 horas semanales antes del excedente, factor 2 y factor 3: los primeros 540 minutos se clasifican en el primer tramo; el minuto 541 inicia el excedente.",
+            "La referencia a los artículos 67 y 68 de la LFT no convierte tu regla interna en una certificación. El módulo no transforma minutos a pesos ni aplica descuentos sin sueldos y reglas confirmados."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "tempocerca",
+      "title": "Tempocerca entre Entrada y Salida",
+      "intro": "La tempocerca evita registrar una Salida apenas después de la Entrada real. Es una regla de tiempo, distinta de la geocerca del lugar.",
+      "blocks": [
+        {
+          "title": "Dónde ajustarla",
+          "items": [
+            "Abre Turnos → Política global de la empresa → Tempocerca entre Entrada y Salida.",
+            "En Tiempo mínimo después de Entrada (min) escribe los minutos de tu empresa. Se inicia con 15; admite de 0 a 120.",
+            "Escribe 0 si deseas desactivarla y guarda la nueva versión de la política. No se usa un 80% fijo del turno."
+          ]
+        },
+        {
+          "title": "Ejemplo: Entrada a las 08:30",
+          "items": [
+            "Con 15 minutos, intentar Salida a las 08:44 provoca un aviso y no guarda la marca. La primera hora permitida es 08:45.",
+            "La regla se comprueba en el servidor con la Entrada real. Cambiar el reloj del teléfono no cambia la autorización.",
+            "Poder registrar desde las 08:45 no significa que esa sea la Salida programada ni que esté justificada laboralmente. Solo pasó el mínimo de seguridad."
+          ]
+        },
+        {
+          "title": "Si aparece el aviso",
+          "items": [
+            "Revisa si elegiste Salida por error. Si la persona acaba de entrar, cambia a la acción correcta para las siguientes lecturas.",
+            "No repitas el escaneo para forzar el guardado. Espera la hora indicada o consulta al responsable de la política. El intento rechazado no modifica las horas ni el historial."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "empleados",
+      "title": "Registrar y gestionar empleados",
+      "intro": "Las QaRd de empleados son gafetes de asistencia, no tarjetas de pago. Se gestionan desde Empleados y conservan el formato de tarjeta con empresa, dirección, titular, número y QR.",
+      "blocks": [
+        {
+          "title": "Alta manual",
+          "items": [
+            "Captura Nombre completo, RFC, Puesto y Departamento. Selecciona un turno de la misma empresa o deja Sin turno asignado si todavía corresponde.",
+            "Confirma con + y espera que se guarde. Nombre y Puesto admiten hasta 120 caracteres; Departamento hasta 100.",
+            "Si no quedan espacios, el alta no se guarda. Compra capacidad o libera un espacio mediante una baja procedente; revisa el aviso antes de repetir."
+          ]
+        },
+        {
+          "title": "Activas, Apagadas y Archivadas",
+          "items": [
+            "Activas muestra las tarjetas encendidas. Apagadas incluye tarjetas deshabilitadas y espacios disponibles. Archivadas contiene empleados dados de baja.",
+            "Editar cambia los datos para el futuro. Las jornadas con marcas conservan el contexto capturado en su Entrada.",
+            "Apagar impide el uso de la tarjeta; no significa vacaciones, permiso ni falta justificada. Una tarjeta apagada pero no archivada puede imprimirse.",
+            "Dar de baja libera el espacio y mantiene el historial del empleado anterior."
+          ]
+        },
+        {
+          "title": "Ejemplo de cambio de departamento",
+          "items": [
+            "La jornada del lunes se registró en Ventas. El martes cambias al empleado a Operaciones: el lunes conserva Ventas y las nuevas jornadas usan la asignación vigente. No se reescribe el pasado."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "gafetes",
+      "title": "Ver, descargar e imprimir gafetes",
+      "intro": "La impresión ahora pregunta desde qué terminación hasta cuál quieres incluir. Primero revisas el PDF y después lo descargas o lo mandas a imprimir.",
+      "blocks": [
+        {
+          "title": "Paso a paso",
+          "items": [
+            "En Empleados pulsa Imprimir por rango o Imprimir en la tarjeta correspondiente.",
+            "Escribe Desde el número y Hasta el número: terminaciones del 11 al 99, no el número QaRd completo. El inicial no puede ser mayor que el final.",
+            "Revisa el total de tarjetas y hojas; pulsa Ver PDF. Solo se incluyen empleados registrados y no archivados del rango seleccionado.",
+            "En Tarjetas listas en PDF revisa los titulares. En computadora aparece la vista previa; en teléfono usa Abrir PDF si no aparece dentro de la pantalla.",
+            "Pulsa Descargar PDF para guardar el archivo y abrirlo después, o Imprimir desde el visor. En computadora no se abre la ventana Compartir."
+          ]
+        },
+        {
+          "title": "Ejemplos de rango",
+          "items": [
+            "11 a 14: si están registrados los cuatro empleados, salen cuatro gafetes en una hoja.",
+            "11 a 15: si están registrados los cinco, salen dos hojas; la segunda lleva el quinto.",
+            "Cada hoja A4 admite cuatro tarjetas. Si faltan empleados en el rango, el total será menor; no se inventan tarjetas ni se repiten personas para completar la hoja."
+          ]
+        },
+        {
+          "title": "Tamaño y privacidad",
+          "items": [
+            "Imprime en A4 al 100% o tamaño real, sin Ajustar a la página. Después recorta y pliega según el formato.",
+            "Los gafetes no incluyen CVV ni vencimiento financiero. No publiques gafetes reales, nombres o QR en TikTok ni en grupos abiertos."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "importacion",
+      "title": "Importar Excel o CSV",
+      "intro": "Puedes usar la lista propia de RH y elegir qué columna corresponde a cada dato. No necesitas renombrar todos los encabezados ni crear un formato especial.",
+      "blocks": [
+        {
+          "title": "Antes de importar",
+          "items": [
+            "Se admiten .xlsx y .csv, con encabezados en la primera fila y hasta 1,000 empleados por archivo. No se admite .xls en esta pantalla.",
+            "Necesitas Nombre, RFC, Puesto y Departamento. Turno es opcional; si lo incluyes, debe existir previamente en la empresa.",
+            "No uses como lista un reporte de checadas con solo Fecha, Entrada y Salida. La vinculación de QaRd Personal financiera no se admite."
+          ]
+        },
+        {
+          "title": "Importar y validar",
+          "items": [
+            "En Empleados pulsa Importar Excel / CSV y Seleccionar archivo.",
+            "Revisa Tus columnas → TodoCerca. Corrige manualmente lo que no se reconoció.",
+            "Corrige los errores por fila: RFC inválido, duplicado, columnas faltantes, turno desconocido o capacidad insuficiente.",
+            "Confirma solo cuando el lote sea válido. El alta de empleados se valida completa; no se guarda una mitad inválida."
+          ]
+        },
+        {
+          "title": "No duplicar una importación",
+          "items": [
+            "Volver a subir un RFC activo no actualiza al empleado: para cambios individuales usa Editar.",
+            "Los empleados se guardan antes que la plantilla de Formato Espejo. Si la plantilla falla, las altas ya pueden estar guardadas. Lee el aviso, comprueba los empleados y no repitas el alta a ciegas. Revisa la plantilla antes de confiar en el espejo."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "calendario",
+      "title": "Calendario corporativo",
+      "intro": "El calendario muestra el año actual y el siguiente. Cada marca nueva conserva la clasificación del día; cambiar una fecha no reclasifica automáticamente todo el historial.",
+      "blocks": [
+        {
+          "title": "Configurar fechas",
+          "items": [
+            "En Calendario toca la fecha, elige el tipo de día y escribe el nombre o motivo cuando se solicite.",
+            "Tipos: Festivo Oficial, Descanso Obligatorio, Descanso No Pagado, Festivo Personalizado y Trabajo Extraordinario. El descanso semanal se define por turno.",
+            "Se precargan 1 de enero, primer lunes de febrero, tercer lunes de marzo, 1 de mayo, 16 de septiembre, tercer lunes de noviembre y 25 de diciembre. Revisa y añade las fechas particulares que correspondan."
+          ]
+        },
+        {
+          "title": "Cómo se interpreta",
+          "items": [
+            "Primero se considera la configuración específica de la empresa; después el festivo precargado; después el descanso del turno. Si no aplica ninguno, es Día Normal.",
+            "Una jornada en festivo oficial puede aparecer como Festivo Trabajado. Sin jornada, puede aparecer Festivo Descanso; no se duplica como una falta ordinaria.",
+            "Las marcas antiguas sin clasificación pueden mostrarse Sin clasificar. La jornada conserva la clasificación de su Entrada."
+          ]
+        },
+        {
+          "title": "No es un cálculo de pago",
+          "items": [
+            "Ausencia No Pagada, Jornada Extra y Festivo Trabajado son etiquetas del reporte. Por sí solas no calculan sueldos, primas ni descuentos. No se crean ausencias de fechas futuras. RH debe revisar calendario, permisos y obligaciones aplicables."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "lector",
+      "title": "Lector y operación diaria",
+      "intro": "La cámara ocupa la mayor parte del lector y muestra el nombre de la empresa. Ya no aparecen los textos Modo de pruebas ni Presencia programada encima de ella; las funciones siguen existiendo en sus apartados.",
+      "blocks": [
+        {
+          "title": "Preparar y escanear",
+          "items": [
+            "Abre https://todocerca.mx/terminal-asistencia con la cuenta autorizada, o Abrir lector desde tu empresa.",
+            "Permite la cámara. Para una terminal con geocerca, activa también GPS y permiso de ubicación. Usa internet estable y buena luz.",
+            "Elige la acción antes de cada grupo de personas. El modo naranja es el activo; una sugerencia no lo cambia sola.",
+            "Presenta el QR completo y espera el aviso con el titular y la confirmación. Luego continúa con el siguiente empleado."
+          ]
+        },
+        {
+          "title": "Las seis acciones",
+          "items": [
+            "Entrada inicia la jornada. Salida la cierra y requiere una Entrada; también respeta la tempocerca.",
+            "Descanso inicia el descanso escaneado. Regreso lo termina o confirma regreso; puede existir sin Descanso escaneado en el flujo automático.",
+            "Inicio de Reposo y Fin de Reposo se usan en turnos configurados para reposo. Fin requiere un Inicio de Reposo previo."
+          ]
+        },
+        {
+          "title": "Duplicados y conexión",
+          "items": [
+            "Una segunda Entrada, Descanso, Regreso o Salida no repite la misma marca dentro de la jornada. Después de una Salida puede comenzar otra jornada.",
+            "Si queda incierto un registro, usa Reintentar el mismo registro y espera. No escanees a otra persona ni recargues hasta resolverlo.",
+            "El pendiente no es una cola permanente sin conexión. Cerrar la pantalla puede perder ese pendiente local; comprueba el resultado antes de repetir."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "geocerca",
+      "title": "Geocerca de terminales invitadas",
+      "intro": "La geocerca valida el lugar del dispositivo lector, no rastrea continuamente a cada trabajador. Cada terminal operativa invitada tiene su propia configuración.",
+      "blocks": [
+        {
+          "title": "Configurar el lugar",
+          "items": [
+            "Apoderado, RH o supervisor autorizado abre Mi equipo y localiza la terminal de su cadena de acceso.",
+            "Abre su geocerca. Usa Ir a mi ubicación o mueve el mapa hasta colocar la cruz en el centro autorizado.",
+            "Elige un radio entre 20 y 2,000 metros. Atajos: Oficina 50 m, Empaque 150 m y Campo 500 m.",
+            "Pulsa Guardar geocerca y prueba físicamente la ubicación antes de iniciar datos reales. Quitar geocerca elimina esta exigencia de distancia."
+          ]
+        },
+        {
+          "title": "Qué valida el servidor",
+          "items": [
+            "Con geocerca, la última posición recibida debe tener no más de 2 minutos y estar dentro del radio.",
+            "Radio 50 m: lector a 30 m puede guardar si cumple las demás reglas; a 85 m se rechaza. Sin posición reciente también se rechaza.",
+            "Sin geocerca configurada no se exige esa distancia. Dueño, RH y supervisor con su cuenta propia como terminal no tienen geocerca."
+          ]
+        },
+        {
+          "title": "Si se rechaza",
+          "items": [
+            "Activa GPS y permiso de ubicación para todocerca.mx; mantén la terminal abierta y espera una posición reciente.",
+            "Comprueba que estás en el lugar asignado a esa terminal. Si el centro es incorrecto, el responsable debe revisarlo.",
+            "No amplíes el radio ni cambies de cuenta solo para omitir una regla. La precisión depende del GPS y puede variar bajo techo."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "presencia",
+      "title": "Jornada, verificaciones y cobertura",
+      "intro": "Son tres cosas distintas: Jornada interpreta asistencia; Verificaciones registra una revisión de presencia; Cobertura estima personal necesario. Una revisión no reemplaza Entrada ni Salida.",
+      "blocks": [
+        {
+          "title": "Consultar Jornada",
+          "items": [
+            "Revisa En turno, Retardos, Faltas sin entrada y estados de descanso. Puedes filtrar por empresa, departamento o empleado según tu permiso.",
+            "Sin Salida, la jornada puede permanecer abierta. El descanso y regreso automáticos se derivan del horario: no crean marcas ni prueban presencia física."
+          ]
+        },
+        {
+          "title": "Revisiones programadas",
+          "items": [
+            "Dueño o RH configura en Verificaciones las horas dentro del turno; se admiten hasta 48 por día, sin duplicados.",
+            "En el lector usa el icono discreto de revisión de presencia, elige Hora de revisión y escanea. Al terminar vuelve a asistencia.",
+            "La ronda se abre a su hora y cierra al terminar el turno. Cada escaneo conserva su hora real; verificar a las 10:07 no demuestra presencia exactamente a las 10:00.",
+            "Verificado o Sin verificar se consulta aparte. Sin escaneo no demuestra ausencia; no modifica horas, Banco de Tiempo, retardo, falta ni nómina.",
+            "No se presenta una ronda de sorpresa independiente como disponible: una ronda configurada sigue siendo programada aunque no se anuncie."
+          ]
+        },
+        {
+          "title": "Cobertura: ejemplo 2027",
+          "items": [
+            "Para cubrir 168 h semanales con turnos de 24 h de presencia, 18 h efectivas y límite de 46 h: la estimación de presencia con reposo da 3 personas; trabajo continuo da 4.",
+            "Tres personas no garantizan un puesto atendido continuamente. Revisa relevos, descansos y disponibilidad; la calculadora no optimiza rotaciones ni certifica cumplimiento."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "banco",
+      "title": "Banco de Tiempo y aprobaciones",
+      "intro": "El banco registra diferencias en minutos contra el horario. No cambia las horas reales ni borra retardos. La política queda fijada en la Entrada de la jornada.",
+      "blocks": [
+        {
+          "title": "Diferencia básica",
+          "items": [
+            "Turno 08:00–16:00: Entrada 07:45 suma 15 minutos; Entrada 08:10 resta 10. Salida 16:20 suma 20; Salida 15:50 resta 10.",
+            "Usa minutos enteros truncados hacia cero. No aplica la tolerancia de retardo: llegar a las 08:10 puede tener retardo cero con tolerancia 15, pero banco −10."
+          ]
+        },
+        {
+          "title": "Cuatro políticas",
+          "items": [
+            "A · Neteo automático: compensa dentro de esa jornada. Entrar 07:45 puede ajustar la salida esperada de 16:00 a 15:45; salir entonces deja cierre cero.",
+            "B · Banco semanal: acumula de lunes a domingo. Si el lunes cierra +15, el martes puede compensar tiempo según el saldo disponible. Cada lunes comienza en cero; el cierre anterior permanece en el reporte y no se arrastra.",
+            "C · Neteo manual: registra la diferencia y espera aprobación de Apoderado, RH o supervisor autorizado. La salida esperada no se compensa antes de aprobar.",
+            "D · Sin neteo: conserva la salida programada y muestra la diferencia sin compensarla."
+          ]
+        },
+        {
+          "title": "Aprobar sin alterar el historial",
+          "items": [
+            "Solo se aprueban pendientes de la misma empresa antes del cierre y sin aprobación anterior. No se captura una cantidad arbitraria de minutos.",
+            "Reintentar la misma aprobación no duplica minutos. Un saldo cero no elimina un retardo ni certifica que se cumplió toda la jornada."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "reportes",
+      "title": "Reportes, Excel, CSV y correo",
+      "intro": "Selecciona primero el periodo y el alcance. Después consulta, revisa los resultados y descarga el archivo adecuado; no confundas el correo ejecutivo con un reporte adjunto.",
+      "blocks": [
+        {
+          "title": "Consultar",
+          "items": [
+            "En Reportes elige Global · Toda la empresa, Departamento o Empleado; define Desde y Hasta. Usa periodos de hasta 31 días naturales, con ambas fechas incluidas.",
+            "Puedes filtrar Clasificación de día. Pulsa Consultar y espera que termine de cargar el periodo.",
+            "Revisa Entrada, Salida, horas trabajadas, retardo, extras del primer tramo y excedente, clasificación y saldo del Banco de Tiempo.",
+            "Salida Pendiente no es una duración cerrada. Un empleado sin turno puede mostrarse Sin turno; no hay base para una falta programada."
+          ]
+        },
+        {
+          "title": "Interpretar y exportar",
+          "items": [
+            "Con tolerancia 15 e inicio 08:00: a las 08:15 el retardo es cero; a las 08:16 es 16 minutos completos.",
+            "Una falta ordinaria requiere turno laborable terminado y ausencia de Entrada. Los permisos y justificantes deben revisarse; no se inventan días futuros.",
+            "Excel y CSV usan las filas del reporte. Las faltas de la tabla de ausentismo no se agregan como filas independientes al archivo ordinario; el Formato Espejo sí resume su cantidad.",
+            "Puntualidad: 18 jornadas sin retardo entre 20 con retardo calculable dan 90%. No es un porcentaje automático de toda la plantilla."
+          ]
+        },
+        {
+          "title": "Correo ejecutivo",
+          "items": [
+            "Desde Global pulsa Enviar reporte ejecutivo por correo. Llega al correo verificado del Apoderado y resume empleados, marcas y acciones; no adjunta Excel, CSV ni PDF.",
+            "Cuenta marcas, no jornadas trabajadas; puede incluir contexto de turnos nocturnos contiguos al periodo. Para conciliar las fechas usa Reportes y sus descargas. Aceptación del envío no garantiza entrega en bandeja."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "espejo",
+      "title": "Formato Espejo para RH",
+      "intro": "Devuelve las columnas originales de tu plantilla en el mismo orden y agrega los datos de TodoCerca al final. Es una tabla reconstruida, no una copia completa del libro Excel.",
+      "blocks": [
+        {
+          "title": "Descargar",
+          "items": [
+            "Importa la plantilla de empleados y comprueba que también se guardó la plantilla, no solo las altas.",
+            "En Reportes consulta el periodo y alcance. Selecciona Formato Espejo Excel o Formato Espejo CSV.",
+            "Revisa un renglón por empleado y las columnas originales primero. Al final aparecen Número de QaRd, Link de Código QR, Horas Trabajadas, Saldo Banco de Tiempo, Retardos, Faltas y Clasificación de Día."
+          ]
+        },
+        {
+          "title": "Cómo leer los valores",
+          "items": [
+            "Dos jornadas de 07:30:00 y 08:00:00 suman 15:30:00. Una jornada con retardo y dos faltas dan Retardos 1 y Faltas 2: son cantidades, no minutos.",
+            "El saldo es el último disponible en el periodo. Las jornadas pendientes no inventan horas cerradas. El enlace del QR no es una imagen incrustada."
+          ]
+        },
+        {
+          "title": "Qué conserva",
+          "items": [
+            "Encabezados, orden y valores originales importados. Una importación posterior reemplaza la plantilla de la empresa.",
+            "No conserva estilos, fórmulas, imágenes, varias hojas ni todo el archivo original. Editar un empleado después no necesariamente cambia las celdas importadas de origen.",
+            "Si no hay plantilla, las altas manuales usan una estructura básica. Los enlaces de QR son sensibles: comparte el archivo solo con RH o nómina autorizados."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "pruebas",
+      "title": "Pruebas y paso a datos reales",
+      "intro": "Las empresas nuevas comienzan en pruebas para ensayar antes del arranque. El texto de pruebas ya no aparece sobre la cámara; el Apoderado lo administra desde Pruebas.",
+      "blocks": [
+        {
+          "title": "Limpiar solamente pruebas",
+          "items": [
+            "En Pruebas elige qué borrar: checadas QR, verificaciones, empleados, turnos/días seleccionados o todas las pruebas según corresponda.",
+            "Pulsa Revisar antes de borrar. Comprueba las cantidades y confirma únicamente ese alcance. Si cambiaron los datos, se pide revisar de nuevo.",
+            "Las compras y espacios adquiridos se conservan. La limpieza no es un reembolso y no toca otros módulos.",
+            "Después recarga administración y terminales: cambió la etapa de pruebas y deben actualizarse antes de registrar."
+          ]
+        },
+        {
+          "title": "Confirmación irreversible",
+          "items": [
+            "Pulsa Terminar pruebas y usar datos reales solo después de revisar la empresa. Confirma expresamente que comprendes la decisión.",
+            "Si quedan checadas o verificaciones de prueba, debes decidir si las conservas como reales o las borras primero dentro del alcance autorizado.",
+            "Desde la confirmación no se vuelve a pruebas y las checadas reales no se borran desde la aplicación. Se conserva quién y cuándo confirmó."
+          ]
+        },
+        {
+          "title": "Antes de confirmar",
+          "items": [
+            "Verifica empleados, turnos, calendario, versión de política, tempocerca, PDF de gafetes y permisos. Ensaya cámara y geocerca donde se usarán. No pruebes un borrado con datos definitivos."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "ayuda",
+      "title": "Solución de problemas y rutina segura",
+      "intro": "Lee el aviso completo y comprueba el resultado antes de repetir. No inventes horarios ni compartas contraseñas, códigos, gafetes o archivos con personas ajenas.",
+      "blocks": [
+        {
+          "title": "Problemas frecuentes",
+          "items": [
+            "Sin permiso al aceptar: usa la misma cuenta y teléfono que recibió la invitación; pide al responsable comprobar que sigue pendiente y corresponde a esa empresa. No crees otra empresa para resolverlo.",
+            "No quedan espacios: no se guardó el alta. Revisa capacidad o una baja procedente. Pago incierto: usa Comprobar pago sin comprar otra vez.",
+            "No se ven cuatro gafetes: revisa rango, cuenta empresarial seleccionada y empleados no archivados. El rango no crea tarjetas faltantes.",
+            "No baja el PDF: usa Descargar PDF; revisa Descargas. En teléfono prueba Abrir PDF. Para imprimir, usa A4 al 100%, sin ajustar.",
+            "No lee el QR: permite cámara, cierra otra aplicación que la use, mejora luz y enfoque, muestra el código completo.",
+            "Salida prematura: respeta la hora indicada por tempocerca. Fuera de geocerca: revisa lugar, GPS reciente y permiso del navegador.",
+            "Vista antigua: una vez publicada la actualización, recarga con F5 o Ctrl+R. Si persiste, cierra la pestaña y abre de nuevo. Resuelve primero cualquier registro pendiente."
+          ]
+        },
+        {
+          "title": "Rutina de cierre",
+          "items": [
+            "Consulta el periodo exacto; revisa Salidas Pendientes, retardos, faltas, extras, clasificaciones y aprobaciones. Descarga y concilia reportes antes de nómina.",
+            "Cada lunes el Banco semanal inicia en cero. Guarda el cierre anterior en una carpeta restringida.",
+            "Los avisos automáticos por checada y descanso están desactivados; invitaciones y correo ejecutivo solicitado permanecen. El libro inmutable es protección interna, no blockchain ni un sello de autoridad."
+          ]
+        },
+        {
+          "title": "Contacto",
+          "items": [
+            "Para ayuda escribe a soporte@todocerca.mx con el aviso y una captura sin nombres, QR ni datos privados. El manual es público; los empleados y reportes de tu empresa no lo son."
+          ]
+        }
+      ]
+    }
+  ]
+}

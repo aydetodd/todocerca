@@ -30,7 +30,7 @@
 - Public comparison content is shared between the accordion page and a prebuilt Letter PDF; regenerate the same-origin download after content changes, and keep roadmap capabilities distinct from operational claims.
 - Comparison web infographics live in a presentation-only module with page-scoped CSS tokens; preserve the shared narrative and PDF, and never derive financial approvals or real account data from decorative graphics.
 - Comparison PDF artwork uses vector icons and a centralized print palette with explicit image inputs; preserve every shared paragraph and validate all rendered pages before replacing the public download.
-- Public landing/comparison boot outside the private wrapper so session gates, location tracking and private imports cannot block visitors; navigate across this boundary with document links.
+- Public documents boot lazily outside private wrappers; the attendance manual shares web/PDF content; use document links so session/location gates cannot block visitors.
 
 - Enterprise funds use qard_wallets.saldo_comercio_mxn, mirrored into its sub-index 1 card; terminal snapshots return only the invited merchant business ledger and funds.
 - Terminal activation is serialized per invited account with branch-scoped registrations; set the active invite before its permission so branch triggers preserve the selected branch, and revoke/deactivate only the matching active registration.
