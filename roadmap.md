@@ -1,3 +1,7 @@
+# Colorido del manual como la versión 2
+- [x] Recuperar portada, imagen corporativa, azul/turquesa/naranja, tablas y recuadros en web y PDF, conservando el contenido actualizado.
+- [x] Revisar las 22 páginas del PDF y lectura/descarga en 375/1280px; textos completos, sin cortes, sin desbordes ni errores. Corregidos contraste de portada y centrado del logotipo.
+
 # Manual público del Reloj checador digital · edición 2027
 - [x] Actualizar veinte capítulos con políticas versionadas, tempocerca, lector limpio, terminal propia e impresión por rango; web y PDF comparten el texto.
 - [x] Abrir /manual-reloj-checador-digital-2027 sin registro ni consultas privadas, con índice y PDF descargable de 22 páginas; todas las páginas inspeccionadas sin cortes ni superposiciones.
