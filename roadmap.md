@@ -1,4 +1,5 @@
 # Verificación por Anomalías de escaneo
+- [x] Añadir séptimo botón grande «Verificación» debajo de los seis de asistencia; comprobado en 375×812, 375×600 y 1280×1800: siete botones, apertura de anomalías y regreso a Entrada, sin escaneos reales.
 - [x] Permitir consulta y comprobación a todos los roles activos de la misma empresa, incluida terminal operativa; conservar rechazo de cuentas ajenas y configuración restringida. Pruebas de los cuatro roles y de roles desconocidos incluidas en la migración.
 - [x] Ofrecer todas las ráfagas para comprobar desde la primera; quitar el umbral visual de tres repeticiones y conservar el conteo semanal solo como información.
 - [x] Hoja attendance_anomalies, detección silenciosa al escanear dos tarjetas distintas y comprobación «Verificado / Correcto» o «Ausente en puesto» por dueño, RH y terminal.

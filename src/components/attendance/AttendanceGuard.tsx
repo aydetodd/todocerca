@@ -138,6 +138,8 @@ export default function AttendanceGuard({company,companyName,testEpoch=0,onRevok
     {retry&&<Button variant="outline" size="icon" title="Reintentar el mismo registro" aria-label="Reintentar el mismo registro" onClick={()=>{if(pending.current)void perform(pending.current);}}><RefreshCw/></Button>}
    </div>
   </section>
-  <section className="attendance-actions" aria-label="Acciones de asistencia">{actions.map(a=><Button key={a.id} disabled={busy||retry} aria-pressed={mode==='attendance'&&action===a.id} data-suggested={suggestion===a.id} title={suggestion===a.id?'Sugerida para el último empleado':a.label} className={`attendance-action attendance-action-${a.id}`} onClick={()=>{setMode('attendance');actionRef.current=a.id;setAction(a.id);setSuggestion('');}}>{a.label}</Button>)}</section>
+  <section className="attendance-actions" aria-label="Acciones de asistencia">{actions.map(a=><Button key={a.id} disabled={busy||retry} aria-pressed={mode==='attendance'&&action===a.id} data-suggested={suggestion===a.id} title={suggestion===a.id?'Sugerida para el último empleado':a.label} className={`attendance-action attendance-action-${a.id}`} onClick={()=>{setMode('attendance');actionRef.current=a.id;setAction(a.id);setSuggestion('');}}>{a.label}</Button>)}
+   <Button className="attendance-action attendance-action-verification" disabled={busy||retry} aria-pressed={mode==='anomalies'} onClick={()=>{setMode(current=>current==='anomalies'?'attendance':'anomalies');setAnomalyId('');setSuggestion('');setFeedback(null);setHolder('');}}><AlertTriangle aria-hidden="true"/>Verificación{alerts.length>0?` · ${alerts.length}`:''}</Button>
+  </section>
   </main>;
 }

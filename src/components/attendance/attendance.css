@@ -18,7 +18,8 @@
 .attendance-feedback{display:flex;flex-wrap:wrap;align-content:center;align-items:center;justify-content:center;gap:2px 8px;min-height:64px;max-height:112px;padding:10px 12px;font-size:16px;text-align:center;overflow-y:auto;background:hsl(var(--attendance-dark));}
 .attendance-scan-holder{flex-basis:100%;font-size:14px;font-weight:600;line-height:1.2;}
 .attendance-feedback-success{background:hsl(var(--success));color:hsl(var(--success-foreground));animation:attendance-flash .35s ease-out;}.attendance-feedback-error{background:hsl(var(--destructive));color:hsl(var(--destructive-foreground));animation:attendance-flash .35s ease-out;}
-.attendance-actions{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:repeat(2,minmax(64px,80px));overflow-y:auto;gap:8px;padding:10px 10px max(10px,env(safe-area-inset-bottom));}
+.attendance-actions{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:repeat(2,minmax(64px,80px)) minmax(52px,64px);overflow-y:auto;gap:8px;padding:10px 10px max(10px,env(safe-area-inset-bottom));}
+.attendance-action-verification{grid-column:1 / -1;gap:10px;}
 .attendance-action{width:100%;height:100%;min-height:0;border-radius:12px;font-size:18px;font-weight:800;line-height:1.15;text-transform:uppercase;white-space:normal;padding:6px;background:hsl(var(--attendance-scan-inactive));color:hsl(var(--attendance-scan-text));border:3px solid transparent;}
 .attendance-guard .attendance-action{transition:none;}.attendance-action:hover{background:hsl(var(--attendance-scan-inactive));}.attendance-action[aria-pressed=true]{background:hsl(var(--attendance-scan-active));color:hsl(var(--attendance-scan-active-text));border-color:hsl(var(--foreground));box-shadow:inset 0 0 0 2px hsl(var(--attendance-light));}
 .attendance-action[data-suggested=true]:not([aria-pressed=true]){border-color:hsl(var(--foreground));border-style:dashed;}
@@ -140,4 +141,4 @@ body.corporate-background :is(.attendance-page,.attendance-embedded) :is(.at-shi
 .attendance-anomaly-pick span{font-size:13px;color:hsl(var(--attendance-light) / .8);}
 .attendance-anomaly-pick em{font-style:normal;font-size:12px;color:hsl(var(--attendance-scan-active));}
 @media(max-width:480px){.attendance-action{font-size:15px;}.attendance-guard-company{font-size:15px;}}
-@media(max-height:620px){.attendance-actions{grid-template-rows:repeat(2,minmax(54px,64px));gap:6px;padding:6px 6px max(6px,env(safe-area-inset-bottom));}.attendance-feedback{min-height:54px;padding-block:6px;}.attendance-guard-identity{padding-top:calc(6px + env(safe-area-inset-top));}.attendance-presence-panel{top:calc(56px + env(safe-area-inset-top));}}
+@media(max-height:620px){.attendance-actions{grid-template-rows:repeat(2,minmax(54px,64px)) minmax(44px,54px);gap:6px;padding:6px 6px max(6px,env(safe-area-inset-bottom));}.attendance-feedback{min-height:54px;padding-block:6px;}.attendance-guard-identity{padding-top:calc(6px + env(safe-area-inset-top));}.attendance-presence-panel{top:calc(56px + env(safe-area-inset-top));}}
