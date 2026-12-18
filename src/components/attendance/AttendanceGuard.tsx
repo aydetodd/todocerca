@@ -4,7 +4,7 @@ import { AlertTriangle, CheckCircle2, ChevronLeft, XCircle, RefreshCw, ScanLine 
 import { Button } from '@/components/ui/button';
 import { actions, actionLabel, attendanceTime, type AttendanceAction, type EventAction } from '@/lib/attendance';
 import { attendanceScanSequenceError } from '@/lib/attendanceScanRules';
-import { anomalyPost, isRepeatAnomaly, pendingAnomalies } from '@/lib/attendanceAnomalies';
+import { anomalyPost, pendingAnomalies } from '@/lib/attendanceAnomalies';
 import { attendanceCommand } from './useAttendance';
 import { supabase } from '@/integrations/supabase/client';
 import { attendanceDay } from '@/lib/attendance';
@@ -123,7 +123,7 @@ export default function AttendanceGuard({company,companyName,testEpoch=0,onRevok
        <button type="button" className="attendance-anomaly-pick" disabled={busy||retry} onClick={()=>{setAnomalyId(anomaly.id);setFeedback(null);setHolder('');}}>
         <strong>{anomaly.employee.name}</strong>
         <span>{anomalyPost(anomaly.employee)||'—'} · con {anomaly.other.name} · {Number(anomaly.gap_seconds).toFixed(1)} s</span>
-        {isRepeatAnomaly(anomaly)&&<em>Reincidencia · {anomaly.occurrences}a vez en la semana</em>}
+        <em>Ráfaga verificable · {anomaly.occurrences}a vez en la semana</em>
        </button>
        <Button variant="outline" size="sm" disabled={busy||retry} onClick={()=>resolve(anomaly.id,'absent')}>Ausente en puesto</Button>
       </div>)}

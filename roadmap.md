@@ -1,4 +1,5 @@
 # Verificación por Anomalías de escaneo
+- [x] Ofrecer todas las ráfagas para comprobar desde la primera; quitar el umbral visual de tres repeticiones y conservar el conteo semanal solo como información.
 - [x] Hoja attendance_anomalies, detección silenciosa al escanear dos tarjetas distintas y comprobación «Verificado / Correcto» o «Ausente en puesto» por dueño, RH y terminal.
 - [x] Segundos de alerta configurables por la empresa (1 a 10, inicial 2) guardados por el despachador bloqueado y leídos por la detección.
 - [ ] Comprobar una alerta real con la cuenta del dueño después de publicar; la sesión real no está disponible aquí.

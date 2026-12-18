@@ -1,12 +1,12 @@
 import { test } from 'node:test';
 import { strict as assert } from 'node:assert';
-import { anomalyPost, anomalyStatus, isRepeatAnomaly, pendingAnomalies, type AttendanceAnomaly } from './attendanceAnomalies';
+import { anomalyPost, anomalyStatus, pendingAnomalies, type AttendanceAnomaly } from './attendanceAnomalies';
 
 const person = (id: string, name: string, position = '', department = '') => ({ id, name, position, department });
 
 const anomaly = (over: Partial<AttendanceAnomaly>): AttendanceAnomaly => ({
   id: 'a1', employee: person('e1', 'Ana', 'Operador', 'Producción'), other: person('e2', 'Luis', 'Operador', 'Producción'),
-  gap_seconds: 1.4, occurrences: 1, repeat_count: 3, occurred_at: '2026-12-18T09:00:00-07:00', status: 'pending', resolved_at: null, ...over,
+  gap_seconds: 1.4, occurrences: 1, occurred_at: '2026-12-18T09:00:00-07:00', status: 'pending', resolved_at: null, ...over,
 });
 
 test('los estados se muestran en español para quien comprueba', () => {
@@ -15,10 +15,9 @@ test('los estados se muestran en español para quien comprueba', () => {
   assert.equal(anomalyStatus('absent'), 'Ausente en puesto');
 });
 
-test('la reincidencia se marca al llegar a las tres veces de la semana', () => {
-  assert.equal(isRepeatAnomaly(anomaly({ occurrences: 2 })), false);
-  assert.equal(isRepeatAnomaly(anomaly({ occurrences: 3 })), true);
-  assert.equal(isRepeatAnomaly(anomaly({ occurrences: 4 })), true);
+test('toda ráfaga pendiente se comprueba desde la primera vez sin umbral de reincidencia', () => {
+  const list = [1, 2, 3, 4].map(occurrences => anomaly({ id: `a${occurrences}`, occurrences }));
+  assert.deepEqual(pendingAnomalies(list).map(item => item.occurrences), [1, 2, 3, 4]);
 });
 
 test('solo las alertas pendientes esperan comprobación', () => {
