@@ -265,6 +265,115 @@ export type Database = {
           },
         ]
       }
+      attendance_anomalies: {
+        Row: {
+          company_id: string
+          created_at: string
+          employee_id: string
+          employee_snapshot: NonNullable<Json>
+          event_id: string
+          gap_seconds: number
+          id: string
+          is_test: boolean
+          occurred_at: string
+          occurrences: number
+          other_employee_id: string
+          other_snapshot: NonNullable<Json>
+          pair_key: string
+          previous_event_id: string
+          resolution: Json | null
+          resolved_at: string | null
+          resolved_by: string | null
+          status: string
+          updated_at: string
+          week_start: string
+          workday: string
+        }
+        ComputedFields: never
+        Insert: {
+          company_id: string
+          created_at?: string
+          employee_id: string
+          employee_snapshot: NonNullable<Json>
+          event_id: string
+          gap_seconds: number
+          id?: string
+          is_test?: boolean
+          occurred_at: string
+          occurrences?: number
+          other_employee_id: string
+          other_snapshot: NonNullable<Json>
+          pair_key: string
+          previous_event_id: string
+          resolution?: Json | null
+          resolved_at?: string | null
+          resolved_by?: string | null
+          status?: string
+          updated_at?: string
+          week_start: string
+          workday: string
+        }
+        Update: {
+          company_id?: string
+          created_at?: string
+          employee_id?: string
+          employee_snapshot?: NonNullable<Json>
+          event_id?: string
+          gap_seconds?: number
+          id?: string
+          is_test?: boolean
+          occurred_at?: string
+          occurrences?: number
+          other_employee_id?: string
+          other_snapshot?: NonNullable<Json>
+          pair_key?: string
+          previous_event_id?: string
+          resolution?: Json | null
+          resolved_at?: string | null
+          resolved_by?: string | null
+          status?: string
+          updated_at?: string
+          week_start?: string
+          workday?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "attendance_anomalies_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "attendance_companies"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "attendance_anomalies_employee_id_fkey"
+            columns: ["employee_id"]
+            isOneToOne: false
+            referencedRelation: "attendance_employees"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "attendance_anomalies_event_id_fkey"
+            columns: ["event_id"]
+            isOneToOne: false
+            referencedRelation: "attendance_events"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "attendance_anomalies_other_employee_id_fkey"
+            columns: ["other_employee_id"]
+            isOneToOne: false
+            referencedRelation: "attendance_employees"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "attendance_anomalies_previous_event_id_fkey"
+            columns: ["previous_event_id"]
+            isOneToOne: false
+            referencedRelation: "attendance_events"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       attendance_audit: {
         Row: {
           actor_id: string
@@ -394,6 +503,7 @@ export type Database = {
       attendance_companies: {
         Row: {
           address: string | null
+          anomaly_gap_seconds: number
           break_grace_minutes: number
           created_at: string
           entry_grace_minutes: number
@@ -418,6 +528,7 @@ export type Database = {
         ComputedFields: never
         Insert: {
           address?: string | null
+          anomaly_gap_seconds?: number
           break_grace_minutes?: number
           created_at?: string
           entry_grace_minutes?: number
@@ -441,6 +552,7 @@ export type Database = {
         }
         Update: {
           address?: string | null
+          anomaly_gap_seconds?: number
           break_grace_minutes?: number
           created_at?: string
           entry_grace_minutes?: number
@@ -9878,6 +9990,10 @@ export type Database = {
           isOneToOne: true
           isSetofReturn: false
         }
+      }
+      attendance_anomalies_snapshot: {
+        Args: { _company: string; _day: string }
+        Returns: Json
       }
       attendance_calendar_day_type: {
         Args: { _company: string; _day: string; _shift?: string }

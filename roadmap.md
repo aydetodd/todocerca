@@ -1,3 +1,8 @@
+# Verificación por Anomalías de escaneo
+- [x] Hoja attendance_anomalies, detección silenciosa al escanear dos tarjetas distintas y comprobación «Verificado / Correcto» o «Ausente en puesto» por dueño, RH y terminal.
+- [x] Segundos de alerta configurables por la empresa (1 a 10, inicial 2) guardados por el despachador bloqueado y leídos por la detección.
+- [ ] Comprobar una alerta real con la cuenta del dueño después de publicar; la sesión real no está disponible aquí.
+
 # Colorido del manual como la versión 2
 - [x] Recuperar portada, imagen corporativa, azul/turquesa/naranja, tablas y recuadros en web y PDF, conservando el contenido actualizado.
 - [x] Revisar las 22 páginas del PDF y lectura/descarga en 375/1280px; textos completos, sin cortes, sin desbordes ni errores. Corregidos contraste de portada y centrado del logotipo.
