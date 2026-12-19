@@ -518,6 +518,7 @@ export type Database = {
           policy_version: number
           production_confirmed_at: string | null
           production_confirmed_by: string | null
+          reset_at: string | null
           return_grace_minutes: number
           rfc: string | null
           test_epoch: number
@@ -543,6 +544,7 @@ export type Database = {
           policy_version?: number
           production_confirmed_at?: string | null
           production_confirmed_by?: string | null
+          reset_at?: string | null
           return_grace_minutes?: number
           rfc?: string | null
           test_epoch?: number
@@ -567,6 +569,7 @@ export type Database = {
           policy_version?: number
           production_confirmed_at?: string | null
           production_confirmed_by?: string | null
+          reset_at?: string | null
           return_grace_minutes?: number
           rfc?: string | null
           test_epoch?: number

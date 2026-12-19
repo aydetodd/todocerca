@@ -3,7 +3,7 @@ import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/hooks/useAuth';
 import { getHermosilloToday } from '@/lib/utils';
 import type { AttendanceRole, AttendanceSnapshot } from '@/lib/attendance';
-export type AttendanceCompany = {id:string;name:string;role:AttendanceRole;status:'active'|'pending'};
+export type AttendanceCompany = {id:string;name:string;role:AttendanceRole;status:'active'|'pending'|'reset'};
 const ZERO_UUID='00000000-0000-0000-0000-000000000000';
 export async function attendanceCommand(company:string|null,operation:string,payload:Record<string,unknown>={},key: string=crypto.randomUUID()) {
  const {data,error}=await supabase.rpc('attendance_command',{_company:company??ZERO_UUID,_operation:operation,_payload:payload as import('@/integrations/supabase/types').Json,_key:key});

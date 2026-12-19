@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import { strict as assert } from 'node:assert';
-import { canFinalizeTests, testCleanupPayload } from './attendanceTests';
+import { canFinalizeTests, companyResetPayload, testCleanupPayload } from './attendanceTests';
 test('borrar solo QR no selecciona empleados ni configuración', () => {
   assert.deepEqual(testCleanupPayload('events', ['employee'], ['shift'], ['2026-12-11']), { kind: 'events', employee_ids: [], shift_ids: [], days: [] });
 });
@@ -20,4 +20,9 @@ test('cierre exige confirmar que las checadas restantes serán reales', () => {
 });
 test('datos reales no permiten volver a cerrar como pruebas', () => {
   assert.equal(canFinalizeTests(false, true, 0, true), false);
+});
+test('borrado global solo en pruebas y después de revisar', () => {
+  assert.throws(() => companyResetPayload(false, 'token'));
+  assert.throws(() => companyResetPayload(true, ''));
+  assert.deepEqual(companyResetPayload(true, 'token'), { token: 'token', confirmed: true });
 });
