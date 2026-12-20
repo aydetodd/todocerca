@@ -1,3 +1,7 @@
+# Borrado global del Reloj
+- [x] Opción global con revisión y confirmación; elimina operación e identidad empresarial, conserva capacidad comprada y bloquea datos reales. Prueba reversible del servidor completada.
+- [x] Seis pruebas locales y pantalla aislada en 375×684 y 1280×1800: revisión, cancelación sin borrado, confirmación obligatoria y regreso al registro; compilación correcta. Prueba reversible del servidor conserva todas las empresas reales.
+
 # Verificación por Anomalías de escaneo
 - [x] Añadir séptimo botón grande «Verificación» debajo de los seis de asistencia; comprobado en 375×812, 375×600 y 1280×1800: siete botones, apertura de anomalías y regreso a Entrada, sin escaneos reales.
 - [x] Permitir consulta y comprobación a todos los roles activos de la misma empresa, incluida terminal operativa; conservar rechazo de cuentas ajenas y configuración restringida. Pruebas de los cuatro roles y de roles desconocidos incluidas en la migración.

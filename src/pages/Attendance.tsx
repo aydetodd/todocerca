@@ -438,7 +438,7 @@ export function AttendanceManagement({ state }: { state: ReturnType<typeof useAt
         {snapshot.role === 'owner' && <TabsTrigger value="tests">Pruebas</TabsTrigger>}
       </TabsList>
 
-      {snapshot.role === 'owner' && <TabsContent value="tests"><AttendanceTestsPanel company={state.company} name={snapshot.name} epoch={snapshot.test_epoch ?? 0} onSaved={state.refresh} /></TabsContent>}
+      {snapshot.role === 'owner' && <TabsContent value="tests"><AttendanceTestsPanel company={state.company} name={snapshot.name} epoch={snapshot.test_epoch ?? 0} onSaved={state.refresh} onReset={async () => { await state.directory(); state.setError(''); }} /></TabsContent>}
       <TabsContent value="overview">
         <AttendanceScopeFilter id="jornada" employees={employees} value={scope} onChange={setScope} />
         <div className="attendance-stats at-stats">
@@ -624,7 +624,8 @@ export default function Attendance({ embedded = false }: { embedded?: boolean })
   useCorporateBackground(embedded ? null : '/asistencia');
   const state = useAttendance();
   const [busy, setBusy] = useState(false);
-  useEffect(() => { if (state.snapshot?.role === 'guard_terminal') window.location.replace('/terminal-asistencia'); }, [state.snapshot?.role]);
+  const pendingReset = state.companies.some(company => company.status === 'reset');
+  useEffect(() => { if (!pendingReset && state.snapshot?.role === 'guard_terminal') window.location.replace('/terminal-asistencia'); }, [state.snapshot?.role, pendingReset]);
   const create = async (data: AttendanceCompanyData) => {
     setBusy(true);
     try {
@@ -648,8 +649,8 @@ export default function Attendance({ embedded = false }: { embedded?: boolean })
     {!state.user ? <><p className="mb-5">Inicia sesión para consultar tus empresas e invitaciones.</p><Button asChild><a href="/auth?redirect=/asistencia">Iniciar sesión</a></Button></> : <>
       {state.error && <p role="alert" className="text-destructive border border-destructive rounded-md p-3 mb-5">{state.error}</p>}
       {state.companies.filter(company => company.status === 'pending').map(company => <section key={company.id} className="border-b border-border py-5 mb-4"><h2 className="font-bold">{company.name} · Invitación {roleLabel(company.role)}</h2><Button disabled={busy} className="mt-3" onClick={() => { setBusy(true); void attendanceCommand(company.id, 'accept_invite').then(() => state.directory()).then(() => state.setCompany(company.id)).catch(error => state.setError(error.message)).finally(() => setBusy(false)); }}>Aceptar invitación</Button></section>)}
-      {state.companies.filter(company => company.status === 'active').length > 1 && <select aria-label="Empresa" className={`${selectClass} mx-auto block max-w-xl mb-5 text-center [text-align-last:center]`} value={state.company} onChange={event => state.setCompany(event.target.value)}>{state.companies.filter(company => company.status === 'active').map(company => <option key={company.id} value={company.id}>{company.name} · {roleLabel(company.role)}</option>)}</select>}
-      {state.snapshot && state.snapshot.role !== 'guard_terminal' ? <AttendanceManagement key={state.company} state={state} /> : !state.company ? <section><h2 className="text-xl font-bold mb-4"><Building2 className="inline mr-2" />Mi empresa</h2><AttendanceCompanyForm busy={busy} submitLabel="Crear mi empresa" onSubmit={create} onError={state.setError} /></section> : <p role="status">Consultando empresa…</p>}
+      {!pendingReset && state.companies.filter(company => company.status === 'active').length > 1 && <select aria-label="Empresa" className={`${selectClass} mx-auto block max-w-xl mb-5 text-center [text-align-last:center]`} value={state.company} onChange={event => state.setCompany(event.target.value)}>{state.companies.filter(company => company.status === 'active').map(company => <option key={company.id} value={company.id}>{company.name} · {roleLabel(company.role)}</option>)}</select>}
+      {pendingReset ? <section><h2 className="text-xl font-bold mb-2"><Building2 className="inline mr-2" />Registra tu empresa de nuevo</h2><p className="mb-4 text-muted-foreground">El borrado global terminó. Tus cuentas eje y espacios pagados siguen guardados.</p><AttendanceCompanyForm busy={busy} submitLabel="Crear mi empresa" onSubmit={create} onError={state.setError} /></section> : state.snapshot && state.snapshot.role !== 'guard_terminal' ? <AttendanceManagement key={state.company} state={state} /> : !state.company ? <section><h2 className="text-xl font-bold mb-4"><Building2 className="inline mr-2" />Mi empresa</h2><AttendanceCompanyForm busy={busy} submitLabel="Crear mi empresa" onSubmit={create} onError={state.setError} /></section> : <p role="status">Consultando empresa…</p>}
     </>}
   </main>;
 }
