@@ -1,3 +1,8 @@
+# Vacaciones y fecha de ingreso
+- [ ] Guardar fecha real en alta y edición; vacaciones por año de servicio con saldo inicial confirmado.
+- [ ] Registrar días laborables autorizados, avisos de aniversario y excluirlos de faltas sin modificar checadas.
+- [ ] Probar permisos, cálculo legal, fechas y pantallas; mantener aislamiento y borrado de pruebas.
+
 # Borrado global del Reloj
 - [x] Opción global con revisión y confirmación; elimina operación e identidad empresarial, conserva capacidad comprada y bloquea datos reales. Prueba reversible del servidor completada.
 - [x] Seis pruebas locales y pantalla aislada en 375×684 y 1280×1800: revisión, cancelación sin borrado, confirmación obligatoria y regreso al registro; compilación correcta. Prueba reversible del servidor conserva todas las empresas reales.

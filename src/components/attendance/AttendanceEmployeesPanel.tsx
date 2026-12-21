@@ -9,9 +9,10 @@ import { employeeSchema, type AttendanceEmployee, type AttendanceShift, type Att
 import AttendanceCard from './AttendanceCard';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { attendanceEmployeesInRange } from '@/lib/attendancePrint';
+import { getHermosilloToday } from '@/lib/utils';
 import { formatTimeBalance, type TimeBankBalance } from '@/lib/attendanceTimeBank';
 
-const blank = { name: '', rfc: '', department: '', position: '', shift_id: '', personal_number: '' };
+const blank = { name: '', rfc: '', department: '', position: '', shift_id: '', personal_number: '', hire_date: '' };
 type Draft = typeof blank;
 type ArchivedEmployee = { id: string; name: string; rfc: string | null; department: string; position: string };
 
@@ -87,6 +88,7 @@ export default function AttendanceEmployeesPanel({ company, companyName, company
     <div className="flex flex-wrap items-center justify-between gap-3 mb-4"><h2 className="text-xl font-bold">QaRd de empleados</h2><div className="flex flex-wrap gap-2"><Button variant="outline" disabled={busy || !printable.length} onClick={() => openPrint()}><Printer className="mr-2 h-4 w-4" />Imprimir por rango</Button><Button variant="outline" disabled={busy} onClick={onImport}><Upload className="mr-2 h-4 w-4" />Importar Excel / CSV</Button></div></div>
     <form className="grid grid-cols-2 lg:grid-cols-4 gap-3 mb-5" onSubmit={event => { event.preventDefault(); void submit(); }}>
       {(['name', 'rfc', 'department', 'position'] as const).map(field => <div key={field} className="min-w-0"><Label htmlFor={`new-employee-${field}`}>{({ name: 'Nombre completo', rfc: 'RFC', department: 'Departamento', position: 'Puesto' })[field]}</Label><Input id={`new-employee-${field}`} required disabled={busy} maxLength={field === 'rfc' ? 13 : field === 'department' ? 100 : 120} autoCapitalize={field === 'rfc' ? 'characters' : 'words'} value={draft[field]} onChange={event => setDraft({ ...draft, [field]: field === 'rfc' ? event.target.value.toUpperCase().replace(/\s/g, '') : event.target.value })} /></div>)}
+      <div><Label htmlFor="new-employee-hire-date">Fecha real de ingreso</Label><Input id="new-employee-hire-date" type="date" max={getHermosilloToday()} disabled={busy} value={draft.hire_date} onChange={event => setDraft({ ...draft, hire_date: event.target.value })} /><p className="text-xs text-muted-foreground">Necesaria para calcular vacaciones.</p></div>
       <div className="col-span-2 lg:col-span-3 min-w-0"><Label htmlFor="new-employee-shift">Turno</Label><select id="new-employee-shift" className="h-11 w-full rounded-md border border-input bg-background px-3 text-base" disabled={busy} value={draft.shift_id} onChange={event => setDraft({ ...draft, shift_id: event.target.value })}><option value="">Sin turno asignado</option>{shifts.filter(shift => !shift.archived_at).map(shift => <option key={shift.id} value={shift.id}>{shift.name}</option>)}</select></div>
       <Button type="submit" size="icon" className="self-end h-11 w-11" title="Activar QaRd" aria-label="Activar QaRd de empleado" disabled={busy}><Plus /></Button>
       {saveError && <p role="alert" className="col-span-2 lg:col-span-4 text-sm text-destructive border border-destructive rounded-md p-3">{saveError}</p>}

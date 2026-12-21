@@ -50,6 +50,7 @@ import TerminalGeofenceDialog, { geofenceKindLabel, type TerminalGeofence } from
 import { downloadAttendanceCsv, downloadAttendanceExcel, buildEmployeeCardsPdf, downloadMirror } from '@/components/attendance/attendanceFiles';
 import AttendanceCardsPdfDialog, { type AttendanceCardsPdf } from '@/components/attendance/AttendanceCardsPdfDialog';
 import AttendanceCard from '@/components/attendance/AttendanceCard';
+import AttendanceVacationsPanel from '@/components/attendance/AttendanceVacationsPanel';
 import AttendanceEmployeesPanel from '@/components/attendance/AttendanceEmployeesPanel';
 import AttendanceCompanyForm from '@/components/attendance/AttendanceCompanyForm';
 import AttendanceShiftDays from '@/components/attendance/AttendanceShiftDays';
@@ -73,7 +74,7 @@ import '@/components/attendance/attendance.css';
 
 const selectClass = 'h-11 w-full rounded-md border border-input bg-background px-3 text-base';
 const roleLabel = (role: string) => role === 'owner' ? 'Apoderado · Cuenta Eje 00' : role === 'executive_terminal' ? 'Gerencia / Recursos humanos' : role === 'supervisor' ? 'Supervisor' : 'Terminal operativa';
-const blankEmployee = { name: '', rfc: '', position: '', department: '', shift_id: '', personal_number: '' };
+const blankEmployee = { name: '', rfc: '', position: '', department: '', shift_id: '', personal_number: '', hire_date: '' };
 
 export function AttendanceManagement({ state }: { state: ReturnType<typeof useAttendance> }) {
   const snapshot = state.snapshot;
@@ -397,7 +398,7 @@ export function AttendanceManagement({ state }: { state: ReturnType<typeof useAt
     setEmployeeSaveError('');
     setEditing(employeeToEdit);
     setSlot(null);
-    setEmployee({ name: employeeToEdit.name, rfc: employeeToEdit.rfc ?? '', position: employeeToEdit.position, department: employeeToEdit.department, shift_id: employeeToEdit.shift_id ?? '', personal_number: '' });
+    setEmployee({ name: employeeToEdit.name, rfc: employeeToEdit.rfc ?? '', position: employeeToEdit.position, department: employeeToEdit.department, shift_id: employeeToEdit.shift_id ?? '', personal_number: '', hire_date: employeeToEdit.hire_date ?? '' });
     setEmployeeOpen(true);
   };
   const editShift = (selected: AttendanceShift) => {
@@ -432,7 +433,7 @@ export function AttendanceManagement({ state }: { state: ReturnType<typeof useAt
 
     <Tabs value={tab} onValueChange={setTab}>
       <TabsList className="w-full h-auto flex flex-wrap justify-start mb-5">
-        {manager && <><TabsTrigger value="overview">Jornada</TabsTrigger><TabsTrigger value="shifts">Turnos</TabsTrigger><TabsTrigger value="calendar">Calendario</TabsTrigger><TabsTrigger value="employees">Empleados</TabsTrigger></>}
+        {manager && <><TabsTrigger value="overview">Jornada</TabsTrigger><TabsTrigger value="shifts">Turnos</TabsTrigger><TabsTrigger value="calendar">Calendario</TabsTrigger><TabsTrigger value="employees">Empleados</TabsTrigger><TabsTrigger value="vacations">Vacaciones</TabsTrigger></>}
         <TabsTrigger value="team">Mi equipo</TabsTrigger>
         {manager && <><TabsTrigger value="presence">Verificaciones</TabsTrigger><TabsTrigger value="reports">Reportes</TabsTrigger></>}
         {snapshot.role === 'owner' && <TabsTrigger value="tests">Pruebas</TabsTrigger>}
@@ -452,6 +453,7 @@ export function AttendanceManagement({ state }: { state: ReturnType<typeof useAt
 
       <TabsContent value="calendar"><AttendanceCalendarPanel company={state.company} onError={state.setError} /></TabsContent>
 
+      {manager && <TabsContent value="vacations"><AttendanceVacationsPanel company={state.company} refresh={snapshot.now} employees={employees} shifts={shifts} onEdit={editEmployee} onRun={run} /></TabsContent>}
       <TabsContent value="employees">
         {snapshot.role === 'owner' && <section className="mb-7 border-b border-border pb-5">
           <h2 className="font-bold text-xl mb-3">Comprar espacios de empleados</h2>
@@ -581,6 +583,7 @@ export function AttendanceManagement({ state }: { state: ReturnType<typeof useAt
           <div><Label htmlFor="employee-rfc">RFC</Label><Input id="employee-rfc" required maxLength={13} autoCapitalize="characters" autoComplete="off" value={employee.rfc} onChange={event => setEmployee({ ...employee, rfc: event.target.value.toUpperCase().replace(/\s/g, '').slice(0, 13) })} /></div>
           <div><Label htmlFor="employee-position">Puesto</Label><Input id="employee-position" required maxLength={120} value={employee.position} onChange={event => setEmployee({ ...employee, position: event.target.value })} /></div>
           <div><Label htmlFor="employee-department">Departamento</Label><Input id="employee-department" required maxLength={100} value={employee.department} onChange={event => setEmployee({ ...employee, department: event.target.value })} /></div>
+          <div><Label htmlFor="employee-hire-date">Fecha real de ingreso</Label><Input id="employee-hire-date" type="date" max={getHermosilloToday()} value={employee.hire_date} onChange={event => setEmployee({ ...employee, hire_date: event.target.value })} /><p className="text-xs text-muted-foreground">No se deduce de la fecha en que creaste el gafete.</p></div>
           <div><Label htmlFor="employee-shift">Turno</Label><select id="employee-shift" className={selectClass} value={employee.shift_id} onChange={event => setEmployee({ ...employee, shift_id: event.target.value })}><option value="">Sin turno asignado</option>{activeShifts.map(item => <option value={item.id} key={item.id}>{item.name}</option>)}{archivedShifts.filter(item => item.id === employee.shift_id).map(item => <option value={item.id} key={item.id}>{item.name} · Archivado, asigna otro para checar</option>)}</select></div>
           <p className="text-sm text-muted-foreground">Solo asistencia · Saldo 0.00 pesos</p>
           {employeeSaveError && <p role="alert" className="text-sm text-destructive border border-destructive rounded-md p-3">{employeeSaveError}</p>}

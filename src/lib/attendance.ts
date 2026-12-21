@@ -24,6 +24,7 @@ export const employeeSchema = z.object({
  position:z.string().trim().min(1,'Escribe el puesto').max(120),
  department:z.string().trim().min(1,'Escribe el departamento').max(100),
  shift_id:z.string(),
+ hire_date:z.string().optional().refine(value=>!value||(/^\d{4}-\d{2}-\d{2}$/.test(value)&&value>='1900-01-01'&&value<=new Intl.DateTimeFormat('en-CA',{timeZone:'America/Hermosillo',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date())), 'Revisa la fecha real de ingreso; no puede ser futura'),
  personal_number:z.literal('', 'Usa un gafete de asistencia, no una tarjeta financiera'),
 });
 export const axesRequired = (employees: number) => { if(!Number.isInteger(employees)||employees<1||employees>89000) throw new Error('Capacidad entre 1 y 89,000 empleados'); return Math.ceil(employees/ATTENDANCE_CAPACITY); };
@@ -32,7 +33,7 @@ export const canInvite = (role: AttendanceRole, invited: AttendanceRole) => invi
 export const attendanceLevel = (role: AttendanceRole) => role==='owner'?1:role==='executive_terminal'?2:role==='supervisor'?3:4;
 export const needsAttendanceAxis = (capacity:number, available:number, requested:number) => available===0 || requested>capacity;
 export const issuanceCost = (_paid: boolean, _external: boolean) => ATTENDANCE_ACTIVATION_MXN;
-export type AttendanceEmployee = {id:string;name:string;rfc?:string|null;position:string;department:string;shift_id:string|null;status:'active'|'pending_activation';created_at:string;enabled?:boolean;card_number?:string;sub_index?:number|null};
+export type AttendanceEmployee = {id:string;name:string;rfc?:string|null;position:string;department:string;shift_id:string|null;status:'active'|'pending_activation';created_at:string;hire_date?:string|null;vacation_dates?:string[];enabled?:boolean;card_number?:string;sub_index?:number|null};
 export type AttendanceDaySchedule = {day:number;start_time:string;end_time:string;break_start:string|null;break_end:string|null;verification_times?:string[]};
 export type AttendanceShift = ShiftProtocol & {id:string;name:string;start_time:string;end_time:string;break_start:string|null;break_end:string|null;automatic_break:boolean;working_days?:number[];day_schedules?:AttendanceDaySchedule[];archived_at?:string|null;rest_weekday?:number;bank_policy?:TimeBankPolicy};
 export const shiftRemovalOutcome = (hasInformation:boolean):'archived'|'deleted' => hasInformation?'archived':'deleted';
@@ -181,7 +182,7 @@ function automaticBreakMs(start:number,end:number,shift:AttendanceShift|undefine
 export function missingAttendance(employees:AttendanceEmployee[],events:AttendanceEvent[],shifts:AttendanceShift[],from:string,to:string,now:string){
  const missing:{employeeId:string;name:string;date:string}[]=[];let day=Date.parse(`${from}T00:00:00-07:00`);const end=Date.parse(`${to}T00:00:00-07:00`);
  for(;day<=end;day+=86400000){const date=attendanceDay(new Date(day).toISOString());const weekday=new Date(day-7*3600000).getUTCDay();
-  for(const employee of employees){const shift=shifts.find(s=>s.id===employee.shift_id);const schedule=attendanceScheduleForDate(shift,date);if(employee.status!=='active'||!schedule||!shift?.working_days?.includes(weekday)||Date.parse(employee.created_at)>day+minutesOf(schedule.start_time)*60000)continue;
+  for(const employee of employees){if(employee.vacation_dates?.includes(date)||employee.hire_date&&date<employee.hire_date)continue;const shift=shifts.find(s=>s.id===employee.shift_id);const schedule=attendanceScheduleForDate(shift,date);if(employee.status!=='active'||!schedule||!shift?.working_days?.includes(weekday)||Date.parse(employee.created_at)>day+minutesOf(schedule.start_time)*60000)continue;
    const shiftEnd=day+minutesOf(schedule.end_time)*60000+(minutesOf(schedule.end_time)<=minutesOf(schedule.start_time)?86400000:0);if(Date.parse(now)<shiftEnd)continue;
    if(!events.some(e=>e.employee_id===employee.id&&['entry','remote_start'].includes(e.action)&&attendanceShiftDay(e.occurred_at,shift)===date))missing.push({employeeId:employee.id,name:employee.name,date});
   }

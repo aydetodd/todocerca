@@ -625,6 +625,7 @@ export type Database = {
           created_at: string
           department: string
           enabled: boolean
+          hire_date: string | null
           id: string
           is_test: boolean
           name: string
@@ -642,6 +643,7 @@ export type Database = {
           created_at?: string
           department?: string
           enabled?: boolean
+          hire_date?: string | null
           id?: string
           is_test?: boolean
           name: string
@@ -658,6 +660,7 @@ export type Database = {
           created_at?: string
           department?: string
           enabled?: boolean
+          hire_date?: string | null
           id?: string
           is_test?: boolean
           name?: string
@@ -1423,6 +1426,119 @@ export type Database = {
             columns: ["event_id"]
             isOneToOne: true
             referencedRelation: "attendance_events"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      attendance_vacation_cycles: {
+        Row: {
+          company_id: string
+          confirmed_by: string
+          created_at: string
+          employee_id: string
+          entitlement: number
+          id: string
+          is_test: boolean
+          service_year: number
+          updated_at: string
+          used_before: number
+        }
+        ComputedFields: never
+        Insert: {
+          company_id: string
+          confirmed_by: string
+          created_at?: string
+          employee_id: string
+          entitlement: number
+          id?: string
+          is_test?: boolean
+          service_year: number
+          updated_at?: string
+          used_before?: number
+        }
+        Update: {
+          company_id?: string
+          confirmed_by?: string
+          created_at?: string
+          employee_id?: string
+          entitlement?: number
+          id?: string
+          is_test?: boolean
+          service_year?: number
+          updated_at?: string
+          used_before?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "attendance_vacation_cycles_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "attendance_companies"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "attendance_vacation_cycles_employee_id_fkey"
+            columns: ["employee_id"]
+            isOneToOne: false
+            referencedRelation: "attendance_employees"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      attendance_vacations: {
+        Row: {
+          actor_id: string
+          company_id: string
+          created_at: string
+          dates: string[]
+          employee_id: string
+          id: string
+          is_test: boolean
+          note: string
+          service_year: number
+          status: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          actor_id: string
+          company_id: string
+          created_at?: string
+          dates: string[]
+          employee_id: string
+          id?: string
+          is_test?: boolean
+          note?: string
+          service_year: number
+          status?: string
+          updated_at?: string
+        }
+        Update: {
+          actor_id?: string
+          company_id?: string
+          created_at?: string
+          dates?: string[]
+          employee_id?: string
+          id?: string
+          is_test?: boolean
+          note?: string
+          service_year?: number
+          status?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "attendance_vacations_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "attendance_companies"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "attendance_vacations_employee_id_fkey"
+            columns: ["employee_id"]
+            isOneToOne: false
+            referencedRelation: "attendance_employees"
             referencedColumns: ["id"]
           },
         ]
@@ -10117,6 +10233,11 @@ export type Database = {
           _lat: number
           _lng: number
         }
+        Returns: Json
+      }
+      attendance_vacation_minimum: { Args: { _years: number }; Returns: number }
+      attendance_vacations_page: {
+        Args: { _company: string; _page?: number }
         Returns: Json
       }
       auth_user_id_by_email: { Args: { _email: string }; Returns: string }

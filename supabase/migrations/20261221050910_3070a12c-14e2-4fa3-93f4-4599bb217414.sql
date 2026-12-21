@@ -1,0 +1,7 @@
+ALTER POLICY vacation_cycle_managers ON public.attendance_vacation_cycles USING (NOT coalesce((auth.jwt()->>'is_anonymous')::boolean,false) AND public.attendance_role(company_id) IN ('owner','executive_terminal'));
+ALTER POLICY vacation_managers ON public.attendance_vacations USING (NOT coalesce((auth.jwt()->>'is_anonymous')::boolean,false) AND public.attendance_role(company_id) IN ('owner','executive_terminal'));
+ALTER FUNCTION public.attendance_vacations_page(uuid,integer) SET SCHEMA attendance_private;
+CREATE FUNCTION public.attendance_vacations_page(_company uuid,_page integer DEFAULT 1) RETURNS jsonb LANGUAGE sql STABLE SET search_path=public AS $$ SELECT attendance_private.attendance_vacations_page(_company,_page) $$;
+REVOKE ALL ON FUNCTION public.attendance_vacations_page(uuid,integer) FROM PUBLIC,anon; GRANT EXECUTE ON FUNCTION public.attendance_vacations_page(uuid,integer) TO authenticated,service_role;
+CREATE INDEX attendance_vacations_employee ON public.attendance_vacations(employee_id);
+DO $$ DECLARE def text; BEGIN SELECT pg_get_functiondef('attendance_private.dispatch(uuid,text,jsonb,uuid)'::regprocedure) INTO def; def:=replace(def,'''unpaid_rest''','''unpaid_leave'''); EXECUTE def; END $$;
