@@ -1,4 +1,4 @@
-import { attendanceScheduleForDate, type AttendanceShift } from './attendance';
+import { attendanceScheduleForDate, type AttendanceEmployee, type PayrollRow, type AttendanceShift } from './attendance';
 import { getHermosilloToday } from './utils';
 import { type AttendanceCalendarDay } from './attendanceCalendar';
 export type VacationEmployee = { id: string; name: string; department: string; hire_date: string | null };
@@ -41,4 +41,9 @@ export function vacationWorkingDates(from: string, to: string, shift: Attendance
   if (shift && !shift.archived_at && attendanceScheduleForDate(shift, date) && weekday !== shift.rest_weekday && !excluded.has(date)) dates.push(date);
  }
  return dates;
+}
+
+export function vacationReportRows(employees: AttendanceEmployee[], existing: PayrollRow[], from: string, to: string, today = getHermosilloToday()): PayrollRow[] {
+ const occupied = new Set(existing.map(row => `${row.employeeId}|${row.date}`));
+ return employees.flatMap(employee => (employee.vacation_dates ?? []).filter(date => date >= from && date <= to && date <= today && !occupied.has(`${employee.id}|${date}`)).map(date => ({ employeeId: employee.id, name: employee.name, department: employee.department, date, entry: 'Sin checada', exit: '—', hours: null, workSeconds: null, type: 'Vacaciones', late: null, dayClassification: 'Vacaciones autorizadas' })));
 }

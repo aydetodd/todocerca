@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { getHermosilloToday } from './utils';
 import { attendanceDelayAfterGrace, attendanceGracePolicy, attendanceWeeklyLimitCap, effectiveAttendanceWeeklyLimit, scheduledMinutes, validateAttendanceGracePolicy, type AttendanceCompanyPolicy, type ShiftProtocol } from './attendanceProtocol';
 import { attendanceDayClassification } from './attendanceCalendar';
 import { timeBankPolicy, type TimeBankPolicy, type TimeBankBalance, type TimeBankApproval } from './attendanceTimeBank';
@@ -24,7 +25,7 @@ export const employeeSchema = z.object({
  position:z.string().trim().min(1,'Escribe el puesto').max(120),
  department:z.string().trim().min(1,'Escribe el departamento').max(100),
  shift_id:z.string(),
- hire_date:z.string().optional().refine(value=>!value||(/^\d{4}-\d{2}-\d{2}$/.test(value)&&value>='1900-01-01'&&value<=new Intl.DateTimeFormat('en-CA',{timeZone:'America/Hermosillo',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date())), 'Revisa la fecha real de ingreso; no puede ser futura'),
+ hire_date:z.string().optional().refine(value=>!value||(/^\d{4}-\d{2}-\d{2}$/.test(value)&&value>='1900-01-01'&&value<=getHermosilloToday()&&Number.isFinite(Date.parse(value))&&new Date(value+'T00:00:00Z').toISOString().slice(0,10)===value), 'Revisa la fecha real de ingreso; no puede ser futura'),
  personal_number:z.literal('', 'Usa un gafete de asistencia, no una tarjeta financiera'),
 });
 export const axesRequired = (employees: number) => { if(!Number.isInteger(employees)||employees<1||employees>89000) throw new Error('Capacidad entre 1 y 89,000 empleados'); return Math.ceil(employees/ATTENDANCE_CAPACITY); };

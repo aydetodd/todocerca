@@ -82,7 +82,7 @@ export default function AttendanceEmployeesPanel({ company, companyName, company
     }
     const parsed = employeeSchema.safeParse(draft);
     if (!parsed.success) { onError(parsed.error.issues[0]?.message ?? 'Completa los datos.'); return; }
-    if (await onCreate(parsed.data)) { setDraft(blank); setView('active'); onPage(1); onSearch(''); }
+    if (await onCreate({ ...parsed.data, hire_date: parsed.data.hire_date ?? '' })) { setDraft(blank); setView('active'); onPage(1); onSearch(''); }
   };
   return <section aria-label="QaRd de empleados" className="min-w-0">
     <div className="flex flex-wrap items-center justify-between gap-3 mb-4"><h2 className="text-xl font-bold">QaRd de empleados</h2><div className="flex flex-wrap gap-2"><Button variant="outline" disabled={busy || !printable.length} onClick={() => openPrint()}><Printer className="mr-2 h-4 w-4" />Imprimir por rango</Button><Button variant="outline" disabled={busy} onClick={onImport}><Upload className="mr-2 h-4 w-4" />Importar Excel / CSV</Button></div></div>
