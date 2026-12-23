@@ -197,6 +197,7 @@ export function AttendanceManagement({ state }: { state: ReturnType<typeof useAt
       const result = await attendanceCommand(state.company, operation, payload);
       await state.refresh();
       if (operation === 'update_company') await state.directory();
+      if (['save_vacation_cycle', 'approve_vacation', 'cancel_vacation'].includes(operation)) setReportReady(false);
       setNotice('Guardado.');
       return result;
     } catch (error) {

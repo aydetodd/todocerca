@@ -1,7 +1,8 @@
 # Vacaciones y fecha de ingreso
-- [ ] Guardar fecha real en alta y edición; vacaciones por año de servicio con saldo inicial confirmado.
-- [ ] Registrar días laborables autorizados, avisos de aniversario y excluirlos de faltas sin modificar checadas.
-- [ ] Probar permisos, cálculo legal, fechas y pantallas; mantener aislamiento y borrado de pruebas.
+- [x] Guardar fecha real en alta y edición; vacaciones por año de servicio con saldo inicial confirmado.
+- [x] Registrar días laborables autorizados, avisos de aniversario y excluirlos de faltas sin modificar checadas; Reportes/Excel/CSV identifican vacaciones sin inventar horas.
+- [x] 69 pruebas locales aprobadas; prueba reversible del servidor: permisos, fechas, saldo, festivos, cancelación, reintentos y borrado global sin datos restantes. Pantalla aislada 375×812 y 1280×1800: avisos, confirmación, autorización y cancelación sin desbordes ni errores.
+- [ ] Comprobar vacaciones desde la cuenta real después de publicar; no hay sesión real disponible aquí.
 
 # Borrado global del Reloj
 - [x] Opción global con revisión y confirmación; elimina operación e identidad empresarial, conserva capacidad comprada y bloquea datos reales. Prueba reversible del servidor completada.
