@@ -407,3 +407,7 @@
 ## Ajustes de registro del reloj checador
 - [x] Centrar el nombre en el selector de empresa.
 - [x] Mostrar el error al guardar dentro de la importación y avisar al intentar activar un empleado sin espacios; conservar datos capturados y reglas actuales. Prueba aislada móvil/escritorio y 64 pruebas correctas; cuenta real no comprobable por sesión externa no disponible.
+
+# Video del manual para redes
+- [x] Video vertical 1080x1920, 80 s, 30 fps, sin voz ni música, con las 7 escenas, títulos y subtítulos aprobados y la dirección del manual; revisado cuadro por cuadro en teléfono.
+- [ ] Añadir la voz en español: requiere créditos del servicio o una grabación con la voz de Martín.
