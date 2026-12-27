@@ -1,7 +1,7 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
-import { Users, ShoppingCart, Package, Wrench } from 'lucide-react';
+import { Users, ShoppingCart, Package, Wrench, BookOpen } from 'lucide-react';
 import heroBackground from '@/assets/hero-gradient-background.jpg';
 import { BrandIcon } from '@/components/BrandIcon';
 
@@ -51,6 +51,15 @@ export default function Index() {
             <Button size="lg" variant="outline" className="rounded-xl text-base px-8 w-full sm:w-auto bg-card border-2 border-primary text-primary hover:bg-primary hover:text-primary-foreground transition-all duration-300" onClick={() => go('/buscar-transporte')}>
               <Users className="mr-2 h-5 w-5" /> Buscar transporte
             </Button>
+          </div>
+          <div className="mt-6">
+            <Button asChild size="lg" variant="outline" className="rounded-xl bg-card border-2 border-primary text-primary hover:bg-primary hover:text-primary-foreground whitespace-normal h-auto py-3">
+              <a href="/manual-reloj-checador-digital-2027">
+                <BookOpen aria-hidden="true" className="mr-2 h-5 w-5 shrink-0" />
+                Manual del reloj checador
+              </a>
+            </Button>
+            <p className="mt-2 text-sm text-secondary-foreground">Léelo y descarga el PDF sin registrarte.</p>
           </div>
         </div>
       </section>
