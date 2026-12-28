@@ -411,3 +411,8 @@
 # Video del manual para redes
 - [x] Video vertical 1080x1920, 80 s, 30 fps, sin voz ni música, con las 7 escenas, títulos y subtítulos aprobados y la dirección del manual; revisado cuadro por cuadro en teléfono.
 - [ ] Añadir la voz en español: requiere créditos del servicio o una grabación con la voz de Martín.
+
+# Entrada de terminal desde portada
+- [x] Añadir pantalla pública con dos caminos y conservar el acceso existente con cuenta; opción sin registro identificada como primera vista no operativa, sin aceptar claves ni checadas.
+- [x] Comprobar navegación, manual y presentación 360/1280px sin sesión; ambos caminos visibles, activación pendiente deshabilitada y lector existente solicita iniciar sesión.
+- [ ] Habilitar invitaciones sin registro general: pendiente de implementar identificación, sesiones, revocación y permisos exclusivos; esta entrega es solo la primera vista solicitada.

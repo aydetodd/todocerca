@@ -1,7 +1,7 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
-import { Users, ShoppingCart, Package, Wrench, BookOpen } from 'lucide-react';
+import { Users, ShoppingCart, Package, Wrench, BookOpen, QrCode } from 'lucide-react';
 import heroBackground from '@/assets/hero-gradient-background.jpg';
 import { BrandIcon } from '@/components/BrandIcon';
 
@@ -60,6 +60,12 @@ export default function Index() {
               </a>
             </Button>
             <p className="mt-2 text-sm text-secondary-foreground">Léelo y descarga el PDF sin registrarte.</p>
+          </div>
+          <div className="mt-4">
+            <Button asChild size="lg" variant="outline" className="rounded-xl bg-card border-2 border-primary text-primary hover:bg-primary hover:text-primary-foreground whitespace-normal h-auto py-3">
+              <a href="/acceso-terminal-asistencia"><QrCode aria-hidden="true" className="mr-2 h-5 w-5 shrink-0" />Abrir terminal del reloj</a>
+            </Button>
+            <p className="mt-2 text-sm text-secondary-foreground">Con tu cuenta; acceso sin registro en preparación.</p>
           </div>
         </div>
       </section>
