@@ -65,7 +65,7 @@ export default function Index() {
             <Button asChild size="lg" variant="outline" className="rounded-xl bg-card border-2 border-primary text-primary hover:bg-primary hover:text-primary-foreground whitespace-normal h-auto py-3">
               <a href="/acceso-terminal-asistencia"><QrCode aria-hidden="true" className="mr-2 h-5 w-5 shrink-0" />Abrir terminal del reloj</a>
             </Button>
-            <p className="mt-2 text-sm text-secondary-foreground">Con tu cuenta; acceso sin registro en preparación.</p>
+            <p className="mt-2 text-sm text-secondary-foreground">Con tu cuenta o una invitación exclusiva de tu empresa.</p>
           </div>
         </div>
       </section>

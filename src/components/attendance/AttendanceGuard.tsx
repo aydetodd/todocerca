@@ -12,13 +12,14 @@ import { getHermosilloToday } from '@/lib/utils';
 import { presenceRoundKey, presenceRoundState, type PresenceRound } from '@/lib/attendancePresence';
 import { useAttendancePresence } from './useAttendancePresence';
 import { useAttendanceAnomalies } from './useAttendanceAnomalies';
+import type { AttendanceReaderTransport } from '@/lib/attendanceReader';
 type Pending={epoch:number;key:string;operation:string;payload:Record<string,unknown>};
 type Feedback={id:number;text:string;success:boolean};
 type RecentScan={name:string;lastAction:EventAction;actions:Set<AttendanceAction>};
 type GuardMode='attendance'|'presence'|'anomalies';
-export default function AttendanceGuard({company,companyName,testEpoch=0,onRevoked,exitHref}:{company:string;companyName:string;testEpoch?:number;onRevoked:()=>void;exitHref?:string}) {
+export default function AttendanceGuard({company,companyName,testEpoch=0,onRevoked,exitHref,transport}:{company:string;companyName:string;testEpoch?:number;onRevoked:()=>void;exitHref?:string;transport?:AttendanceReaderTransport}) {
  const [mode,setMode]=useState<GuardMode>('attendance');const [action,setAction]=useState<AttendanceAction>('entry');const [suggestion,setSuggestion]=useState<string>('');const [feedback,setFeedback]=useState<Feedback|null>(null);const [holder,setHolder]=useState('');const [cameraError,setCameraError]=useState('');const [retry,setRetry]=useState(false);const [busy,setBusy]=useState(false);
- const [day,setDay]=useState(getHermosilloToday);const presence=useAttendancePresence(company,day);const anomalies=useAttendanceAnomalies(company,day);const [roundKey,setRoundKey]=useState('');const [anomalyId,setAnomalyId]=useState('');const roundRef=useRef<PresenceRound|undefined>(undefined);roundRef.current=presence.rounds.find(round=>presenceRoundKey(round)===roundKey);
+ const [day,setDay]=useState(getHermosilloToday);const presence=useAttendancePresence(company,day,transport);const anomalies=useAttendanceAnomalies(company,day,transport);const [roundKey,setRoundKey]=useState('');const [anomalyId,setAnomalyId]=useState('');const roundRef=useRef<PresenceRound|undefined>(undefined);roundRef.current=presence.rounds.find(round=>presenceRoundKey(round)===roundKey);
  useEffect(()=>{setDay(attendanceDay(new Date(presence.now).toISOString()));},[presence.now]);
  const modeRef=useRef(mode);modeRef.current=mode;
  const actionRef=useRef(action);actionRef.current=action;
@@ -30,9 +31,10 @@ export default function AttendanceGuard({company,companyName,testEpoch=0,onRevok
   if(busyRef.current)return;busyRef.current=true;setBusy(true);setRetry(false);
   let timeout=0;
   try{const result=await Promise.race([
-    attendanceCommand(company,request.operation,{...request.payload,_test_epoch:request.epoch},request.key),
+    transport?transport(request.operation,{...request.payload,_test_epoch:request.epoch},request.key):attendanceCommand(company,request.operation,{...request.payload,_test_epoch:request.epoch},request.key),
     new Promise<never>((_,reject)=>{timeout=window.setTimeout(()=>reject(new Error('La confirmación tardó demasiado.')),12000);}),
    ]).finally(()=>window.clearTimeout(timeout));pending.current=null;if(!alive.current)return;
+    if(transport){void presence.refresh();void anomalies.refresh();}
     const record=result as {name?:string;action?:string;status?:string;occurred_at:string;suggestion?:string};
     if(request.operation==='resolve_anomaly'){
       const verified=record.status==='verified';
@@ -47,7 +49,7 @@ export default function AttendanceGuard({company,companyName,testEpoch=0,onRevok
     setSuggestion(record.suggestion??'');setHolder(record.name??'');setFeedback({id:++id.current,text:`${record.action==='presence'?'Presencia verificada':`${actionLabel(record.action??'')} registrada`} · ${attendanceTime(record.occurred_at)}`,success:true});beep(true);
   }catch(error){if(!alive.current)return;const err=error as {code?:string;message?:string};const uncertain=!err.code||err.message?.includes('Failed to fetch');if(!uncertain)pending.current=null;setRetry(uncertain);setFeedback({id:++id.current,text:uncertain?'Sin conexión. Reintentando el mismo registro…':err.message??'No se confirmó el registro.',success:false});if(!automatic||!uncertain)beep(false);if(err.code==='42501')onRevoked();
   }finally{busyRef.current=false;if(alive.current)setBusy(false);}
- },[company,onRevoked,beep,testEpoch]);
+ },[company,onRevoked,beep,testEpoch,transport,presence.refresh,anomalies.refresh]);
  useEffect(()=>{if(!retry)return;const timer=window.setTimeout(()=>{if(pending.current&&!busyRef.current)void perform(pending.current,true);},2000);return()=>window.clearTimeout(timer);},[retry,perform]);
  const resolve=useCallback((target:string,result:'verified'|'absent',qr?:string)=>{
   if(busyRef.current||pending.current)return;
@@ -65,10 +67,10 @@ export default function AttendanceGuard({company,companyName,testEpoch=0,onRevok
  useEffect(()=>{pending.current=null;recent.current.clear();last.current={qr:'',at:0};setRetry(false);setFeedback(null);setHolder('');setSuggestion('');setAnomalyId('');setMode('attendance');},[testEpoch]);
  const [fence,setFence]=useState<{radius_m:number|null;distance_m:number|null}|null>(null);
  useEffect(()=>{
-  if(!navigator.geolocation)return;let latest:GeolocationPosition|null=null;const send=()=>{const p=latest;void supabase.rpc('attendance_terminal_position' as never,{_company:company,_lat:p?.coords.latitude??null,_lng:p?.coords.longitude??null,_accuracy:p?.coords.accuracy??null} as never).then(({data})=>{if(alive.current)setFence((data as {radius_m:number|null;distance_m:number|null}|null)??null);});};
+  if(!navigator.geolocation)return;let latest:GeolocationPosition|null=null;const send=()=>{const p=latest;if(transport){void transport('position',{latitude:p?.coords.latitude??null,longitude:p?.coords.longitude??null,accuracy:p?.coords.accuracy??null}).then(data=>{if(alive.current)setFence((data as {radius_m:number|null;distance_m:number|null}|null)??null);}).catch(error=>{if(error.code==='42501')onRevoked();});}else{void supabase.rpc('attendance_terminal_position' as never,{_company:company,_lat:p?.coords.latitude??null,_lng:p?.coords.longitude??null,_accuracy:p?.coords.accuracy??null} as never).then(({data})=>{if(alive.current)setFence((data as {radius_m:number|null;distance_m:number|null}|null)??null);});}};
   const w=navigator.geolocation.watchPosition(p=>{const first=!latest;latest=p;if(first)send();},()=>{},{enableHighAccuracy:true,maximumAge:15000,timeout:20000});
   send();const t=setInterval(send,45000);return()=>{navigator.geolocation.clearWatch(w);clearInterval(t);};
- },[company]);
+ },[company,transport,onRevoked]);
  const videoRef=useRef<HTMLVideoElement>(null);const scanRef=useRef(scan);scanRef.current=scan;
  useEffect(()=>{
   alive.current=true;let cancelled=false;let stopCamera:(()=>void)|null=null;

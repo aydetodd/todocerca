@@ -1066,6 +1066,95 @@ export type Database = {
           },
         ]
       }
+      attendance_reader_access: {
+        Row: {
+          company_id: string
+          created_at: string
+          id: string
+          invitation_expires_at: string
+          invitation_hash: string | null
+          label: string
+          member_id: string
+          password_hash: string | null
+          revoked_reason: string | null
+          session_expires_at: string | null
+          session_hash: string | null
+          session_version: number
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          company_id: string
+          created_at?: string
+          id?: string
+          invitation_expires_at?: string
+          invitation_hash?: string | null
+          label: string
+          member_id: string
+          password_hash?: string | null
+          revoked_reason?: string | null
+          session_expires_at?: string | null
+          session_hash?: string | null
+          session_version?: number
+          updated_at?: string
+        }
+        Update: {
+          company_id?: string
+          created_at?: string
+          id?: string
+          invitation_expires_at?: string
+          invitation_hash?: string | null
+          label?: string
+          member_id?: string
+          password_hash?: string | null
+          revoked_reason?: string | null
+          session_expires_at?: string | null
+          session_hash?: string | null
+          session_version?: number
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "attendance_reader_access_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "attendance_companies"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "attendance_reader_access_member_id_fkey"
+            columns: ["member_id"]
+            isOneToOne: true
+            referencedRelation: "attendance_members"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      attendance_reader_attempts: {
+        Row: {
+          attempts: number
+          created_at: string
+          key: string
+          updated_at: string
+          window_start: string
+        }
+        ComputedFields: never
+        Insert: {
+          attempts: number
+          created_at?: string
+          key: string
+          updated_at?: string
+          window_start?: string
+        }
+        Update: {
+          attempts?: number
+          created_at?: string
+          key?: string
+          updated_at?: string
+          window_start?: string
+        }
+        Relationships: []
+      }
       attendance_receipts: {
         Row: {
           actor_id: string
@@ -10187,6 +10276,33 @@ export type Database = {
       attendance_presence_snapshot: {
         Args: { _company: string; _day: string }
         Returns: Json
+      }
+      attendance_reader_auth: {
+        Args: {
+          _code_hash: string
+          _id: string
+          _kind: string
+          _password_hash: string
+          _session_hash: string
+        }
+        Returns: Json
+      }
+      attendance_reader_call: {
+        Args: {
+          _key?: string
+          _operation: string
+          _payload?: Json
+          _session_hash: string
+        }
+        Returns: Json
+      }
+      attendance_reader_manage: {
+        Args: { _company: string; _operation: string; _payload?: Json }
+        Returns: Json
+      }
+      attendance_reader_take_attempt: {
+        Args: { _key: string; _limit: number; _seconds: number }
+        Returns: boolean
       }
       attendance_refresh_notices: {
         Args: Record<PropertyKey, never>

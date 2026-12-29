@@ -54,6 +54,7 @@ import { vacationReportRows } from '@/lib/attendanceVacations';
 import AttendanceVacationsPanel from '@/components/attendance/AttendanceVacationsPanel';
 import AttendanceEmployeesPanel from '@/components/attendance/AttendanceEmployeesPanel';
 import AttendanceCompanyForm from '@/components/attendance/AttendanceCompanyForm';
+import AttendanceReaderInvites from '@/components/attendance/AttendanceReaderInvites';
 import AttendanceShiftDays from '@/components/attendance/AttendanceShiftDays';
 import AttendanceProtocolConfig from '@/components/attendance/AttendanceProtocolConfig';
 import AttendanceGracePolicyConfig from '@/components/attendance/AttendanceGracePolicyConfig';
@@ -101,6 +102,7 @@ export function AttendanceManagement({ state }: { state: ReturnType<typeof useAt
   const [employee, setEmployee] = useState(blankEmployee);
   const [phone, setPhone] = useState('');
   const [inviteRole, setInviteRole] = useState('guard_terminal');
+  const [readerMemberIds, setReaderMemberIds] = useState<string[]>([]);
   const [revoke, setRevoke] = useState<{ id: string; name: string } | null>(null);
   const [geoTerminal, setGeoTerminal] = useState<{ id: string; name: string } | null>(null);
   const [geofences, setGeofences] = useState<TerminalGeofence[]>([]);
@@ -517,6 +519,7 @@ export function AttendanceManagement({ state }: { state: ReturnType<typeof useAt
           <Button asChild><a href={`/terminal-asistencia?attendance_company=${state.company}`}><ScanLine className="mr-2 h-4 w-4" />Abrir lector</a></Button>
         </section>
         <h2 className="text-xl font-bold mb-4">Invitar a mi equipo</h2>
+        <AttendanceReaderInvites company={state.company} onMembers={setReaderMemberIds} onChanged={state.refresh} />
         <form className="space-y-4 max-w-md mb-7" onSubmit={event => { event.preventDefault(); void run('invite', { phone, role: inviteRole }).then(result => { if (result) setPhone(''); }); }}>
           <PhoneInput value={phone} onChange={setPhone} required />
           <Label htmlFor="invite-role">Acceso</Label>
@@ -524,7 +527,7 @@ export function AttendanceManagement({ state }: { state: ReturnType<typeof useAt
           <Button disabled={busy || !phone} type="submit"><Plus className="mr-2 h-4 w-4" />Invitar</Button>
         </form>
         {(['executive_terminal', 'supervisor', 'guard_terminal'] as AttendanceRole[]).map(role => {
-          const members = snapshot.members?.filter(member => member.role === role) ?? [];
+          const members = snapshot.members?.filter(member => member.role === role && !readerMemberIds.includes(member.id)) ?? [];
           return members.length > 0 && <section key={role} className="border-b border-border py-5">
             <h3 className="font-semibold mb-4">Nivel {attendanceLevel(role)} · {roleLabel(role)}</h3>
             <div className="attendance-cards">{members.map(member => <AttendanceCard key={member.id} companyName={snapshot.name} companyAddress={snapshot.company_data?.address ?? snapshot.company_address ?? ''} name={member.name ?? roleLabel(member.role)} index={attendanceLevel(member.role)} label={roleLabel(member.role)} status={member.status} enabled={member.status === 'active' && member.enabled !== false} busy={busy} qrValue={member.role === 'guard_terminal' ? 'https://todocerca.mx/terminal-asistencia' : 'https://todocerca.mx/asistencia'} onToggle={member.can_manage ? () => void run('set_member_enabled', { id: member.id, enabled: member.enabled === false }) : undefined} actions={member.status !== 'revoked' && (member.can_manage || (member.role === 'guard_terminal' && canGeofence)) ? <>{member.role === 'guard_terminal' && canGeofence && (() => { const g = geofences.find(item => item.member_id === member.id); return <Button variant="ghost" size="icon" title={g?.latitude != null ? `Geocerca: ${geofenceKindLabel(g.kind)} · ${g.radius_m} m` : 'Poner geocerca'} aria-label={`Geocerca de ${member.name ?? 'terminal'}`} disabled={busy} onClick={() => setGeoTerminal({ id: member.id, name: member.name ?? 'Terminal' })}><MapPin className={`h-4 w-4 ${g?.latitude != null ? 'text-primary' : ''}`} /></Button>; })()}{member.can_manage && <Button variant="ghost" size="icon" title="Revocar acceso" aria-label={`Revocar acceso de ${member.name}`} disabled={busy} onClick={() => { setRevoke({ id: member.id, name: member.name }); setReason(''); }}><ShieldX className="h-4 w-4" /></Button>}</> : undefined} />)}</div>
