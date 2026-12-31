@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import { strict as assert } from 'node:assert';
-import { readerActivationError } from './attendanceReader';
+import { readerActivationError, readerFailure } from './attendanceReader';
 import { allowedReaderOrigin, hashPassword, hashToken, newToken, readReaderCookie, readerCookie, verifyPassword } from '../../supabase/functions/attendance-reader/security';
 
 test('la invitación exige código completo y contraseña propia coincidente', () => {
@@ -32,4 +32,8 @@ test('solo los dominios oficiales y la vista de este proyecto aceptan sesiones',
   assert.equal(allowedReaderOrigin('https://id-preview--85760625-b6da-43c8-90e2-846dd01fbbe3.lovable.app'), true);
   assert.equal(allowedReaderOrigin('https://todocerca.mx.ejemplo.org'), false);
   assert.equal(allowedReaderOrigin('https://otro-proyecto.lovable.app'), false);
+});
+test('una confirmación incierta conserva el reintento y una revocación lo detiene', () => {
+  assert.equal(readerFailure({ error: 'Sin confirmación' }, 503).code, undefined);
+  assert.equal(readerFailure({ error: 'Acceso revocado', code: '42501' }, 401).code, '42501');
 });

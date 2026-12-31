@@ -6,8 +6,12 @@ export async function readerRequest(body: Record<string, unknown>) {
     method: 'POST', credentials: 'include', headers: { 'Content-Type': 'application/json', apikey: import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY }, body: JSON.stringify(body),
   });
   const result = await response.json();
-  if (!response.ok) throw Object.assign(new Error(result.error ?? 'No se confirmó la operación.'), { code: result.code ?? 'READER_ERROR' });
+  if (!response.ok) throw readerFailure(result, response.status);
   return result;
+}
+export function readerFailure(result: { error?: string; code?: string }, status: number) {
+  // Server/network failures are uncertain: the reader retries the same immutable operation key.
+  return Object.assign(new Error(result.error ?? 'No se confirmó la operación.'), { code: status >= 500 ? undefined : result.code ?? 'READER_ERROR' });
 }
 export const readerCall: AttendanceReaderTransport = (operation, payload = {}, key) => readerRequest({ kind: 'call', operation, payload, ...(key ? { key } : {}) });
 export function readerActivationError(code: string, password: string, confirmation: string) {

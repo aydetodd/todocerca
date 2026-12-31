@@ -415,4 +415,7 @@
 # Entrada de terminal desde portada
 - [x] Añadir pantalla pública con dos caminos y conservar el acceso existente con cuenta; opción sin registro identificada como primera vista no operativa, sin aceptar claves ni checadas.
 - [x] Comprobar navegación, manual y presentación 360/1280px sin sesión; ambos caminos visibles, activación pendiente deshabilitada y lector existente solicita iniciar sesión.
-- [ ] Habilitar invitaciones sin registro general: pendiente de implementar identificación, sesiones, revocación y permisos exclusivos; esta entrega es solo la primera vista solicitada.
+- [x] Habilitar invitaciones de un uso por Apoderado/RH/supervisor, contraseña propia y sesión opaca de terminal, sin cuenta general ni permisos administrativos; geocerca, apagado, revocación y lector compartido.
+- [x] Prueba reversible del servidor: QR de empresa propia, idempotencia, rechazo de empresa ajena, invitación usada, sesión anterior, administración y geocerca; sin datos temporales restantes.
+- [x] Comprobar pantalla 360/1280px y rechazo real sin sesión; cámara QR, siete botones, verificación de presencia y cierre con respuestas simuladas aisladas. Acceso con cuenta conservado; 20 pruebas locales aprobadas, geocerca/cadena/vencimiento probados en servidor, cero datos temporales. Naranja original conservado: contraste blanco/naranja 2.8:1 pendiente.
+- [ ] Probar una invitación y una checada desde el teléfono de la terminal real después de publicar; no hay una cuenta empresarial real abierta en esta sesión.
