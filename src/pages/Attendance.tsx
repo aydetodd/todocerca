@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { Building2, ChevronLeft, ChevronRight, Download, FileSpreadsheet, MapPin, Pencil, Plus, RefreshCw, RotateCcw, ScanLine, ShieldX, Trash2, Upload } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -79,6 +80,12 @@ const roleLabel = (role: string) => role === 'owner' ? 'Apoderado · Cuenta Eje 
 const blankEmployee = { name: '', rfc: '', position: '', department: '', shift_id: '', personal_number: '', hire_date: '' };
 
 export function AttendanceManagement({ state }: { state: ReturnType<typeof useAttendance> }) {
+  // The standalone clock bypasses AppWrapper and its query provider.
+  const [queryClient] = useState(() => new QueryClient());
+  return <QueryClientProvider client={queryClient}><AttendanceManagementContent key={state.company} state={state} /></QueryClientProvider>;
+}
+
+function AttendanceManagementContent({ state }: { state: ReturnType<typeof useAttendance> }) {
   const snapshot = state.snapshot;
   const [pricingNow, setPricingNow] = useState(Date.now);
   useEffect(() => {
