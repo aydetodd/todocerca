@@ -6,11 +6,13 @@ import { ArrowLeft, Search, X } from 'lucide-react';
 import { BrandIcon } from '@/components/BrandIcon';
 import ProvidersMapView from '@/components/ProvidersMapView';
 import { useHispanoamerica } from '@/hooks/useHispanoamerica';
-import { isPublicTransportType, type PublicTransportType } from '@/lib/publicTransport';
+import { isPublicTransportType, privateTransportInvitePath, type PublicTransportType } from '@/lib/publicTransport';
 
 type PublicRoute = { id: string; nombre: string; unit_count: number };
 export default function PublicTransport() {
-  const [type, setType] = useState<PublicTransportType>('taxi_colectivo');
+  const [type, setType] = useState<PublicTransportType | 'privada'>('taxi_colectivo');
+  const [invite, setInvite] = useState('');
+  const [inviteError, setInviteError] = useState('');
   const [estado, setEstado] = useState(() => localStorage.getItem('lastSearchEstado') || '');
   const [ciudad, setCiudad] = useState(() => localStorage.getItem('lastSearchCiudad') || '');
   const [query, setQuery] = useState('');
@@ -49,9 +51,25 @@ export default function PublicTransport() {
     <main className="max-w-4xl mx-auto px-4 py-6 space-y-6">
       <h1 className="text-2xl font-bold">Buscar transporte</h1>
       <div className="flex flex-wrap gap-2" aria-label="Tipo de transporte">
-        {([{ value: 'urbana', label: 'Urbano' }, { value: 'foranea', label: 'Foráneo' }, { value: 'taxi_colectivo', label: 'Taxi Colectivo' }] as const).map(item =>
+        {([{ value: 'urbana', label: 'Urbano' }, { value: 'foranea', label: 'Foráneo' }, { value: 'taxi_colectivo', label: 'Taxi Colectivo' }, { value: 'privada', label: 'Privado' }] as const).map(item =>
           <Button key={item.value} variant={type === item.value ? 'default' : 'outline'} aria-pressed={type === item.value} onClick={() => { setSelected(null); setType(item.value); }}>{item.label}</Button>)}
       </div>
+      {type === 'privada' ? <section aria-label="Transporte privado" className="rounded-lg border border-border bg-muted/30 p-4 space-y-4">
+        <h2 className="font-semibold">Transporte privado por invitación</h2>
+        <p className="text-sm text-muted-foreground">Pega el enlace de invitación que te compartieron. Las rutas privadas no se muestran en la búsqueda pública. Si no has iniciado sesión, te pediremos entrar a tu cuenta antes de consultar la ruta.</p>
+        <form className="space-y-3" onSubmit={event => {
+          event.preventDefault();
+          const path = privateTransportInvitePath(invite);
+          if (!path) { setInviteError('El enlace no contiene un token de invitación válido.'); return; }
+          window.location.assign(path);
+        }}>
+          <label className="block text-sm font-medium space-y-2">Enlace de invitación
+            <Input value={invite} onChange={event => { setInvite(event.target.value); setInviteError(''); }} placeholder="Pega aquí el enlace de la ruta privada…" />
+          </label>
+          {inviteError && <p role="alert" className="text-sm text-destructive">{inviteError}</p>}
+          <Button type="submit" disabled={!invite.trim()}>Ver ruta privada</Button>
+        </form>
+      </section> : <>
       <div className="grid sm:grid-cols-2 gap-4">
         <label className="space-y-2 text-sm font-medium">Estado
           <select aria-label="Estado" value={estado} onChange={event => { setEstado(event.target.value); setCiudad(''); setSelected(null); }} className="flex h-10 w-full rounded-md border border-input bg-background px-3 text-foreground">
@@ -72,8 +90,9 @@ export default function PublicTransport() {
         </div>)}
         {routes.length === 0 && <p className="py-4 text-muted-foreground">No hay unidades disponibles en esta ubicación.</p>}
       </div>}
+      </>}
     </main>
-    {selected && <section aria-label="Mapa de transporte público" className="fixed inset-0 z-50 bg-background">
+    {selected && isPublicTransportType(type) && <section aria-label="Mapa de transporte público" className="fixed inset-0 z-50 bg-background">
       <div className="absolute top-3 left-14 right-3 z-[1000] flex justify-between items-start gap-2 pointer-events-none">
         <div className="bg-background/95 border border-border rounded-md px-3 py-2 max-w-xs"><p className="font-semibold break-words">{selected.nombre}</p></div>
         <Button className="pointer-events-auto shrink-0" variant="secondary" aria-label="Cerrar mapa" onClick={() => setSelected(null)}><X className="h-4 w-4" /></Button>

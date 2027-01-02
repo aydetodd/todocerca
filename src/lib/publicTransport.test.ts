@@ -1,6 +1,12 @@
 import { test } from 'node:test';
 import { strict as assert } from 'node:assert';
-import { isPublicTransportType, matchesScopedRouteUnit } from './publicTransport';
+import { isPublicTransportType, matchesScopedRouteUnit, privateTransportInvitePath } from './publicTransport';
+test('invitación privada abre solo el mapa interno con su token', () => {
+  assert.equal(privateTransportInvitePath('https://todocerca.mx/mapa?type=ruta&token=abc123-def456'), '/mapa?type=ruta&token=abc123-def456');
+});
+test('sin invitación válida no abre transporte privado', () => {
+  for (const link of ['', 'https://todocerca.mx/mapa', '/mapa?token=', '/mapa?token=abc!123', '/mapa?token=abc%26type%3Dtaxi']) assert.equal(privateTransportInvitePath(link), null);
+});
 test('taxi colectivo puede consultarse sin registro', () => assert.equal(isPublicTransportType('taxi_colectivo'), true));
 test('taxi ordinario permanece oculto', () => assert.equal(isPublicTransportType('taxi'), false));
 test('rutas privadas no entran a consulta pública', () => assert.equal(isPublicTransportType('privada'), false));
